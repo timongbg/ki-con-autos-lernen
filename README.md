@@ -1,5 +1,93 @@
-# Autos lernen fahren
+# Autos lernen fahren – Neuroevolution zum Mitmachen
 
-Exponat für die KI-Con 2027: Besucher zeichnen eine Rennstrecke, und simulierte Autos lernen per Neuroevolution (NEAT), sie zu fahren.
+Exponat für die **KI-Con 2027 (11.01.2027)** · Einzelarbeit, Timon Gemberg-Wiesike, HSD
 
-Einzelarbeit von Timon Gemberg-Wiesike, HSD.
+Besucher zeichnen eine Rennstrecke auf Papier. Eine Kamera scannt die Zeichnung, und 50 simulierte Autos
+lernen live auf dem Bildschirm, diese Strecke zu fahren. Niemand programmiert ihnen das Fahren ein: Die besten
+Autos jedes Versuchs bekommen „Kinder“ (leicht veränderte Kopien ihres Gehirns), und so wird jeder Versuch besser.
+
+| Versuch 1: fast alle fahren gegen die Wand | Versuch 6: die Autos fahren ganze Runden |
+|---|---|
+| ![Versuch 1](docs/fenster_versuch1.png) | ![Versuch 6](docs/fenster_spaeter.png) |
+
+## Ablauf auf der Con
+
+```
+Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besucher
+```
+
+1. **Zeichnen:** Auf der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)) zeichnet man *eine* geschlossene Linie durch den Start-Pfeil.
+2. **Scannen:** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
+   mit fester Breite, damit die Breite nicht vom Stift abhängt.
+3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
+
+| Vorlage | Scan: Foto (links) → Strecke (rechts) |
+|---|---|
+| ![Vorlage](docs/vorlage.png) | ![Scan](docs/scan_beispiel.png) |
+
+*Das Scan-Beispiel stammt von einem künstlich erzeugten Testfoto (schräg, mit Schatten und Rauschen).*
+
+## Wie die Autos lernen
+
+- **Augen:** 5 Abstandssensoren (links, schräg links, vorne, schräg rechts, rechts), Reichweite 200 px.
+- **Gehirn:** ein kleines neuronales Netz, das mit **NEAT** entsteht (NeuroEvolution of Augmenting Topologies,
+  Bibliothek `neat-python`). NEAT verändert sowohl die Gewichte als auch die Form des Netzes, es kann also Knoten
+  und Verbindungen hinzufügen.
+- **Ausgänge:** Lenken (±6° pro Frame) und Gas (2–7 px pro Frame).
+- **Bewertung (Fitness):** Checkpoints entlang der Strecke, dazu ein Bonus für schnelle Runden. Wer nicht weiterkommt
+  (z. B. weil es im Kreis fährt), scheidet nach 150 Frames aus.
+- **Fortpflanzung:** NEAT teilt die Autos in Arten mit ähnlichen Netzen ein, meist 3–4. In jeder Art fahren die 2 besten
+  unverändert weiter, die besten 20 % werden Eltern, und alle anderen fallen weg.
+- **Damit es nicht nur eine Strecke auswendig lernt:** Jedes Netz fährt jede Strecke vorwärts und rückwärts,
+  jeweils einmal normal und einmal mit schmalerer Straße. Gezeigt wird nur die normale Fahrt vorwärts.
+
+## Ergebnisse (Messungen)
+
+| Test | Ergebnis |
+|---|---|
+| Training auf `track2` (5 Läufe) | volle Runde in beide Richtungen nach 1–5 Versuchen, nach 20 Versuchen Rundenzeit ca. 6 s |
+| Overfitting, nur normal breit trainiert | auf unbekannten Strecken mit 40–50 px Breite 10/10, bei 32 px nur 7/10, bei 26 px 6/10 |
+| Overfitting, mit Schmal-Training | 80/80 Fahrten auf 8 Strecken geschafft, auch bei 26 px Breite |
+| Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
+
+## Starten
+
+```bash
+pip install -r requirements.txt
+
+python start.py              # DAS Programm für die Con (Scan -> Training), --vollbild für Vollbild
+python train.py            # nur Training auf track2 (oder: python train.py track1)
+python train.py --zeige    # gespeichertes bestes Netz fahren lassen
+python scan.py foto.jpg    # ein Foto der Vorlage scannen
+python make_vorlage.py     # Zeichenvorlage neu erzeugen
+```
+
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · F = Vollbild · Esc = Ende
+
+## Tests
+
+```bash
+python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft auch automatisch bei jedem Pull Request)
+```
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| [`start.py`](start.py) | Programm für die Con: ein Fenster mit Scan-Bildschirm, Training und Backup-Strecken |
+| [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
+| [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
+| [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
+| [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
+| [`make_track.py`](make_track.py) | erzeugt die Teststrecken `track1` und `track2` |
+| [`teststrecken/`](teststrecken) | 6 unbekannte Strecken für den Overfitting-Test |
+| [`config-neat.txt`](config-neat.txt) | NEAT-Einstellungen (50 Autos, 5 Eingänge, 2 Ausgänge) |
+
+## Stand
+
+- Fertig: Simulation, Training mit Live-Anzeige, Scan, Con-Programm mit Tasten, Zeichenvorlage.
+- Noch offen: Test mit echtem Ausdruck und Webcam (bisher nur künstliche Fotos), und schwerere Strecken, damit der Lernfortschritt länger sichtbar bleibt.
+
+## Lizenz
+
+MIT, siehe [`LICENSE`](LICENSE).
