@@ -261,10 +261,13 @@ def bewerte(genomes, config):
     # Fitness = Summe ueber alle Laeufe: nur wer in beide Richtungen faehrt, wird richtig gut
     for i, (_, genom) in enumerate(genomes):
         genom.fitness = sum(autos[i].fitness() for autos in alle)
-    # Kurve: wie viel der Strecke schafft das beste Netz im Schnitt ueber alle Laeufe
-    verlauf.append(max(sum(autos[i].anteil() for autos in alle) / len(alle) for i in range(len(genomes))))
-    zeiten = [a.frames / FPS for autos in alle for a in autos if a.runde_fertig]
+    # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
+    sichtbar = alle[0]
+    verlauf.append(max(a.anteil() for a in sichtbar))
+    zeiten = [a.frames / FPS for a in sichtbar if a.runde_fertig]
     rundenzeiten.append(min(zeiten) if zeiten else None)
+    # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle 4 Fahrten
+    schnitt = max(sum(autos[i].anteil() for autos in alle) / len(alle) for i in range(len(genomes)))
 
     # bestes Netz dieses Trainings speichern (ueberschreibt die Datei vom letzten Training)
     top = max((g for _, g in genomes), key=lambda g: g.fitness)
@@ -273,7 +276,8 @@ def bewerte(genomes, config):
         with open(DATEI, "wb") as f:
             pickle.dump(top, f)
 
-    text = f"Generation {generation:3d}: bestes Netz schafft {verlauf[-1] * 100:.0f} % (Schnitt aller Richtungen)"
+    text = (f"Generation {generation:3d}: sichtbare Fahrt {verlauf[-1] * 100:.0f} %, "
+            f"Schnitt aller 4 Fahrten {schnitt * 100:.0f} %")
     if zeiten:
         text += f", schnellste Runde {min(zeiten):.1f} s"
     print(text)
