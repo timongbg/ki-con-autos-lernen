@@ -81,6 +81,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
 | [`make_track.py`](make_track.py) | erzeugt die Teststrecken `track1` und `track2` |
 | [`teststrecken/`](teststrecken) | 6 unbekannte Strecken für den Overfitting-Test |
+| [`assets/`](assets) | Rennwagen von oben (`auto.png`) und das Skript, das ihn zeichnet |
 | [`config-neat.txt`](config-neat.txt) | NEAT-Einstellungen (50 Autos, 5 Eingänge, 2 Ausgänge) |
 
 ## Stand

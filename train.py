@@ -46,13 +46,38 @@ if not HEADLESS:
     font_gross = pygame.font.SysFont("Arial", 44, bold=True)
 
     def baue_hintergrund():
-        """Strecke einmal als Bild vorbereiten (weiss = Strasse)."""
-        bild = pygame.Surface((strecke.breite, strecke.hoehe))
-        arr = pygame.surfarray.pixels3d(bild)
-        arr[:] = 30
-        arr[strecke.maske.T] = 220
-        del arr
-        return bild
+        """Strecke einmal als Bild vorbereiten: Rasen, Asphalt, rot-weisse Randsteine, Startlinie.
+        Alles wird aus der Pixelmaske berechnet, damit Bild und Kollision genau uebereinstimmen."""
+        import cv2
+        import numpy as np
+        m = strecke.maske.astype(np.uint8)
+        h, w = m.shape
+        zufall = np.random.default_rng(1)                       # immer dasselbe Rauschen
+        yy, xx = np.mgrid[0:h, 0:w]
+        strasse = m > 0
+        bild = np.empty((h, w, 3), np.float32)
+        bild[:] = (46, 112, 52)                                 # Rasen
+        bild += zufall.normal(0, 7, (h, w, 1))                  # leichte Koernung
+        # Schatten der Strasse auf dem Rasen (leicht nach rechts unten versetzt)
+        schatten = cv2.GaussianBlur(np.roll(m, (5, 5), (0, 1)).astype(np.float32), (0, 0), 3)
+        bild[~strasse] *= 1 - 0.35 * schatten[~strasse, None]
+        bild[strasse] = (78, 80, 86)                            # Asphalt
+        bild[strasse] += zufall.normal(0, 5, (int(strasse.sum()), 1))
+        # Randsteine: 4 Pixel breiter Streifen innen am Strassenrand, rot und weiss im Wechsel
+        rand = (m - cv2.erode(m, np.ones((9, 9), np.uint8))) > 0
+        streifen = ((xx // 9 + yy // 9) % 2) == 0
+        bild[rand & streifen] = (215, 45, 45)
+        bild[rand & ~streifen] = (240, 240, 240)
+        flaeche = pygame.surfarray.make_surface(np.clip(bild, 0, 255).astype(np.uint8).transpose(1, 0, 2))
+        # Start-/Ziellinie als Schachbrett, quer zur Fahrtrichtung
+        linie = pygame.Surface((12, 40), pygame.SRCALPHA)   # durchsichtig, sonst bleiben beim Drehen weisse Ecken
+        for i in range(0, 40, 6):
+            for j in range(0, 12, 6):
+                farbe = (245, 245, 245) if (i // 6 + j // 6) % 2 == 0 else (25, 25, 25)
+                pygame.draw.rect(linie, farbe, (j, i, 6, 6))
+        linie = pygame.transform.rotate(linie, -strecke.start_winkel)
+        flaeche.blit(linie, linie.get_rect(center=(int(strecke.start[0]), int(strecke.start[1]))))
+        return flaeche
 
     hintergrund = baue_hintergrund()
 
@@ -70,24 +95,23 @@ def schreibe(text, pos, schrift=None, farbe=TEXT):
     fenster.blit((schrift or font).render(text, True, farbe), pos)
 
 
-AUTO_GRUEN = (40, 170, 70)
-AUTO_GRAU = (110, 110, 120)
+AUTO_GRUEN = (60, 210, 90)
+AUTO_GRAU = (165, 165, 172, 110)   # kaputte Autos: hellgrau und halb durchsichtig, damit sie nicht ablenken
 _autobilder = {}   # Zwischenspeicher: gedrehte Autobilder, damit nicht jedes Bild neu gedreht wird
+_vorlage = None    # assets/auto.png, einmal geladen
 
 
 def auto_bild(farbe, winkel):
-    """Kleines Auto von oben (zeigt nach rechts), gedreht in 5-Grad-Schritten."""
+    """Rennwagen von oben (assets/auto.png, zeigt nach rechts), eingefaerbt und in 5-Grad-Schritten gedreht."""
+    global _vorlage
     stufe = round(winkel / 5) % 72
     schluessel = (farbe, stufe)
     if schluessel not in _autobilder:
-        b = pygame.Surface((22, 13), pygame.SRCALPHA)
-        for rx in (4, 14):                                            # Raeder
-            pygame.draw.rect(b, (20, 20, 20), (rx, 0, 5, 13), border_radius=2)
-        pygame.draw.rect(b, farbe, (1, 2, 20, 9), border_radius=4)   # Karosserie
-        dunkel = tuple(int(c * 0.45) for c in farbe)
-        pygame.draw.rect(b, dunkel, (12, 3, 4, 7), border_radius=1)  # Frontscheibe
-        pygame.draw.rect(b, (250, 240, 200), (19, 3, 2, 2))          # Scheinwerfer
-        pygame.draw.rect(b, (250, 240, 200), (19, 8, 2, 2))
+        if _vorlage is None:
+            _vorlage = pygame.image.load(os.path.join(ordner, "assets", "auto.png")).convert_alpha()
+        b = _vorlage.copy()
+        # Einfaerben: weiss * Farbe = Farbe, schwarze Reifen bleiben schwarz
+        b.fill(farbe if len(farbe) == 4 else farbe + (255,), special_flags=pygame.BLEND_RGBA_MULT)
         _autobilder[schluessel] = pygame.transform.rotate(b, -stufe * 5)   # y zeigt nach unten -> minus
     return _autobilder[schluessel]
 
