@@ -70,6 +70,33 @@ def schreibe(text, pos, schrift=None, farbe=TEXT):
     fenster.blit((schrift or font).render(text, True, farbe), pos)
 
 
+AUTO_GRUEN = (40, 170, 70)
+AUTO_GRAU = (110, 110, 120)
+_autobilder = {}   # Zwischenspeicher: gedrehte Autobilder, damit nicht jedes Bild neu gedreht wird
+
+
+def auto_bild(farbe, winkel):
+    """Kleines Auto von oben (zeigt nach rechts), gedreht in 5-Grad-Schritten."""
+    stufe = round(winkel / 5) % 72
+    schluessel = (farbe, stufe)
+    if schluessel not in _autobilder:
+        b = pygame.Surface((22, 13), pygame.SRCALPHA)
+        for rx in (4, 14):                                            # Raeder
+            pygame.draw.rect(b, (20, 20, 20), (rx, 0, 5, 13), border_radius=2)
+        pygame.draw.rect(b, farbe, (1, 2, 20, 9), border_radius=4)   # Karosserie
+        dunkel = tuple(int(c * 0.45) for c in farbe)
+        pygame.draw.rect(b, dunkel, (12, 3, 4, 7), border_radius=1)  # Frontscheibe
+        pygame.draw.rect(b, (250, 240, 200), (19, 3, 2, 2))          # Scheinwerfer
+        pygame.draw.rect(b, (250, 240, 200), (19, 8, 2, 2))
+        _autobilder[schluessel] = pygame.transform.rotate(b, -stufe * 5)   # y zeigt nach unten -> minus
+    return _autobilder[schluessel]
+
+
+def male_auto(a, farbe):
+    bild = auto_bild(farbe, a.winkel)
+    fenster.blit(bild, bild.get_rect(center=(int(a.x), int(a.y))))
+
+
 def zeichne_fortschritt():
     """Oben rechts: Wie weit kommt das beste Auto? Grosser Balken + kleine Balken fuer fruehere Versuche."""
     x0, y0, b = strecke.breite + 20, 20, PANEL - 40
@@ -186,19 +213,21 @@ def zeichne(autos, titel, bestes, genom, config):
     verarbeite_tasten()
     fenster.fill((14, 14, 20))
     fenster.blit(hintergrund, (0, 0))   # alle Laeufe nutzen dasselbe Streckenbild
-    for a in autos:                     # erst die kaputten (grau), dann die fahrenden (gruen)
+    # erst die kaputten (grau) bzw. fertigen (gold), dann die fahrenden (gruen) obendrauf
+    for a in autos:
         if not a.lebt:
-            pygame.draw.circle(fenster, (120, 120, 130), (int(a.x), int(a.y)), 3)
+            male_auto(a, GOLD if a.runde_fertig else AUTO_GRAU)
     for a in autos:
         if a.lebt:
-            pygame.draw.circle(fenster, (40, 170, 70), (int(a.x), int(a.y)), 5)
-    # bestes Auto: goldener Ring + seine "Augen" (Sensorstrahlen)
+            male_auto(a, AUTO_GRUEN)
+    # bestes Auto: goldenes Auto, goldener Ring + seine "Augen" (Sensorstrahlen)
     best = autos[bestes]
     for rel, frei in zip(SENSOR_WINKEL, best.sensoren):
         w = math.radians(best.winkel + rel)
         ende = (best.x + math.cos(w) * frei * SENSOR_REICHWEITE, best.y + math.sin(w) * frei * SENSOR_REICHWEITE)
         pygame.draw.line(fenster, (240, 130, 20), (best.x, best.y), ende, 3)
-    pygame.draw.circle(fenster, GOLD, (int(best.x), int(best.y)), 10, 3)
+    male_auto(best, GOLD)   # nach den Strahlen, damit das Auto obendrauf liegt
+    pygame.draw.circle(fenster, GOLD, (int(best.x), int(best.y)), 15, 2)
     # oben links: grosse, einfache Infos
     lebende = sum(a.lebt for a in autos)
     kasten = pygame.Surface((430, 104), pygame.SRCALPHA)
