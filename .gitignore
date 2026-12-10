@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# Ergebnisse eines Scans (entstehen auf der Con neu)
+besucher.png
+besucher.json
+besucher_scan.png

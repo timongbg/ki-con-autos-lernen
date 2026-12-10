@@ -1,0 +1,5 @@
+pygame>=2.5
+neat-python>=2.0
+opencv-python>=4.7
+numpy
+pillow
