@@ -5,6 +5,7 @@ Start:  python train.py              (mit Fenster, Strecke track2)
         python train.py --vollbild   (Vollbild; im Fenster: F = Vollbild an/aus, Esc = Ende)
         python train.py --headless   (ohne Fenster, schneller Test)
         python train.py --zeige      (gespeichertes bestes Netz fahren lassen, kein Training)
+        python train.py --schummel   (Schummel-Modus: Punkte nur fuers Ueberleben; im Fenster: S = an/aus)
 """
 import os
 import pickle
@@ -16,6 +17,10 @@ from sim import Strecke, Auto, SENSOR_WINKEL, SENSOR_REICHWEITE
 HEADLESS = "--headless" in sys.argv
 VOLLBILD = "--vollbild" in sys.argv
 ZEIGEN = "--zeige" in sys.argv
+# Schummel-Modus: Punkte gibt es nur noch dafuer, wie lange ein Auto nicht crasht (Checkpoints zaehlen nicht).
+# Ergebnis: die Autos lernen Schneckentempo, weil das am sichersten ist. Zeigt: KI lernt, was belohnt wird,
+# nicht was gemeint ist. Taste S schaltet um, wirkt ab dem laufenden Versuch.
+SCHUMMEL = "--schummel" in sys.argv
 MAX_FRAMES = 2000
 GENERATIONEN = 100
 FPS = 60                       # Bilder pro Sekunde; damit rechnen wir Frames in Sekunden um
@@ -91,6 +96,11 @@ GRAU = (150, 150, 170)
 DUNKEL = (24, 24, 34)
 
 
+def punkte(auto):
+    """Bewertung eines Autos. Normal: Checkpoints + Tempo-Bonus. Schummel-Modus: nur Frames bis zum Crash."""
+    return auto.frames if SCHUMMEL else auto.fitness()
+
+
 def schreibe(text, pos, schrift=None, farbe=TEXT):
     fenster.blit((schrift or font).render(text, True, farbe), pos)
 
@@ -141,6 +151,9 @@ def zeichne_fortschritt():
     zeiten = [t for t in rundenzeiten if t is not None]
     if zeiten:
         schreibe(f"Schnellste Runde: {min(zeiten):.1f} Sekunden", (x0, y0 + 166), font, GOLD)
+    if rundenzeiten and rundenzeiten[-1] is not None:
+        # letzte Runde extra, damit man sieht, wenn die Autos langsamer werden (Schummel-Modus)
+        schreibe(f"letzter Versuch: {rundenzeiten[-1]:.1f} Sekunden", (x0, y0 + 196), font_klein, GRAU)
 
 
 def zeichne_gehirn(genom, config, auto):
@@ -207,13 +220,17 @@ hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher
 
 
 def verarbeite_tasten():
-    """Tasten abfragen (Esc, F, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
+    """Tasten abfragen (Esc, F, S, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
+    global SCHUMMEL
     for event in pygame.event.get():
         if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             pygame.quit()
             sys.exit()
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_s:
+            SCHUMMEL = not SCHUMMEL
+            print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
         elif event.type == pygame.KEYDOWN and tastenhaken:
             tastenhaken(event.key)
 
@@ -259,15 +276,25 @@ def zeichne(autos, titel, bestes, genom, config):
     fenster.blit(kasten, (8, 6))
     schreibe(titel, (20, 14), font_gross)
     schreibe(f"Noch unterwegs: {lebende} von {len(autos)} Autos", (22, 70), font)
+    if SCHUMMEL:
+        kasten = pygame.Surface((430, 34), pygame.SRCALPHA)
+        kasten.fill((120, 20, 20, 225))
+        fenster.blit(kasten, (8, 112))
+        schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 118), font_klein)
     if hilfetext:
         schreibe(hilfetext, (20, 668), font_klein, GRAU)
     # rechts: Fortschritt, Gehirn, Erklaerung
     zeichne_fortschritt()
     zeichne_gehirn(genom, config, best)
     x0 = strecke.breite + 20
-    for i, zeile in enumerate(["So lernen die Autos:", "Nur die besten Autos bekommen Kinder.",
-                               "Die Kinder sind leicht anders als die Eltern.", "So wird jeder Versuch besser."]):
-        schreibe(zeile, (x0, 610 + i * 21), font_klein, TEXT if i == 0 else GRAU)
+    if SCHUMMEL:
+        zeilen = ["Schummel-Modus: Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
+                  "Schau aufs Gas: Was lernen die Autos?", "KI lernt, was belohnt wird,", "nicht, was gemeint ist."]
+    else:
+        zeilen = ["So lernen die Autos:", "Nur die besten Autos bekommen Kinder.",
+                  "Die Kinder sind leicht anders als die Eltern.", "So wird jeder Versuch besser."]
+    for i, zeile in enumerate(zeilen):
+        schreibe(zeile, (x0, 694 - len(zeilen) * 21 + i * 21), font_klein, (ROT if SCHUMMEL else TEXT) if i == 0 else GRAU)
     pygame.display.flip()
     uhr.tick(FPS)
 
@@ -295,7 +322,7 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             if frame % 15 == 0 or not autos[bestes].lebt:
                 lebende = [i for i, a in enumerate(autos) if a.lebt]
                 if lebende:       # Ring nur auf lebende Autos, sonst bleibt er an einem Wrack haengen
-                    bestes = max(lebende, key=lambda i: autos[i].fitness())
+                    bestes = max(lebende, key=lambda i: punkte(autos[i]))
             zeichne(autos, titel, bestes, genomes[bestes][1], config)
         elif not HEADLESS and frame % 20 == 0:
             # unsichtbare Fahrt: trotzdem Tasten abfragen und kurz anzeigen, was gerade passiert
@@ -313,7 +340,7 @@ def bewerte(genomes, config):
 
     # Fitness = Summe ueber alle Laeufe: nur wer in beide Richtungen faehrt, wird richtig gut
     for i, (_, genom) in enumerate(genomes):
-        genom.fitness = sum(autos[i].fitness() for autos in alle)
+        genom.fitness = sum(punkte(autos[i]) for autos in alle)
     # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
     sichtbar = alle[0]
     verlauf.append(max(a.anteil() for a in sichtbar))
@@ -323,8 +350,9 @@ def bewerte(genomes, config):
     schnitt = max(sum(autos[i].anteil() for autos in alle) / len(alle) for i in range(len(genomes)))
 
     # bestes Netz dieses Trainings speichern (ueberschreibt die Datei vom letzten Training)
+    # im Schummel-Modus nicht speichern, sonst ersetzt ein Schnecken-Netz das gute Netz
     top = max((g for _, g in genomes), key=lambda g: g.fitness)
-    if top.fitness > bewerte.rekord:
+    if not SCHUMMEL and top.fitness > bewerte.rekord:
         bewerte.rekord = top.fitness
         with open(DATEI, "wb") as f:
             pickle.dump(top, f)
@@ -333,6 +361,8 @@ def bewerte(genomes, config):
             f"Schnitt aller 4 Fahrten {schnitt * 100:.0f} %")
     if zeiten:
         text += f", schnellste Runde {min(zeiten):.1f} s"
+    if SCHUMMEL:
+        text += "  [Schummel-Modus]"
     print(text)
 
 
@@ -342,7 +372,8 @@ bewerte.rekord = float("-inf")
 
 def lade_strecke(neue_namen):
     """Andere Strecke(n) laden und das Training von vorn beginnen (fuer start.py: naechster Besucher)."""
-    global namen, laeufe, strecke, hintergrund
+    global namen, laeufe, strecke, hintergrund, SCHUMMEL
+    SCHUMMEL = False   # jeder neue Besucher startet normal
     namen = neue_namen
     laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
     strecke = laeufe[0]
