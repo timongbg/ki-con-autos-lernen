@@ -118,6 +118,15 @@ def test_wasd_steuerung():
     assert beispiele.lenken_und_gas(tasten(pygame.K_UP, pygame.K_LEFT)) == (-1.0, 1.0)
 
 
+def test_missionen_vollstaendig():
+    """Jede Mission hat Menue-Karte, Einfuehrung und "Das hast du gelernt"."""
+    import missionen
+    for n in (1, 2, 3):
+        assert missionen.MISSIONEN[n]["titel"] and missionen.EINFUEHRUNG[n] and missionen.EINFUEHRUNG_FACH[n]
+        satz, zeilen, fach = missionen.LEKTION[n]
+        assert satz and zeilen and fach
+
+
 def test_lernen_aus_beispielen():
     """Das Netz aus beispiele.py lernt per Gradientenabstieg: Fehler sinkt auf einfachen Beispielen."""
     import beispiele

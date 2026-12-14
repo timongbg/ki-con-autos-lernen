@@ -12,9 +12,22 @@ Autos jedes Versuchs bekommen „Kinder“ (leicht veränderte Kopien ihres Gehi
 
 ## Ablauf auf der Con
 
+Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmenü wählt man eine von drei Missionen
+(klicken oder Taste 1–3). Jede beginnt mit einer kurzen Erklärung und endet mit **„Das hast du gelernt“** (Taste E).
+
+| Mission | Was man tut | Was man lernt |
+|---|---|---|
+| 1 Ohne Trainingsdaten | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Daten lernen, nur mit Ziel und vielen Versuchen (Neuroevolution) |
+| 2 Mit Trainingsdaten | selbst fahren (WASD), ein Netz macht es nach | KI lernt aus Beispielen, aber nur so gut wie die Beispiele (überwachtes Lernen) |
+| 3 Wo KI scheitert | Schummel-Belohnung oder Augen zuhalten | KI lernt, was belohnt wird, nicht was gemeint ist; ein kleines Netz kann man prüfen |
+
 ```
-Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besucher
+Menü  ->  Mission (Erklärung -> Spiel)  ->  E = „Das hast du gelernt“  ->  Menü   (N = nächster Besucher)
 ```
+
+![Startmenü](docs/menue.png)
+
+Die einzelnen Teile:
 
 1. **Zeichnen:** Auf der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)) zeichnet man *eine* geschlossene Linie durch den Start-Pfeil.
 2. **Scannen (oder malen):** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
@@ -84,7 +97,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · C = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** 1–3 = Mission wählen · E = Mission fertig · Leertaste = scannen · N = nächster Besucher (Menü) · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · C = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -100,6 +113,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
 | [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
+| [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Taste M) |
 | [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Augen zuhalten, Lernen aus Beispielen) |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |

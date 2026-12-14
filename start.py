@@ -1,13 +1,14 @@
-"""Das Programm fuer die Con: alles in EINEM Fenster, bedient mit wenigen Tasten.
+"""Das Programm fuer die Con: alles in EINEM Fenster, gefuehrt als Spiel "Wie lernt eine KI?".
 
 Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 
-Ablauf:
-  Scan-Bildschirm  -- Leertaste -->  Training (Autos lernen live)  -- N -->  wieder Scan-Bildschirm
-  Im Training (nach L und G lernen die Autos dort weiter, wo sie aufgehoert haben):
-                L = selbst fahren, eine KI lernt aus deinen Beispielen (beispiele.py), dort E = zurueck
-                G = Augen zuhalten: das beste gespeicherte Auto faehrt, du schaltest Augen ab (augen.py), dort E = zurueck
-  Auf jedem Bildschirm:  B = naechste Backup-Strecke,  F = Vollbild,  Esc = Ende
+Ablauf (missionen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
+  Menue  -> Mission 1 "Ohne Trainingsdaten": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
+         -> Mission 2 "Mit Trainingsdaten":  selbst fahren, ein Netz macht es nach (beispiele.py)
+         -> Mission 3 "Wo KI scheitert":     Schummel-Belohnung oder Augen zuhalten (augen.py)
+  E beendet eine Mission und zeigt, was man gelernt hat; danach wieder das Menue.
+  Tasten fuer den Vorfuehrer im Training: N = naechster Besucher (Menue), M = malen, B = Backup-Strecke,
+  L = selbst fahren, G = Augen zuhalten, C = Schummeln, Pfeil hoch/runter = Belohnung, F = Vollbild, Esc = Ende
 """
 import glob
 import os
@@ -24,13 +25,14 @@ import pygame
 import augen
 import beispiele
 import malen
+import missionen
 import scan
 import train
 from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-HILFE = "N nächster Besucher   M malen   B Backup   L selbst fahren   G Augen zu   C Schummel   ↑↓ Belohnung   F Vollbild   Esc Ende"
+HILFE = "E fertig   N nächster Besucher   M malen   B Backup   L selbst fahren   G Augen zu   C Schummel   ↑↓ Belohnung   F Vollbild   Esc Ende"
 
 
 class Weiter(Exception):
@@ -41,7 +43,9 @@ class Weiter(Exception):
 
 def taste_im_training(taste):
     if taste == pygame.K_n:
-        raise Weiter("scan")
+        raise Weiter("menue")   # naechster Besucher faengt beim Menue an
+    if taste in (pygame.K_e, pygame.K_BACKSPACE):
+        raise Weiter("lektion")   # Mission fertig: "Das hast du gelernt"
     if taste == pygame.K_b:
         raise Weiter("backup")
     if taste == pygame.K_m:
@@ -88,6 +92,8 @@ def scan_bildschirm(kamera, meldung):
                 return None   # Aufrufer waehlt die naechste Backup-Strecke
             elif e.key == pygame.K_m:
                 return ["malen"]   # Strecke mit der Maus malen (Aufrufer startet den Mal-Bildschirm)
+            elif e.key == pygame.K_BACKSPACE:
+                return ["zurueck"]   # zurueck zur Einfuehrung der Mission
             elif e.key == pygame.K_SPACE:
                 if foto is None:
                     meldung, farbe = "Keine Kamera gefunden. Mit B geht eine Backup-Strecke.", ROT
@@ -167,7 +173,7 @@ def trainiere(population):
     """Autos lernen lassen, bis jemand eine Taste drueckt (N, B, L, G).
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
     train.hilfetext = HILFE
-    train.tipp = "L  Fahr selbst, die KI lernt von dir!"
+    train.tipp = "E  Fertig? Dann siehst du, was du gelernt hast"
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
     population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
@@ -178,50 +184,73 @@ def main():
     train.tastenhaken = taste_im_training
     meldung = "Blatt hinlegen, dann Leertaste drücken."
     backup_nr = -1
-    wohin = "scan"
     population = None
+    mission = 1
+    danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Mission 2: selbst fahren)
+    wohin = "menue"
     while True:
-        if wohin == "malen":   # Strecke mit der Maus malen; bei Abbruch (Backspace) zurueck wohin man herkam
+        if wohin == "menue":
+            train.SCHUMMEL = 0.0   # Schummeln gilt nur in Mission 3
+            mission = missionen.menue()
+            wohin = "intro"
+        elif wohin == "intro":
+            wahl = missionen.einfuehrung(mission, population is not None, kamera is not None)
+            danach = "beispiele" if mission == 2 else "evolution"
+            if wahl in ("schummeln", "augen"):
+                if population is None:   # noch keine Strecke: eine fertige nehmen
+                    backup_nr = (backup_nr + 1) % len(BACKUPS)
+                    population = neue_evolution([BACKUPS[backup_nr]])
+                if wahl == "schummeln":
+                    train.SCHUMMEL = 1.0
+                    train.melde("Schummel AN: Punkte nur fürs Nicht-Crashen.|Schau aufs Gas: Was lernen die Autos?", 6)
+                    wohin = "evolution"
+                else:
+                    wohin = "augen"
+            else:
+                wohin = danach if wahl == "weiter" else wahl   # malen, backup, scan oder menue
+        elif wohin == "lektion":
+            missionen.lektion(mission)
+            wohin = "menue"
+        elif wohin == "malen":   # Strecke mit der Maus malen; Backspace = zurueck zur Einfuehrung
             gemalt = malen.zeichne()
             if gemalt is None:
-                wohin = "evolution" if population is not None else "scan"
-                continue
-            namen = [gemalt]
-            population = neue_evolution(namen)
-            wohin = "evolution"
+                wohin = "intro"
+            else:
+                population = neue_evolution([gemalt])
+                wohin = danach
         elif wohin == "scan":
             namen = scan_bildschirm(kamera, meldung)
             if namen is None:   # B im Scan-Bildschirm
                 wohin = "backup"
-                continue
-            if namen == ["malen"]:   # M im Scan-Bildschirm
+            elif namen == ["malen"]:
                 wohin = "malen"
-                continue
-            meldung = "Blatt hinlegen, dann Leertaste drücken."
-        elif wohin == "backup":   # naechste Strecke aus der Liste
+            elif namen == ["zurueck"]:
+                wohin = "intro"
+            else:
+                population = neue_evolution(namen)
+                wohin = danach
+        elif wohin == "backup":   # naechste fertige Strecke aus der Liste
             backup_nr = (backup_nr + 1) % len(BACKUPS)
-            namen = [BACKUPS[backup_nr]]
-        if wohin in ("scan", "backup"):   # neue Strecke: Evolution beginnt von vorn
-            population = neue_evolution(namen)
-        elif wohin == "augen":   # Augen zuhalten mit dem gespeicherten besten Auto, danach (E) wieder Evolution
+            population = neue_evolution([BACKUPS[backup_nr]])
+            wohin = danach
+        else:
+            # Spiel-Bildschirme: Tasten werfen Weiter (z.B. E = fertig, N = naechster Besucher)
             try:
-                augen.spiele()
-                wohin = "evolution"
+                if wohin == "augen":
+                    mission = 3
+                    augen.spiele()
+                    wohin = "lektion"
+                elif wohin == "beispiele":
+                    mission = 2
+                    beispiele.spiele()
+                    wohin = "lektion"
+                else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
+                    trainiere(population)
             except Weiter as w:
                 wohin = w.wohin
-            continue
-        elif wohin == "beispiele":   # selbst fahren auf derselben Strecke, danach (E) wieder Evolution
-            try:
-                beispiele.spiele()
-                wohin = "evolution"
-            except Weiter as w:
-                wohin = w.wohin
-            continue
-        # wohin == "evolution" (nach L oder G): dieselbe Population lernt weiter, kein Neustart
-        try:
-            trainiere(population)
-        except Weiter as w:
-            wohin = w.wohin
+                if wohin in ("backup", "malen", "scan"):
+                    danach = "evolution"   # Vorfuehrer-Taste im Spiel: neue Strecke, dann Evolution
+                    mission = 1
 
 
 if __name__ == "__main__":
