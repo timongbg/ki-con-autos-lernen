@@ -67,6 +67,8 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 
 ## Starten
 
+Unter Windows reicht ein Doppelklick auf `start.bat` (installiert beim ersten Mal die Pakete und startet im Vollbild).
+
 ```bash
 pip install -r requirements.txt
 
