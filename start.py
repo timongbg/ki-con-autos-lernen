@@ -75,6 +75,7 @@ def scan_bildschirm(kamera, meldung):
     fenster, uhr = train.fenster, pygame.time.Clock()
     foto = None
     farbe = TEXT
+    marker, bild_nr = {}, 0
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
@@ -97,18 +98,23 @@ def scan_bildschirm(kamera, meldung):
                     return ["besucher"]
                 except scan.ScanFehler as fehler:
                     meldung, farbe = str(fehler), ROT
+                    cv2.imwrite("scan_fehler.png", foto)   # zum Nachschauen, warum es nicht geklappt hat
                 except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
                     traceback.print_exc()
+                    cv2.imwrite("scan_fehler.png", foto)
                     meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
         if kamera:
             ok, bild = kamera.read()
             if ok:
                 foto = bild
-        zeige(fenster, foto, meldung, farbe)
+                bild_nr += 1
+                if bild_nr % 3 == 0:   # Marker nicht in jedem Bild suchen, spart Rechenzeit
+                    marker = scan.erkenne_marker(foto)
+        zeige(fenster, foto, meldung, farbe, marker)
         uhr.tick(30)
 
 
-def zeige(fenster, foto, meldung, farbe):
+def zeige(fenster, foto, meldung, farbe, marker=None):
     """Ein Bild des Scan-Bildschirms zeichnen: links Kamera, rechts Anleitung."""
     breite, hoehe = train.strecke.breite, train.strecke.hoehe
     fenster.fill((14, 14, 20))
@@ -117,7 +123,10 @@ def zeige(fenster, foto, meldung, farbe):
         klein = cv2.resize(foto, (int(foto.shape[1] * faktor), int(foto.shape[0] * faktor)))
         rgb = cv2.cvtColor(klein, cv2.COLOR_BGR2RGB)
         flaeche = pygame.image.frombuffer(rgb.tobytes(), (rgb.shape[1], rgb.shape[0]), "RGB")
-        fenster.blit(flaeche, ((breite - rgb.shape[1]) // 2, (hoehe - rgb.shape[0]) // 2))
+        ox, oy = (breite - rgb.shape[1]) // 2, (hoehe - rgb.shape[0]) // 2
+        fenster.blit(flaeche, (ox, oy))
+        for ecken in (marker or {}).values():   # gefundene Ecken-Marker gruen umrahmen
+            pygame.draw.polygon(fenster, GRUEN, [(ox + float(x) * faktor, oy + float(y) * faktor) for x, y in ecken], 4)
     else:
         schreibe("Keine Kamera", (380, 320), train.font_gross, GRAU)
     x0 = breite + 20
@@ -125,6 +134,9 @@ def zeige(fenster, foto, meldung, farbe):
     for i, zeile in enumerate(["1  Blatt unter die Kamera legen", "2  Alle 4 Ecken müssen",
                                "    im Bild sein", "3  LEERTASTE drücken"]):
         schreibe(zeile, (x0, 110 + i * 40), train.font, TEXT)
+    # Live-Anzeige: wie viele Ecken-Marker sieht die Kamera? (alle 4 = bereit zum Scannen)
+    anzahl = len(marker or {})
+    schreibe(f"Ecken erkannt: {anzahl} von 4", (x0, 280), train.font, GRUEN if anzahl == 4 else (GOLD if anzahl else GRAU))
     # Meldung (Fehler oder Hinweis) in einem Kasten, mehrzeilig
     pygame.draw.rect(fenster, DUNKEL, (x0, 330, train.PANEL - 40, 200), border_radius=10)
     zeilen, aktuell = [], ""
@@ -137,9 +149,9 @@ def zeige(fenster, foto, meldung, farbe):
     zeilen.append(aktuell)
     for i, zeile in enumerate(zeilen[:6]):
         schreibe(zeile, (x0 + 12, 342 + i * 30), train.font, farbe)
-    schreibe("M = Strecke mit der Maus malen    B = Backup-Strecke", (x0, 535), train.font_klein, GRAU)
-    schreibe("F = Vollbild", (x0, 560), train.font_klein, GRAU)
-    schreibe("Esc = Ende", (x0, 585), train.font_klein, GRAU)
+    schreibe("M = Strecke mit der Maus malen", (x0, 545), train.font_klein, GRAU)
+    schreibe("B = Backup-Strecke    F = Vollbild", (x0, 570), train.font_klein, GRAU)
+    schreibe("Esc = Ende", (x0, 595), train.font_klein, GRAU)
     pygame.display.flip()
 
 
@@ -155,6 +167,7 @@ def trainiere(population):
     """Autos lernen lassen, bis jemand eine Taste drueckt (N, B, L, G).
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
     train.hilfetext = HILFE
+    train.tipp = "L  Fahr selbst, die KI lernt von dir!"
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
     population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird

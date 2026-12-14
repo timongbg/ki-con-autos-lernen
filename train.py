@@ -230,6 +230,7 @@ def zeichne_gehirn(genom, config, auto, blind=()):
 
 
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
+tipp = None   # grosser Hinweis unten links im Training (z.B. "L = selbst fahren"), von start.py gesetzt
 hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher"
 
 
@@ -303,6 +304,11 @@ def zeichne(autos, titel, bestes, genom, config):
         else:   # Regler dazwischen: Balken links = Fortschritt, rechts = Ueberleben
             schreibe(f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben",
                      (20, 118), font_klein)
+    if tipp:   # grosser Hinweis, damit Besucher sehen, was sie ausprobieren koennen (start.py setzt ihn)
+        kasten = pygame.Surface((520, 34), pygame.SRCALPHA)
+        kasten.fill((14, 14, 20, 215))
+        fenster.blit(kasten, (8, 626))
+        schreibe(tipp, (20, 631), font, GOLD)
     if hilfetext:
         schreibe(hilfetext, (20, 668), font_klein, GRAU)
     # rechts: Fortschritt, Gehirn, Erklaerung

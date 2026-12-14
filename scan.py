@@ -35,13 +35,20 @@ def in_strecke(px, py):
 
 
 # ---------- Schritt 1: Blatt finden und gerade ruecken ----------
-def entzerre(foto):
+_FINDER = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
+                                  cv2.aruco.DetectorParameters())
+
+
+def erkenne_marker(foto):
+    """Die Ecken-Marker im Foto finden: {Nummer: 4 Eckpunkte}. Auch fuer die Live-Anzeige im Scan-Bildschirm."""
     grau = cv2.cvtColor(foto, cv2.COLOR_BGR2GRAY)
-    finder = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
-                                     cv2.aruco.DetectorParameters())
-    ecken, nummern, _ = finder.detectMarkers(grau)
+    ecken, nummern, _ = _FINDER.detectMarkers(grau)
     gefunden = {} if nummern is None else {int(n): e.reshape(4, 2) for n, e in zip(nummern.flatten(), ecken)}
-    gefunden = {n: e for n, e in gefunden.items() if n in V.MARKER_ECKEN}
+    return {n: e for n, e in gefunden.items() if n in V.MARKER_ECKEN}
+
+
+def entzerre(foto):
+    gefunden = erkenne_marker(foto)
     if len(gefunden) < 4:
         raise ScanFehler(f"Nur {len(gefunden)} von 4 Ecken erkannt. Ist das ganze Blatt zu sehen?")
     # Jede Marker-Ecke im Foto bekommt ihren Platz im Streckenbild
