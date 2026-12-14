@@ -23,13 +23,14 @@ import neat
 import pygame
 import augen
 import beispiele
+import malen
 import scan
 import train
 from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-HILFE = "N = nächster Besucher   B = Backup   L = selbst fahren   G = Augen zuhalten   S = Schummel   ↑↓ = Belohnung   F = Vollbild   Esc = Ende"
+HILFE = "N nächster Besucher   M malen   B Backup   L selbst fahren   G Augen zu   S Schummel   ↑↓ Belohnung   F Vollbild   Esc Ende"
 
 
 class Weiter(Exception):
@@ -43,6 +44,8 @@ def taste_im_training(taste):
         raise Weiter("scan")
     if taste == pygame.K_b:
         raise Weiter("backup")
+    if taste == pygame.K_m:
+        raise Weiter("malen")
     if taste == pygame.K_l:
         raise Weiter("beispiele")
     if taste == pygame.K_g:
@@ -82,6 +85,8 @@ def scan_bildschirm(kamera, meldung):
                 pygame.display.toggle_fullscreen()
             elif e.key == pygame.K_b:
                 return None   # Aufrufer waehlt die naechste Backup-Strecke
+            elif e.key == pygame.K_m:
+                return ["malen"]   # Strecke mit der Maus malen (Aufrufer startet den Mal-Bildschirm)
             elif e.key == pygame.K_SPACE:
                 if foto is None:
                     meldung, farbe = "Keine Kamera gefunden. Mit B geht eine Backup-Strecke.", ROT
@@ -132,7 +137,8 @@ def zeige(fenster, foto, meldung, farbe):
     zeilen.append(aktuell)
     for i, zeile in enumerate(zeilen[:6]):
         schreibe(zeile, (x0 + 12, 342 + i * 30), train.font, farbe)
-    schreibe("B = Backup-Strecke    F = Vollbild", (x0, 560), train.font_klein, GRAU)
+    schreibe("M = Strecke mit der Maus malen    B = Backup-Strecke", (x0, 535), train.font_klein, GRAU)
+    schreibe("F = Vollbild", (x0, 560), train.font_klein, GRAU)
     schreibe("Esc = Ende", (x0, 585), train.font_klein, GRAU)
     pygame.display.flip()
 
@@ -162,10 +168,21 @@ def main():
     wohin = "scan"
     population = None
     while True:
-        if wohin == "scan":
+        if wohin == "malen":   # Strecke mit der Maus malen; bei Abbruch (Backspace) zurueck wohin man herkam
+            gemalt = malen.zeichne()
+            if gemalt is None:
+                wohin = "evolution" if population is not None else "scan"
+                continue
+            namen = [gemalt]
+            population = neue_evolution(namen)
+            wohin = "evolution"
+        elif wohin == "scan":
             namen = scan_bildschirm(kamera, meldung)
             if namen is None:   # B im Scan-Bildschirm
                 wohin = "backup"
+                continue
+            if namen == ["malen"]:   # M im Scan-Bildschirm
+                wohin = "malen"
                 continue
             meldung = "Blatt hinlegen, dann Leertaste drücken."
         elif wohin == "backup":   # naechste Strecke aus der Liste

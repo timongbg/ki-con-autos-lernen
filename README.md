@@ -17,8 +17,9 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 ```
 
 1. **Zeichnen:** Auf der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)) zeichnet man *eine* geschlossene Linie durch den Start-Pfeil.
-2. **Scannen:** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
+2. **Scannen (oder malen):** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
+   Ohne Papier geht es auch: Mit **M** malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
 4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit den Pfeiltasten. Ein kleines Netz lernt
    per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
@@ -83,7 +84,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · S = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · S = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -99,6 +100,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
 | [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
+| [`malen.py`](malen.py) | Strecke mit der Maus malen (Taste M) |
 | [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Augen zuhalten, Lernen aus Beispielen) |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
 | [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
