@@ -6,7 +6,7 @@ Start:  python beispiele.py            (Strecke track2)
 In start.py: Taste L im Training (auf derselben Strecke).
 
 Ablauf:
-  1. Selbst fahren:  Pfeil links/rechts = lenken, hoch = Gas, runter = bremsen, Enter = fertig (sonst nach 30 s)
+  1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig (sonst nach 30 s)
   2. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
   3. KI faehrt:      das gelernte Netz faehrt allein.  W = nochmal fahren (mehr Beispiele), E = zurueck
 """
@@ -27,8 +27,7 @@ EPOCHEN = 1500              # so oft sieht das Netz alle Beispiele
 EPOCHEN_PRO_BILD = 6        # 1500 / 6 = 250 Bilder = ca. 4 s Animation
 LERNRATE = 0.03
 BLAU = (80, 160, 255)
-TEMPO_STUFEN = [1.0, 0.75, 0.5, 0.35, 0.25]   # Zeitlupe beim Selbstfahren: so viel vom normalen Tempo (+ / - aendert)
-_tempo = 2                                    # Start: halbes Tempo, denn mit voller Geschwindigkeit ist es schwer
+ZEITLUPE = 0.6   # Selbstfahren laeuft mit 60 % der Bilder pro Sekunde, sonst ist es zu schnell zum Lenken (die KI faehrt spaeter normal)
 
 _tasten = []         # Tasten, die seit dem letzten Bild gedrueckt wurden (ausser Esc, F, S)
 _alter_haken = None  # Tasten-Funktion von start.py (N, B, ...), die weiter funktionieren soll
@@ -171,13 +170,14 @@ def zeichne_kurve(fehler, y0):
 
 # ---------- Die drei Schritte ----------
 
-def stelle_tempo(tasten):
-    """Tasten + und - (auch Ziffernblock) aendern die Zeitlupe beim Selbstfahren."""
-    global _tempo
-    if {pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS} & set(tasten):
-        _tempo = max(0, _tempo - 1)
-    if {pygame.K_MINUS, pygame.K_KP_MINUS} & set(tasten):
-        _tempo = min(len(TEMPO_STUFEN) - 1, _tempo + 1)
+def lenken_und_gas(gedrueckt):
+    """Tastenzustand -> (Lenkwunsch -1..1, Gas). A/D oder Pfeil links/rechts lenken, W/hoch Gas, S/runter bremst."""
+    links = gedrueckt[pygame.K_a] or gedrueckt[pygame.K_LEFT]
+    rechts = gedrueckt[pygame.K_d] or gedrueckt[pygame.K_RIGHT]
+    vor = gedrueckt[pygame.K_w] or gedrueckt[pygame.K_UP]
+    zurueck = gedrueckt[pygame.K_s] or gedrueckt[pygame.K_DOWN]
+    gas = 1.0 if vor else (-1.0 if zurueck else GAS_NORMAL)
+    return float(bool(rechts)) - float(bool(links)), gas
 
 
 def fahre_selbst(X, Y, spur, nummer, hinweis=""):
@@ -191,11 +191,9 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         enter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
         if enter and len(X) + len(fahrt) >= MIN_BEISPIELE:
             break
-        stelle_tempo(tasten)
         gedrueckt = pygame.key.get_pressed()
-        ziel = gedrueckt[pygame.K_RIGHT] - gedrueckt[pygame.K_LEFT]
+        ziel, gas = lenken_und_gas(gedrueckt)
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
-        gas = 1.0 if gedrueckt[pygame.K_UP] else (-1.0 if gedrueckt[pygame.K_DOWN] else GAS_NORMAL)
         augen = auto.messe_sensoren()
         fahrt.append((augen, (lenkung, gas)))
         auto.schritt(lenkung, gas)
@@ -210,7 +208,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
             neu += len(fahrt)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
-        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "← → lenken    ↑ Gas    ↓ Bremse    + / − Tempo")
+        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "A D lenken    W Gas    S Bremse")
         x0 = train.strecke.breite + 20
         schreibe("Du bringst der KI das Fahren bei", (x0, 20), train.font)
         rest = 1 - frame / FAHRZEIT
@@ -218,7 +216,6 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         pygame.draw.rect(train.fenster, GOLD, (x0, 60, int((train.PANEL - 40) * rest), 20), border_radius=6)
         schreibe(f"noch {rest * FAHRZEIT / train.FPS:.0f} s   (Enter = fertig)", (x0, 88), train.font_klein, GRAU)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0, 112), train.font, GOLD)
-        schreibe(f"Tempo: {round(TEMPO_STUFEN[_tempo] * 100)} %   ( + / − )", (x0, 138), train.font_klein, GRAU)
         if hinweis:   # roter Kasten unter dem Titel (wie beim Schummel-Modus)
             kasten = pygame.Surface((470, 34), pygame.SRCALPHA)
             kasten.fill((120, 20, 20, 225))
@@ -232,7 +229,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         if train.hilfetext:
             schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
         pygame.display.flip()
-        train.uhr.tick(max(5, int(train.FPS * TEMPO_STUFEN[_tempo])))   # Zeitlupe: weniger Bilder pro Sekunde
+        train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))   # Zeitlupe: weniger Bilder pro Sekunde
     for a, z in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
         X.append(a)
         Y.append(z)
@@ -332,7 +329,7 @@ def spiele(namen=None):
         train.lade_strecke(namen)
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
-    train.REGLER_AKTIV = False   # S und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
+    train.REGLER_AKTIV = False   # S und Pfeil hoch/runter (W/S fahren hier) sollen hier nichts an der Belohnung aendern
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten (W = mehr Beispiele)
         nummer = 1

@@ -21,9 +21,9 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
    Ohne Papier geht es auch: Mit **M** malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
-4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit den Pfeiltasten. Ein kleines Netz lernt
+4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
    per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
-   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen. Mit + und - stellt man die Zeitlupe beim Fahren ein (Start: halbes Tempo).
+   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
 5. **Augen zuhalten (Taste G):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
