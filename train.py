@@ -20,8 +20,12 @@ ZEIGEN = "--zeige" in sys.argv
 # Schummel-Modus: Punkte gibt es nur noch dafuer, wie lange ein Auto nicht crasht (Checkpoints zaehlen nicht).
 # Ergebnis: die Autos lernen Schneckentempo, weil das am sichersten ist. Zeigt: KI lernt, was belohnt wird,
 # nicht was gemeint ist. Taste S schaltet um, wirkt ab dem laufenden Versuch.
-SCHUMMEL = "--schummel" in sys.argv
+# Dazwischen gibt es einen Regler (Pfeil hoch/runter): 0 = nur Fortschritt, 1 = nur Ueberleben, dazwischen gemischt.
+SCHUMMEL = 1.0 if "--schummel" in sys.argv else 0.0   # Anteil "Ueberleben" an der Bewertung, 0..1
+SCHUMMEL_STUFE = 0.25                                  # so viel aendert eine Pfeiltaste
+# Ueberleben zaehlt in Checkpoint-Punkten: ganz MAX_FRAMES lang nicht crashen = so viel wie eine ganze Runde (40 Checkpoints)
 MAX_FRAMES = 2000
+FRAMES_PUNKTE = 40 / MAX_FRAMES
 GENERATIONEN = 100
 FPS = 60                       # Bilder pro Sekunde; damit rechnen wir Frames in Sekunden um
 
@@ -97,8 +101,14 @@ DUNKEL = (24, 24, 34)
 
 
 def punkte(auto):
-    """Bewertung eines Autos. Normal: Checkpoints + Tempo-Bonus. Schummel-Modus: nur Frames bis zum Crash."""
-    return auto.frames if SCHUMMEL else auto.fitness()
+    """Bewertung eines Autos. Normal: Checkpoints + Tempo-Bonus. Schummel-Modus: nur Frames bis zum Crash.
+    Dazwischen (Regler): Mischung aus beidem."""
+    anteil = float(SCHUMMEL)
+    if anteil >= 1:
+        return auto.frames
+    if anteil <= 0:
+        return auto.fitness()
+    return (1 - anteil) * auto.fitness() + anteil * auto.frames * FRAMES_PUNKTE
 
 
 def schreibe(text, pos, schrift=None, farbe=TEXT):
@@ -233,8 +243,12 @@ def verarbeite_tasten():
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_s:
-            SCHUMMEL = not SCHUMMEL
+            SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
+        elif event.type == pygame.KEYDOWN and event.key in (pygame.K_UP, pygame.K_DOWN):
+            schritt = SCHUMMEL_STUFE if event.key == pygame.K_UP else -SCHUMMEL_STUFE
+            SCHUMMEL = min(1.0, max(0.0, round((SCHUMMEL + schritt) / SCHUMMEL_STUFE) * SCHUMMEL_STUFE))
+            print(f"Belohnung: {SCHUMMEL * 100:.0f} % Ueberleben")
         elif event.type == pygame.KEYDOWN and tastenhaken:
             tastenhaken(event.key)
 
@@ -284,14 +298,21 @@ def zeichne(autos, titel, bestes, genom, config):
         kasten = pygame.Surface((430, 34), pygame.SRCALPHA)
         kasten.fill((120, 20, 20, 225))
         fenster.blit(kasten, (8, 112))
-        schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 118), font_klein)
+        if SCHUMMEL >= 1:
+            schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 118), font_klein)
+        else:   # Regler dazwischen: Balken links = Fortschritt, rechts = Ueberleben
+            schreibe(f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben",
+                     (20, 118), font_klein)
     if hilfetext:
         schreibe(hilfetext, (20, 668), font_klein, GRAU)
     # rechts: Fortschritt, Gehirn, Erklaerung
     zeichne_fortschritt()
     zeichne_gehirn(genom, config, best)
     x0 = strecke.breite + 20
-    if SCHUMMEL:
+    if 0 < SCHUMMEL < 1:
+        zeilen = ["Gemischte Belohnung", "Pfeil hoch/runter ändert die Mischung.",
+                  "Ab wann bleiben die Autos lieber sicher", "statt die Runde zu fahren?"]
+    elif SCHUMMEL:
         zeilen = ["Schummel-Modus: Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
                   "Schau aufs Gas: Was lernen die Autos?", "KI lernt, was belohnt wird,", "nicht, was gemeint ist."]
     else:
@@ -365,8 +386,10 @@ def bewerte(genomes, config):
             f"Schnitt aller 4 Fahrten {schnitt * 100:.0f} %")
     if zeiten:
         text += f", schnellste Runde {min(zeiten):.1f} s"
-    if SCHUMMEL:
+    if SCHUMMEL >= 1:
         text += "  [Schummel-Modus]"
+    elif SCHUMMEL:
+        text += f"  [Belohnung {SCHUMMEL * 100:.0f} % Überleben]"
     print(text)
 
 
@@ -377,7 +400,7 @@ bewerte.rekord = float("-inf")
 def lade_strecke(neue_namen):
     """Andere Strecke(n) laden und das Training von vorn beginnen (fuer start.py: naechster Besucher)."""
     global namen, laeufe, strecke, hintergrund, SCHUMMEL
-    SCHUMMEL = False   # jeder neue Besucher startet normal
+    SCHUMMEL = 0.0   # jeder neue Besucher startet normal
     namen = neue_namen
     laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
     strecke = laeufe[0]

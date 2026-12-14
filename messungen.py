@@ -1,7 +1,7 @@
 """Messungen fuer Paper und Poster (ohne Fenster). Dauert ein paar Minuten.
 
 Start:  python messungen.py              (alle Messungen)
-        python messungen.py schummel     (nur eine: schummel, augen, beispiele)
+        python messungen.py schummel     (nur eine: schummel, regler, augen, beispiele)
 
 schummel:  5 Laeufe: 20 Versuche normal, dann 15 im Schummel-Modus.
            Gemessen: Rundenzeit des besten Netzes (Schnitt der letzten 3 Versuche jeder Phase).
@@ -21,7 +21,7 @@ import tempfile
 
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
-WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "augen", "beispiele"]
+WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele"]
 sys.argv = [sys.argv[0], "--headless"]   # train.py liest sys.argv (sonst haelt es "schummel" fuer eine Strecke)
 import neat
 import numpy as np
@@ -61,6 +61,30 @@ def messe_schummel(laeufe=5, normal=20, schummel=15):
         schnitt = [statistics.mean([z for z in teil if z is not None] or [float("nan")])
                    for teil in (zeiten[normal - 3:normal], zeiten[-3:])]
         print(f"  Lauf {lauf + 1}: bestes Auto normal {schnitt[0]:.1f} s, im Schummel-Modus {schnitt[1]:.1f} s")
+
+
+def messe_regler(laeufe=3, versuche=25):
+    print(f"Belohnungs-Regler: je Stufe {laeufe} Laeufe mit {versuche} Versuchen von vorn")
+    for anteil in (0.0, 0.25, 0.5, 0.75, 1.0):
+        zeiten = []
+        for lauf in range(laeufe):
+            random.seed(200 + lauf)
+            train.lade_strecke(["track2"])
+            train.SCHUMMEL = anteil
+
+            def bewerte(genomes, cfg):
+                train.bewerte(genomes, cfg)
+                bester = max((g for _, g in genomes), key=lambda g: g.fitness)
+                zeiten.append((lauf, rundenzeit(neat.nn.FeedForwardNetwork.create(bester, cfg))))
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                neat.Population(config).run(bewerte, versuche)
+        train.SCHUMMEL = 0.0
+        # pro Lauf: Rundenzeit des besten Autos im letzten Versuch
+        letzte = [[z for l, z in zeiten if l == n][-1] for n in range(laeufe)]
+        fertig = [z for z in letzte if z is not None]
+        text = f"{statistics.mean(fertig):.1f} s" if fertig else "-"
+        print(f"  {anteil * 100:3.0f} % Ueberleben: ganze Runde in {len(fertig)} von {laeufe} Laeufen, Zeit {text}  ({', '.join('-' if z is None else f'{z:.1f}' for z in letzte)})", flush=True)
 
 
 def messe_augen(netze=5, versuche=15):
@@ -150,6 +174,8 @@ def messe_beispiele(laeufe=6):
 if __name__ == "__main__":
     if "schummel" in WAHL:
         messe_schummel()
+    if "regler" in WAHL:
+        messe_regler()
     if "augen" in WAHL:
         messe_augen()
     if "beispiele" in WAHL:
