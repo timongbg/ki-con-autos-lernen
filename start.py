@@ -32,7 +32,11 @@ from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-HILFE = "E fertig   N nächster   M malen   B Backup   L fahren   G Augen   C Schummel   Pfeile Belohnung   F Vollbild   Esc Ende"
+# Unten links stehen nur die Tasten, die im jeweiligen Modus etwas tun
+# (E steht schon im grossen Hinweis darueber)
+HILFE_IMMER = "N Menü   F Vollbild   Esc Ende"
+HILFE = {1: HILFE_IMMER,
+         3: "C Schummeln an/aus   Pfeile hoch/runter: Belohnung mischen   " + HILFE_IMMER}
 
 
 class Weiter(Exception):
@@ -46,14 +50,7 @@ def taste_im_training(taste):
         raise Weiter("menue")   # naechster Besucher faengt beim Menue an
     if taste in (pygame.K_e, pygame.K_BACKSPACE):
         raise Weiter("lektion")   # Mission fertig: "Das hast du gelernt"
-    if taste == pygame.K_b:
-        raise Weiter("backup")
-    if taste == pygame.K_m:
-        raise Weiter("malen")
-    if taste == pygame.K_l:
-        raise Weiter("beispiele")
-    if taste == pygame.K_g:
-        raise Weiter("augen")
+    # Alles andere (Strecke, Modus) waehlt man im Menue, damit es nicht zu viele Tasten gibt
 
 
 def oeffne_kamera():
@@ -169,10 +166,12 @@ def neue_evolution(namen):
     return neat.Population(config)
 
 
-def trainiere(population):
-    """Autos lernen lassen, bis jemand eine Taste drueckt (N, B, L, G).
+def trainiere(population, mission):
+    """Autos lernen lassen, bis jemand E oder N drueckt.
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
-    train.hilfetext = HILFE
+    # Belohnung aendern (C, Pfeile) gehoert zu Mission 3; in Mission 1 lernen die Autos ganz normal
+    train.REGLER_AKTIV = mission == 3
+    train.hilfetext = HILFE[3 if mission == 3 else 1]
     train.tipp = "E  Fertig? Dann siehst du, was du gelernt hast"
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
@@ -245,12 +244,9 @@ def main():
                     beispiele.spiele()
                     wohin = "lektion"
                 else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
-                    trainiere(population)
+                    trainiere(population, mission)
             except Weiter as w:
                 wohin = w.wohin
-                if wohin in ("backup", "malen", "scan"):
-                    danach = "evolution"   # Vorfuehrer-Taste im Spiel: neue Strecke, dann Evolution
-                    mission = 1
 
 
 if __name__ == "__main__":

@@ -63,9 +63,7 @@ def zeichne(auto, genom, config, blind, stand):
         ende = (auto.x + math.cos(w) * frei * SENSOR_REICHWEITE, auto.y + math.sin(w) * frei * SENSOR_REICHWEITE)
         pygame.draw.line(f, (240, 130, 20), (auto.x, auto.y), ende, 3)
     train.male_auto(auto, GOLD if auto.runde_fertig else (train.AUTO_GRUEN if auto.lebt else ROT))
-    train.hud_kasten(8, 6, 470, 104)
-    schreibe("AUGEN ZUHALTEN", (28, 12), train.font_gross)
-    schreibe("Was braucht das Auto wirklich?", (30, 70), train.font)
+    train.hud_titel("Augen zuhalten", "Was braucht das Auto wirklich?")
     x0, b = train.strecke.breite + 20, train.PANEL - 40
     schreibe("Wie weit kommt das Auto?", (x0, 20), train.font)
     anteil = auto.anteil()
@@ -104,6 +102,7 @@ def spiele(namen=None):
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
+    train.hilfetext = "E Mission beenden   N Menü   F Vollbild   Esc Ende"
     try:
         genom, config = lade_netz()
         blind = set()

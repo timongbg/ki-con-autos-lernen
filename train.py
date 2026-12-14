@@ -63,6 +63,7 @@ if not HEADLESS:
     font_klein = lade_schrift("Barlow-Medium.ttf", 18)
     font_gross = lade_schrift("RussoOne-Regular.ttf", 42, True)    # Ueberschriften im Rennspiel-Stil
     font_riesig = lade_schrift("RussoOne-Regular.ttf", 150, True)  # Startampel 3, 2, 1
+    font_hud = lade_schrift("RussoOne-Regular.ttf", 24, True)      # kleine Anzeige oben links
 
     def baue_hintergrund():
         """Strecke einmal als Bild vorbereiten: Rasen, Asphalt, rot-weisse Randsteine, Startlinie.
@@ -203,7 +204,9 @@ def zeichne_gehirn(genom, config, auto, blind=()):
     for sch, keys in spalten.items():
         keys.sort(reverse=True)   # Eingaenge -1..-5: so steht "links" oben
         for j, k in enumerate(keys):
-            pos[k] = (x0 + 110 + (b - 190) * sch / letzte, y0 + 15 + (h - 30) * (j + 0.5) / len(keys))
+            pos[k] = (x0 + 110 + (b - 190) * sch / letzte, y0 + 30 + (h - 40) * (j + 0.5) / len(keys))
+    zwischen = [p[0] for k, p in pos.items() if k not in eingaenge and k not in ausgaenge]
+    gehirn_spalten(x0, y0, sum(zwischen) / len(zwischen) if zwischen else None, x0 + 110 + (b - 190))
     for (i, o), c in aktiv:
         if i in pos and o in pos:
             farbe = GRUEN if c.weight > 0 else ROT
@@ -236,12 +239,32 @@ def zeichne_gehirn(genom, config, auto, blind=()):
             g = (max(-1, min(1, aus[1])) + 1) / 2 if len(aus) > 1 else 0.5
             pygame.draw.rect(fenster, GRAU, (px + 18, py, 50, 10), 1)
             pygame.draw.rect(fenster, GOLD, (px + 18, py, int(50 * g), 10))
-    schreibe("helle Augen = viel Platz bis zur Wand", (x0, y0 + h + 6), font_klein, GRAU)
+    gehirn_legende(x0, y0 + h + 6)
+
+
+def gehirn_spalten(x0, y0, x_denken, x_handeln):
+    """Ueberschriften im Gehirn-Kasten: Augen (Sensoren) -> Denken (Zwischenknoten) -> Handeln (Ausgaenge)."""
+    schreibe("AUGEN", (x0 + 8, y0 + 4), font_klein, GOLD)
+    if x_denken is not None:
+        breite = font_klein.size("DENKEN")[0]
+        schreibe("DENKEN", (x_denken - breite // 2, y0 + 4), font_klein, GOLD)
+    rechts = strecke.breite + PANEL - 28   # rechter Rand des Kastens
+    schreibe("HANDELN", (min(x_handeln - 10, rechts - font_klein.size("HANDELN")[0]), y0 + 4), font_klein, GOLD)
+
+
+def gehirn_legende(x, y):
+    """Eine Zeile unter dem Gehirn: was die Farben der Linien bedeuten."""
+    pygame.draw.line(fenster, GRUEN, (x, y + 11), (x + 22, y + 11), 4)
+    schreibe("verstärkt", (x + 28, y), font_klein, GRAU)
+    pygame.draw.line(fenster, ROT, (x + 112, y + 11), (x + 134, y + 11), 4)
+    schreibe("hemmt", (x + 140, y), font_klein, GRAU)
+    schreibe("dick = stark", (x + 210, y), font_klein, GRAU)
 
 
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
 REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
+klicks = []   # Mausklicks seit dem letzten Abholen (fuer Knoepfe, z.B. "Fertig" beim Selbstfahren)
 tipp = None   # grosser Hinweis unten links im Training (z.B. "L = selbst fahren"), von start.py gesetzt
 hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher"
 
@@ -261,6 +284,8 @@ def verarbeite_tasten():
             sys.exit()
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            klicks.append(event.pos)
         elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_c:
             SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
@@ -298,6 +323,15 @@ def hud_kasten(x, y, b, h, farbe=(14, 14, 20, 225)):
     pygame.draw.polygon(flaeche, farbe, [(0, 0), (b, 0), (b - schraeg, h), (0, h)])
     pygame.draw.rect(flaeche, (200, 16, 46), (0, 0, 8, h))
     fenster.blit(flaeche, (x, y))
+
+
+def hud_titel(titel, zeile=""):
+    """Kleine Anzeige oben links (Titel + eine Zeile), halb durchsichtig, damit man die Strecke noch sieht."""
+    b = max(font_hud.size(titel.upper())[0], font_klein.size(zeile)[0]) + 56
+    hud_kasten(8, 6, b, 58 if zeile else 36, (14, 14, 20, 170))
+    schreibe(titel.upper(), (24, 8), font_hud)
+    if zeile:
+        schreibe(zeile, (25, 38), font_klein)
 
 
 def startampel():
@@ -349,27 +383,25 @@ def zeichne(autos, titel, bestes, genom, config):
     pygame.draw.circle(fenster, GOLD, (int(best.x), int(best.y)), 15, 2)
     # oben links: grosse, einfache Infos
     lebende = sum(a.lebt for a in autos)
-    hud_kasten(8, 6, 430, 104)   # dunkler Kasten, damit der Text auf der weissen Strasse lesbar bleibt
-    schreibe(titel.upper(), (28, 12), font_gross)
-    schreibe(f"Noch unterwegs: {lebende} von {len(autos)} Autos", (30, 70), font)
+    hud_titel(titel, f"Noch unterwegs: {lebende} von {len(autos)} Autos")
     if SCHUMMEL:
-        kasten = pygame.Surface((430, 34), pygame.SRCALPHA)
-        kasten.fill((120, 20, 20, 225))
-        fenster.blit(kasten, (8, 112))
+        kasten = pygame.Surface((430, 30), pygame.SRCALPHA)
+        kasten.fill((120, 20, 20, 200))
+        fenster.blit(kasten, (8, 70))
         if SCHUMMEL >= 1:
-            schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 118), font_klein)
+            schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 74), font_klein)
         else:   # Regler dazwischen: Balken links = Fortschritt, rechts = Ueberleben
             schreibe(f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben",
-                     (20, 118), font_klein)
+                     (20, 74), font_klein)
     text, bis = toast
     if text and pygame.time.get_ticks() < bis:   # Meldung nach Tastendruck (S, Belohnungs-Regler)
         zeilen_t = text.split("|")
         kasten = pygame.Surface((470, 14 + 24 * len(zeilen_t)), pygame.SRCALPHA)
         kasten.fill((14, 14, 20, 235))
         pygame.draw.rect(kasten, GOLD, kasten.get_rect(), 2)
-        fenster.blit(kasten, (8, 152))
+        fenster.blit(kasten, (8, 108))
         for i, z in enumerate(zeilen_t):
-            schreibe(z, (20, 158 + i * 24), font_klein, GOLD if i == 0 else TEXT)
+            schreibe(z, (20, 114 + i * 24), font_klein, GOLD if i == 0 else TEXT)
     if tipp:   # grosser Hinweis, damit Besucher sehen, was sie ausprobieren koennen (start.py setzt ihn)
         kasten = pygame.Surface((520, 34), pygame.SRCALPHA)
         kasten.fill((14, 14, 20, 215))
@@ -388,8 +420,8 @@ def zeichne(autos, titel, bestes, genom, config):
         zeilen = ["Schummel-Modus: Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
                   "Schau aufs Gas: Was lernen die Autos?", "KI lernt, was belohnt wird,", "nicht, was gemeint ist."]
     else:
-        zeilen = ["So lernen die Autos:", "Nur die besten Autos bekommen Kinder.",
-                  "Die Kinder sind leicht anders als die Eltern.", "So wird jeder Versuch besser."]
+        zeilen = ["So lernt das Gehirn (ohne Beispiele):", "Jedes Auto hat andere Linien im Kopf.",
+                  "Die besten bekommen Kinder mit leicht", "veränderten Linien. So wird es besser."]
     for i, zeile in enumerate(zeilen):
         schreibe(zeile, (x0, 694 - len(zeilen) * 21 + i * 21), font_klein, (ROT if SCHUMMEL else TEXT) if i == 0 else GRAU)
     pygame.display.flip()

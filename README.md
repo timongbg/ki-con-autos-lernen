@@ -97,7 +97,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** 1–3 = Mission wählen · E = Mission fertig · Leertaste = scannen · N = nächster Besucher (Menü) · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · C = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
 
 ## Tests
 
