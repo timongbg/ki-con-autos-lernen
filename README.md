@@ -1,4 +1,4 @@
-# Autos lernen fahren – Neuroevolution zum Mitmachen
+# Wie lernt eine KI? Autos lernen fahren, mit und ohne Trainingsdaten
 
 Exponat für die **KI-Con 2027 (11.01.2027)** · Einzelarbeit, Timon Gemberg-Wiesike, HSD
 
