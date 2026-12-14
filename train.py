@@ -156,9 +156,10 @@ def zeichne_fortschritt():
         schreibe(f"letzter Versuch: {rundenzeiten[-1]:.1f} Sekunden", (x0, y0 + 196), font_klein, GRAU)
 
 
-def zeichne_gehirn(genom, config, auto):
+def zeichne_gehirn(genom, config, auto, blind=()):
     """Mitte rechts: das Gehirn des besten Autos. Links die Augen, rechts Lenkrad und Gas.
-    Linien = Verbindungen (gruen = verstaerkt, rot = bremst), dicker = wichtiger."""
+    Linien = Verbindungen (gruen = verstaerkt, rot = bremst), dicker = wichtiger.
+    blind: Nummern der Augen (0..4), die abgeschaltet sind (augen.py): bekommen ein rotes Kreuz."""
     x0, y0, b, h = strecke.breite + 20, 250, PANEL - 40, 270
     schreibe("Das Gehirn des besten Autos", (x0, y0))
     y0 += 34
@@ -194,6 +195,9 @@ def zeichne_gehirn(genom, config, auto):
             frei = auto.sensoren[eingaenge.index(k)]
             pygame.draw.circle(fenster, (int(60 + 80 * frei), int(70 + 100 * frei), int(120 + 135 * frei)), (int(px), int(py)), 10)
             schreibe(augen[eingaenge.index(k)], (x0 + 8, py - 9), font_klein, GRAU)
+            if eingaenge.index(k) in blind:
+                pygame.draw.line(fenster, ROT, (px - 9, py - 9), (px + 9, py + 9), 4)
+                pygame.draw.line(fenster, ROT, (px - 9, py + 9), (px + 9, py - 9), 4)
         elif k in ausgaenge:
             pygame.draw.circle(fenster, GOLD, (int(px), int(py)), 11)
         else:

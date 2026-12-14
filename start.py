@@ -5,6 +5,7 @@ Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 Ablauf:
   Scan-Bildschirm  -- Leertaste -->  Training (Autos lernen live)  -- N -->  wieder Scan-Bildschirm
   Im Training:  L = selbst fahren, eine KI lernt aus deinen Beispielen (beispiele.py), dort E = zurueck
+                G = Augen zuhalten: das beste gespeicherte Auto faehrt, du schaltest Augen ab (augen.py), dort E = zurueck
   Auf jedem Bildschirm:  B = naechste Backup-Strecke,  F = Vollbild,  Esc = Ende
 """
 import glob
@@ -19,6 +20,7 @@ sys.argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a == "--vollbild"]   # tr
 import cv2
 import neat
 import pygame
+import augen
 import beispiele
 import scan
 import train
@@ -26,7 +28,7 @@ from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-HILFE = "N = nächster Besucher   B = Backup   L = selbst fahren   S = Schummel-Modus   F = Vollbild   Esc = Ende"
+HILFE = "N = nächster Besucher   B = Backup   L = selbst fahren   G = Augen zuhalten   S = Schummel   F = Vollbild   Esc = Ende"
 
 
 class Weiter(Exception):
@@ -42,6 +44,8 @@ def taste_im_training(taste):
         raise Weiter("backup")
     if taste == pygame.K_l:
         raise Weiter("beispiele")
+    if taste == pygame.K_g:
+        raise Weiter("augen")
 
 
 def oeffne_kamera():
@@ -157,6 +161,13 @@ def main():
         elif wohin == "backup":   # naechste Strecke aus der Liste
             backup_nr = (backup_nr + 1) % len(BACKUPS)
             namen = [BACKUPS[backup_nr]]
+        elif wohin == "augen":   # Augen zuhalten mit dem gespeicherten besten Auto, danach (E) wieder Evolution
+            try:
+                augen.spiele()
+                wohin = "evolution"
+            except Weiter as w:
+                wohin = w.wohin
+            continue
         elif wohin == "beispiele":   # selbst fahren auf derselben Strecke, danach (E) wieder Evolution
             try:
                 beispiele.spiele()

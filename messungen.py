@@ -1,10 +1,12 @@
 """Messungen fuer Paper und Poster (ohne Fenster). Dauert ein paar Minuten.
 
 Start:  python messungen.py              (alle Messungen)
-        python messungen.py schummel     (nur eine: schummel, beispiele)
+        python messungen.py schummel     (nur eine: schummel, augen, beispiele)
 
 schummel:  5 Laeufe: 20 Versuche normal, dann 15 im Schummel-Modus.
            Gemessen: Rundenzeit des besten Netzes (Schnitt der letzten 3 Versuche jeder Phase).
+augen:     Augen zuhalten: 5 Netze (je 15 Versuche trainiert), jedes Auge einzeln abgeschaltet.
+           Gemessen: wie oft das Netz auf track2 vorwaerts und rueckwaerts die ganze Runde schafft (von 10 Fahrten).
 beispiele: Lernen aus Beispielen mit programmierten Testfahrern (keine Menschen!):
            "sauber" reagiert schnell und macht selten Fehler, "schlampig" reagiert spaet und lenkt oft falsch.
            Je 6 Laeufe. Gemessen: schafft die gelernte KI die ganze Runde (vorwaerts)?
@@ -19,7 +21,7 @@ import tempfile
 
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
-WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "beispiele"]
+WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "augen", "beispiele"]
 sys.argv = [sys.argv[0], "--headless"]   # train.py liest sys.argv (sonst haelt es "schummel" fuer eine Strecke)
 import neat
 import numpy as np
@@ -59,6 +61,31 @@ def messe_schummel(laeufe=5, normal=20, schummel=15):
         schnitt = [statistics.mean([z for z in teil if z is not None] or [float("nan")])
                    for teil in (zeiten[normal - 3:normal], zeiten[-3:])]
         print(f"  Lauf {lauf + 1}: bestes Auto normal {schnitt[0]:.1f} s, im Schummel-Modus {schnitt[1]:.1f} s")
+
+
+def messe_augen(netze=5, versuche=15):
+    import augen
+    from sim import Strecke
+    print(f"Augen zuhalten: {netze} Netze, je {versuche} Versuche trainiert, 10 Fahrten pro Auge (5 Netze x vorwaerts/rueckwaerts)")
+    trainierte = []
+    for lauf in range(netze):
+        random.seed(100 + lauf)
+        train.lade_strecke(["track2"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            bester = neat.Population(config).run(train.bewerte, versuche)
+        trainierte.append(neat.nn.FeedForwardNetwork.create(bester, config))
+    strecken = [Strecke("track2"), Strecke("track2", rueckwaerts=True)]
+    namen = ["kein Auge aus", "links", "schräg links", "vorne", "schräg rechts", "rechts"]
+    for nr, name in enumerate(namen):
+        blind = set() if nr == 0 else {nr - 1}
+        geschafft = 0
+        for netz in trainierte:
+            for s in strecken:
+                a = Auto(s)
+                while a.lebt and a.frames < train.MAX_FRAMES:
+                    augen.fahre(netz, a, blind)
+                geschafft += a.runde_fertig
+        print(f"  {name:15s}: {geschafft} von {netze * len(strecken)} Fahrten ganze Runde")
 
 
 def testfahrer(verzoegerung, fehlerquote, zufall):
@@ -123,5 +150,7 @@ def messe_beispiele(laeufe=6):
 if __name__ == "__main__":
     if "schummel" in WAHL:
         messe_schummel()
+    if "augen" in WAHL:
+        messe_augen()
     if "beispiele" in WAHL:
         messe_beispiele()

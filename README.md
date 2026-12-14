@@ -23,7 +23,10 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit den Pfeiltasten. Ein kleines Netz lernt
    per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
    wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
-5. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
+5. **Augen zuhalten (Taste G):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
+   (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
+   dass man nachprüfen kann, was es wirklich braucht.
+6. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
    Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
 
 | Vorlage | Scan: Foto (links) → Strecke (rechts) |
@@ -54,6 +57,7 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 | Overfitting, nur normal breit trainiert | auf unbekannten Strecken mit 40–50 px Breite 10/10, bei 32 px nur 7/10, bei 26 px 6/10 |
 | Overfitting, mit Schmal-Training | 80/80 Fahrten auf 8 Strecken geschafft, auch bei 26 px Breite |
 | Schummel-Modus (5 Läufe, je 20 Versuche normal + 15 Schummel) | Runde des besten Autos 6,1–9,2 s normal, 17,5–19,8 s im Schummel-Modus |
+| Augen zuhalten (5 Netze, je 15 Versuche trainiert, je 10 Fahrten vorwärts/rückwärts) | ohne Einschränkung 10/10 ganze Runden; mit einem abgeschalteten Auge nur 0–2 von 10 (links 0, schräg links 2, vorne 0, schräg rechts 0, rechts 2): kein Auge ist überflüssig |
 | Lernen aus Beispielen, programmierte Testfahrer (je 6 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 4/6, schlampiger Fahrer (ca. 6 Crashs in 30 s): 2/6 |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
@@ -67,12 +71,13 @@ python train.py            # nur Training auf track2 (oder: python train.py trac
 python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
-python messungen.py        # Messungen für Schummel-Modus und Lernen aus Beispielen (ohne Fenster, einige Minuten)
+python augen.py            # Augen zuhalten mit dem gespeicherten besten Auto
+python messungen.py        # Messungen für Schummel-Modus, Augen zuhalten und Lernen aus Beispielen (ohne Fenster, einige Minuten)
 python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · S = Schummel-Modus · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · S = Schummel-Modus · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -87,7 +92,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`start.py`](start.py) | Programm für die Con: ein Fenster mit Scan-Bildschirm, Training und Backup-Strecken |
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
-| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Lernen aus Beispielen) |
+| [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
+| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Augen zuhalten, Lernen aus Beispielen) |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
 | [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
 | [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
