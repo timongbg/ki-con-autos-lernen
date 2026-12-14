@@ -73,9 +73,9 @@ def test_belohnungs_regler():
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode=""))
         train.verarbeite_tasten()
         assert train.SCHUMMEL == 0.0
-        # beim Selbstfahren (L) und Augen-Spiel (G) duerfen Pfeil hoch/runter und S die Belohnung nicht aendern
+        # beim Selbstfahren (L) und Augen-Spiel (G) duerfen Pfeil hoch/runter und C die Belohnung nicht aendern
         train.REGLER_AKTIV = False
-        for taste in (pygame.K_UP, pygame.K_s):
+        for taste in (pygame.K_UP, pygame.K_c):
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=taste, mod=0, unicode=""))
         train.verarbeite_tasten()
         assert train.SCHUMMEL == 0.0
@@ -102,19 +102,20 @@ def test_strecke_malen():
             pass
 
 
-def test_tempo_beim_selbstfahren():
-    """+ und - stellen die Zeitlupe beim Selbstfahren ein, innerhalb der Stufen."""
+def test_wasd_steuerung():
+    """Selbstfahren: A/D lenken, W gibt Gas, S bremst (Pfeiltasten gehen auch); ohne Taste gemuetliches Tempo."""
+    import collections
     import beispiele
-    start = beispiele._tempo
-    beispiele.stelle_tempo([pygame.K_MINUS])
-    assert beispiele._tempo == min(start + 1, len(beispiele.TEMPO_STUFEN) - 1)
-    for _ in range(10):
-        beispiele.stelle_tempo([pygame.K_PLUS])
-    assert beispiele._tempo == 0
-    for _ in range(10):
-        beispiele.stelle_tempo([pygame.K_KP_MINUS])
-    assert beispiele._tempo == len(beispiele.TEMPO_STUFEN) - 1
-    beispiele._tempo = start
+
+    def tasten(*keys):
+        z = collections.defaultdict(bool)
+        for k in keys:
+            z[k] = True
+        return z
+    assert beispiele.lenken_und_gas(tasten()) == (0.0, beispiele.GAS_NORMAL)
+    assert beispiele.lenken_und_gas(tasten(pygame.K_w, pygame.K_d)) == (1.0, 1.0)
+    assert beispiele.lenken_und_gas(tasten(pygame.K_s, pygame.K_a)) == (-1.0, -1.0)
+    assert beispiele.lenken_und_gas(tasten(pygame.K_UP, pygame.K_LEFT)) == (-1.0, 1.0)
 
 
 def test_lernen_aus_beispielen():

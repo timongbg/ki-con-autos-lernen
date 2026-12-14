@@ -21,14 +21,14 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
    Ohne Papier geht es auch: Mit **M** malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
-4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit den Pfeiltasten. Ein kleines Netz lernt
+4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
    per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
-   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen. Mit + und - stellt man die Zeitlupe beim Fahren ein (Start: halbes Tempo).
+   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
 5. **Augen zuhalten (Taste G):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
    Nach L und G geht es mit E zurück, und die Evolution lernt dort weiter, wo sie aufgehört hat.
-6. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
+6. **Schummel-Modus (Taste C, wie Cheat):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
    Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
    Mit Pfeil hoch/runter stellt man stufenweise ein, wie stark Überleben gegenüber Fortschritt zählt (0–100 %).
    Bis 25 % fahren die Autos noch normal, ab 50 % kippt es ins Schneckentempo.
@@ -84,7 +84,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · S = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · M = Strecke malen · C = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
 
 ## Tests
 

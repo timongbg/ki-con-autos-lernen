@@ -5,7 +5,7 @@ Start:  python train.py              (mit Fenster, Strecke track2)
         python train.py --vollbild   (Vollbild; im Fenster: F = Vollbild an/aus, Esc = Ende)
         python train.py --headless   (ohne Fenster, schneller Test)
         python train.py --zeige      (gespeichertes bestes Netz fahren lassen, kein Training)
-        python train.py --schummel   (Schummel-Modus: Punkte nur fuers Ueberleben; im Fenster: S = an/aus)
+        python train.py --schummel   (Schummel-Modus: Punkte nur fuers Ueberleben; im Fenster: C = an/aus)
 """
 import os
 import pickle
@@ -19,7 +19,7 @@ VOLLBILD = "--vollbild" in sys.argv
 ZEIGEN = "--zeige" in sys.argv
 # Schummel-Modus: Punkte gibt es nur noch dafuer, wie lange ein Auto nicht crasht (Checkpoints zaehlen nicht).
 # Ergebnis: die Autos lernen Schneckentempo, weil das am sichersten ist. Zeigt: KI lernt, was belohnt wird,
-# nicht was gemeint ist. Taste S schaltet um, wirkt ab dem laufenden Versuch.
+# nicht was gemeint ist. Taste C schaltet um, wirkt ab dem laufenden Versuch.
 # Dazwischen gibt es einen Regler (Pfeil hoch/runter): 0 = nur Fortschritt, 1 = nur Ueberleben, dazwischen gemischt.
 SCHUMMEL = 1.0 if "--schummel" in sys.argv else 0.0   # Anteil "Ueberleben" an der Bewertung, 0..1
 SCHUMMEL_STUFE = 0.25                                  # so viel aendert eine Pfeiltaste
@@ -230,7 +230,7 @@ def zeichne_gehirn(genom, config, auto, blind=()):
 
 
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
-REGLER_AKTIV = True   # S und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
+REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
 tipp = None   # grosser Hinweis unten links im Training (z.B. "L = selbst fahren"), von start.py gesetzt
 hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher"
@@ -243,7 +243,7 @@ def melde(text, sekunden=4):
 
 
 def verarbeite_tasten():
-    """Tasten abfragen (Esc, F, S, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
+    """Tasten abfragen (Esc, F, C, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
     global SCHUMMEL
     for event in pygame.event.get():
         if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
@@ -251,7 +251,7 @@ def verarbeite_tasten():
             sys.exit()
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
-        elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_s:
+        elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_c:
             SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
             melde("Schummel AN: Punkte nur fürs Nicht-Crashen.|Nach einigen Versuchen wird es langsamer." if SCHUMMEL
