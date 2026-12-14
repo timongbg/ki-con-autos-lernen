@@ -135,6 +135,11 @@ def baue_strecke(linie, name):
     linie = linie[start:] + linie[:start]          # Start an den Anfang
     if linie[1][0] < linie[0][0]:                  # am Start soll es nach rechts gehen (wie der Pfeil)
         linie = [linie[0]] + linie[1:][::-1]
+    return speichere_strecke(linie, name)
+
+
+def speichere_strecke(linie, name):
+    """Mittellinie (Start = erster Punkt) -> Strasse als PNG, Start und Checkpoints als JSON."""
     bild = np.zeros((HOEHE, BREITE), dtype=np.uint8)
     cv2.polylines(bild, [np.array(linie, dtype=np.int32).reshape(-1, 1, 2)], True, 255, STRASSENBREITE)
     cv2.imwrite(f"{name}.png", bild)

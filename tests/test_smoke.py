@@ -78,6 +78,23 @@ def test_belohnungs_regler():
         del train.pygame
 
 
+def test_strecke_malen():
+    """Mit der Maus gemalte Runde wird zur fahrbaren Strecke, zu kurze oder sich kreuzende Striche werden abgelehnt."""
+    import math
+    import malen
+    name = os.path.join(tempfile.mkdtemp(), "gemalt")
+    runde = [(500 + 380 * math.cos(t / 100 * 2 * math.pi), 350 + 250 * math.sin(t / 100 * 2 * math.pi)) for t in range(100)]
+    assert malen.strecke_aus_punkten(runde, name) == name
+    strecke = Strecke(name)
+    assert len(strecke.checkpoints) > 10 and strecke.ist_strasse(*strecke.start)
+    for schlecht in ([(10, 10), (20, 20)] * 8, [(100 + i * 5, 300) for i in range(200)] + [(1100 - i * 5, 310) for i in range(200)]):
+        try:
+            malen.strecke_aus_punkten(schlecht, name)
+            assert False, "haette abgelehnt werden muessen"
+        except scan.ScanFehler:
+            pass
+
+
 def test_lernen_aus_beispielen():
     """Das Netz aus beispiele.py lernt per Gradientenabstieg: Fehler sinkt auf einfachen Beispielen."""
     import beispiele
