@@ -26,6 +26,7 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 5. **Augen zuhalten (Taste G):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
+   Nach L und G geht es mit E zurück, und die Evolution lernt dort weiter, wo sie aufgehört hat.
 6. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
    Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
 

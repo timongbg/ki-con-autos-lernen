@@ -4,7 +4,8 @@ Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 
 Ablauf:
   Scan-Bildschirm  -- Leertaste -->  Training (Autos lernen live)  -- N -->  wieder Scan-Bildschirm
-  Im Training:  L = selbst fahren, eine KI lernt aus deinen Beispielen (beispiele.py), dort E = zurueck
+  Im Training (nach L und G lernen die Autos dort weiter, wo sie aufgehoert haben):
+                L = selbst fahren, eine KI lernt aus deinen Beispielen (beispiele.py), dort E = zurueck
                 G = Augen zuhalten: das beste gespeicherte Auto faehrt, du schaltest Augen ab (augen.py), dort E = zurueck
   Auf jedem Bildschirm:  B = naechste Backup-Strecke,  F = Vollbild,  Esc = Ende
 """
@@ -136,13 +137,21 @@ def zeige(fenster, foto, meldung, farbe):
     pygame.display.flip()
 
 
-def trainiere(namen):
-    """Autos auf der Strecke lernen lassen, bis jemand N oder B drueckt."""
+def neue_evolution(namen):
+    """Neue Strecke laden und eine frische Population (lauter Anfaenger-Autos) anlegen."""
     train.lade_strecke(namen)
-    train.hilfetext = HILFE
     config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
                          neat.DefaultStagnation, os.path.join(ordner, "config-neat.txt"))
-    neat.Population(config).run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
+    return neat.Population(config)
+
+
+def trainiere(population):
+    """Autos lernen lassen, bis jemand eine Taste drueckt (N, B, L, G).
+    Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
+    train.hilfetext = HILFE
+    # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
+    train.bewerte.zaehler = len(train.verlauf)
+    population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
 
 
 def main():
@@ -151,6 +160,7 @@ def main():
     meldung = "Blatt hinlegen, dann Leertaste drücken."
     backup_nr = -1
     wohin = "scan"
+    population = None
     while True:
         if wohin == "scan":
             namen = scan_bildschirm(kamera, meldung)
@@ -161,6 +171,8 @@ def main():
         elif wohin == "backup":   # naechste Strecke aus der Liste
             backup_nr = (backup_nr + 1) % len(BACKUPS)
             namen = [BACKUPS[backup_nr]]
+        if wohin in ("scan", "backup"):   # neue Strecke: Evolution beginnt von vorn
+            population = neue_evolution(namen)
         elif wohin == "augen":   # Augen zuhalten mit dem gespeicherten besten Auto, danach (E) wieder Evolution
             try:
                 augen.spiele()
@@ -175,9 +187,9 @@ def main():
             except Weiter as w:
                 wohin = w.wohin
             continue
-        # wohin == "evolution": dieselbe Strecke, Training beginnt von vorn
+        # wohin == "evolution" (nach L oder G): dieselbe Population lernt weiter, kein Neustart
         try:
-            trainiere(namen)
+            trainiere(population)
         except Weiter as w:
             wohin = w.wohin
 
