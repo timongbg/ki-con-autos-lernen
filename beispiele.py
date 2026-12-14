@@ -108,11 +108,7 @@ def zeichne_strecke(autos, strahlen_von=None, spur=None):
 
 
 def titel_kasten(titel, zeile):
-    kasten = pygame.Surface((470, 104), pygame.SRCALPHA)
-    kasten.fill((14, 14, 20, 215))
-    train.fenster.blit(kasten, (8, 6))
-    schreibe(titel, (20, 14), train.font_gross)
-    schreibe(zeile, (22, 70), train.font)
+    train.hud_titel(titel, zeile)
 
 
 def zeilen_unten(zeilen, erste_farbe=TEXT):
@@ -128,7 +124,8 @@ def zeichne_netz(netz, y0, augen=None, aus=None):
     pygame.draw.rect(train.fenster, DUNKEL, (x0, y0, b, h), border_radius=8)
     spalten = [len(SENSOR_WINKEL), VERSTECKT, 2]
     xs = [x0 + 110, x0 + 185, x0 + 255]
-    pos = [[(xs[s], y0 + 12 + (h - 24) * (j + 0.5) / n) for j in range(n)] for s, n in enumerate(spalten)]
+    pos = [[(xs[s], y0 + 28 + (h - 36) * (j + 0.5) / n) for j in range(n)] for s, n in enumerate(spalten)]
+    train.gehirn_spalten(x0, y0, xs[1], xs[2])
     for W, (links, rechts) in ((netz.W1, (pos[0], pos[1])), (netz.W2, (pos[1], pos[2]))):
         for i, p in enumerate(links):
             for j, q in enumerate(rechts):
@@ -154,6 +151,7 @@ def zeichne_netz(netz, y0, augen=None, aus=None):
             else:
                 pygame.draw.rect(train.fenster, GRAU, (px + 14, py, 50, 9), 1)
                 pygame.draw.rect(train.fenster, GOLD, (px + 14, py, int(50 * (wert + 1) / 2), 9))
+    train.gehirn_legende(x0, y0 + h + 6)
 
 
 def zeichne_kurve(fehler, y0):
@@ -189,7 +187,9 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
     while frame < FAHRZEIT:
         tasten = neue_tasten()
         enter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
-        if enter and len(X) + len(fahrt) >= MIN_BEISPIELE:
+        geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        train.klicks.clear()
+        if (enter or geklickt) and len(X) + len(fahrt) >= MIN_BEISPIELE:
             break
         gedrueckt = pygame.key.get_pressed()
         ziel, gas = lenken_und_gas(gedrueckt)
@@ -214,25 +214,45 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         rest = 1 - frame / FAHRZEIT
         pygame.draw.rect(train.fenster, DUNKEL, (x0, 60, train.PANEL - 40, 20), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0, 60, int((train.PANEL - 40) * rest), 20), border_radius=6)
-        schreibe(f"noch {rest * FAHRZEIT / train.FPS:.0f} s   (Enter = fertig)", (x0, 88), train.font_klein, GRAU)
+        schreibe(f"noch {rest * FAHRZEIT / train.FPS:.0f} s", (x0, 88), train.font_klein, GRAU)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0, 112), train.font, GOLD)
         if hinweis:   # roter Kasten unter dem Titel (wie beim Schummel-Modus)
             kasten = pygame.Surface((470, 34), pygame.SRCALPHA)
             kasten.fill((120, 20, 20, 225))
-            train.fenster.blit(kasten, (8, 112))
-            schreibe(hinweis, (20, 118), train.font_klein)
+            train.fenster.blit(kasten, (8, 70))
+            schreibe(hinweis, (20, 76), train.font_klein)
         schreibe("Das sieht die KI von dir:", (x0, 166), train.font_klein, GRAU)
         zeichne_netz_eingabe(augen, lenkung, gas, 190)
+        zeichne_fertig_knopf(len(X) + len(fahrt) >= MIN_BEISPIELE)
         zeilen_unten(["Jedes Bild ist ein Beispiel:", "was die Augen sehen (orange Strahlen)",
                       "und was du in dem Moment drückst.", "Crash? Kein Problem, es geht weiter.",
                       "Kurz vor dem Crash zählt nicht."])
         if train.hilfetext:
             schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
         pygame.display.flip()
+        if frame == 1:   # Beginn einer Fahrt: Startampel
+            train.startampel()
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))   # Zeitlupe: weniger Bilder pro Sekunde
     for a, z in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
         X.append(a)
         Y.append(z)
+
+
+FERTIG_KNOPF = pygame.Rect(20, 404, 320, 58)   # im rechten Streifen (x relativ zum Streifen)
+
+
+def zeichne_fertig_knopf(genug):
+    """Grosser Knopf: genug gefahren, jetzt soll die KI aus den Beispielen lernen (Klick oder Enter)."""
+    r = FERTIG_KNOPF.move(train.strecke.breite, 0)
+    if genug:
+        ueber = r.collidepoint(pygame.mouse.get_pos())
+        pygame.draw.rect(train.fenster, (200, 30, 50) if ueber else (160, 20, 40), r, border_radius=12)
+        pygame.draw.rect(train.fenster, GOLD, r, 2, border_radius=12)
+        schreibe("Fertig: KI lernen lassen", (r.x + 18, r.y + 8), train.font, TEXT)
+        schreibe("klicken oder Enter", (r.x + 18, r.y + 34), train.font_klein, (240, 200, 200))
+    else:
+        pygame.draw.rect(train.fenster, DUNKEL, r, border_radius=12)
+        schreibe("Fahr noch ein bisschen ...", (r.x + 18, r.y + 17), train.font, GRAU)
 
 
 def zeichne_netz_eingabe(augen, lenkung, gas, y0):
@@ -311,8 +331,8 @@ def ki_faehrt(netz, anzahl):
                      (x0 + 10, 60), train.font, (20, 20, 20) if beste > 0.5 else TEXT)
             schreibe("Das Gehirn der KI", (x0, 106), train.font)
             zeichne_netz(netz, 138, augen, aus)
-            schreibe("W = nochmal fahren (mehr Beispiele)", (x0, 372), train.font_klein, GOLD)
-            schreibe("E = zurück zur Evolution" if _alter_haken else "E = Ende", (x0, 396), train.font_klein, GOLD)
+            schreibe("W = nochmal fahren (mehr Beispiele)", (x0, 392), train.font_klein, GOLD)
+            schreibe("E = Mission beenden", (x0, 414), train.font_klein, GOLD)
             zeilen_unten(["Zwei Wege, wie KI lernt:", "Evolution: keine Beispiele, viele Versuche.",
                           "Hier: deine Beispiele, ein Lernlauf.", "Aber: Sie kann nur so gut fahren",
                           "wie deine Beispiele. Wo du nie warst,", "weiß sie nicht weiter."])
@@ -329,7 +349,8 @@ def spiele(namen=None):
         train.lade_strecke(namen)
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
-    train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
+    train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
+    train.hilfetext = "E Mission beenden   N Menü   F Vollbild   Esc Ende"
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten (W = mehr Beispiele)
         nummer = 1
