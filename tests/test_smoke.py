@@ -38,6 +38,31 @@ def test_training_ohne_fenster():
     assert len(train.verlauf) == 2 and os.path.exists(train.DATEI)
 
 
+def test_schummel_modus():
+    """Schummel-Modus: Punkte = Frames bis zum Crash, unabhaengig von Checkpoints."""
+    a = Auto(Strecke("track2"))
+    for _ in range(30):
+        a.schritt(0.0, 0.0)
+    train.SCHUMMEL = True
+    try:
+        assert train.punkte(a) == a.frames > 0
+    finally:
+        train.SCHUMMEL = False
+    assert train.punkte(a) == a.fitness()
+
+
+def test_lernen_aus_beispielen():
+    """Das Netz aus beispiele.py lernt per Gradientenabstieg: Fehler sinkt auf einfachen Beispielen."""
+    import beispiele
+    zufall = np.random.default_rng(0)
+    X = zufall.random((300, 5))
+    Y = np.stack([np.tanh(2 * (X[:, 3] - X[:, 1])), np.full(300, -0.7)], axis=1)   # "lenke dahin, wo Platz ist"
+    netz = beispiele.Netz()
+    fehler = [netz.lerne(X, Y) for _ in range(300)]
+    assert fehler[-1] < fehler[0] * 0.2
+    assert netz.aktiviere(X[0]).shape == (2,)
+
+
 def blatt(mit_linie):
     """Kuenstliches Foto der Vorlage: 4 Marker, optional eine schwarze Ellipse durch den Start-Pfeil."""
     bild = np.full((V.H, V.B, 3), 255, np.uint8)

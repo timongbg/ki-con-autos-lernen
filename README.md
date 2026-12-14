@@ -20,6 +20,11 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 2. **Scannen:** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
+4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit den Pfeiltasten. Ein kleines Netz lernt
+   per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
+   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
+5. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
+   Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
 
 | Vorlage | Scan: Foto (links) → Strecke (rechts) |
 |---|---|
@@ -48,6 +53,8 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 | Training auf `track2` (5 Läufe) | volle Runde in beide Richtungen nach 1–5 Versuchen, nach 20 Versuchen Rundenzeit ca. 6 s |
 | Overfitting, nur normal breit trainiert | auf unbekannten Strecken mit 40–50 px Breite 10/10, bei 32 px nur 7/10, bei 26 px 6/10 |
 | Overfitting, mit Schmal-Training | 80/80 Fahrten auf 8 Strecken geschafft, auch bei 26 px Breite |
+| Schummel-Modus (5 Läufe, je 20 Versuche normal + 15 Schummel) | Runde des besten Autos 6,1–9,2 s normal, 17,5–19,8 s im Schummel-Modus |
+| Lernen aus Beispielen, programmierte Testfahrer (je 6 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 4/6, schlampiger Fahrer (ca. 6 Crashs in 30 s): 2/6 |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
 ## Starten
@@ -58,11 +65,14 @@ pip install -r requirements.txt
 python start.py              # DAS Programm für die Con (Scan -> Training), --vollbild für Vollbild
 python train.py            # nur Training auf track2 (oder: python train.py track1)
 python train.py --zeige    # gespeichertes bestes Netz fahren lassen
+python train.py --schummel # Training im Schummel-Modus
+python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
+python messungen.py        # Messungen für Schummel-Modus und Lernen aus Beispielen (ohne Fenster, einige Minuten)
 python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · S = Schummel-Modus · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -76,6 +86,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 |---|---|
 | [`start.py`](start.py) | Programm für die Con: ein Fenster mit Scan-Bildschirm, Training und Backup-Strecken |
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
+| [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
+| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Lernen aus Beispielen) |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
 | [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
 | [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
