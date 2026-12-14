@@ -63,6 +63,23 @@ def test_lernen_aus_beispielen():
     assert netz.aktiviere(X[0]).shape == (2,)
 
 
+def test_augen_zuhalten():
+    """Abgeschaltetes Auge: Netz bekommt BLIND_WERT, die Anzeige (auto.sensoren) bekommt 0, andere Augen bleiben."""
+    import augen
+    config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
+                         neat.DefaultStagnation, os.path.join(wurzel, "config-neat.txt"))
+    genom = neat.Population(config).population[1]
+    netz = neat.nn.FeedForwardNetwork.create(genom, config)
+    gesehen = []
+    orig = netz.activate
+    netz.activate = lambda eingabe: gesehen.append(list(eingabe)) or orig(eingabe)
+    a = Auto(Strecke("track2"))
+    augen.fahre(netz, a, {0, 4})
+    assert gesehen[0][0] == gesehen[0][4] == augen.BLIND_WERT
+    assert a.sensoren[0] == a.sensoren[4] == 0.0
+    assert 0.0 <= gesehen[0][2] <= 1.0
+
+
 def blatt(mit_linie):
     """Kuenstliches Foto der Vorlage: 4 Marker, optional eine schwarze Ellipse durch den Start-Pfeil."""
     bild = np.full((V.H, V.B, 3), 255, np.uint8)
