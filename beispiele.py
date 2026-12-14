@@ -108,11 +108,9 @@ def zeichne_strecke(autos, strahlen_von=None, spur=None):
 
 
 def titel_kasten(titel, zeile):
-    kasten = pygame.Surface((470, 104), pygame.SRCALPHA)
-    kasten.fill((14, 14, 20, 215))
-    train.fenster.blit(kasten, (8, 6))
-    schreibe(titel, (20, 14), train.font_gross)
-    schreibe(zeile, (22, 70), train.font)
+    train.hud_kasten(8, 6, 570, 104)
+    schreibe(titel.upper(), (28, 12), train.font_gross)
+    schreibe(zeile, (30, 70), train.font)
 
 
 def zeilen_unten(zeilen, erste_farbe=TEXT):
@@ -229,6 +227,8 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         if train.hilfetext:
             schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
         pygame.display.flip()
+        if frame == 1:   # Beginn einer Fahrt: Startampel
+            train.startampel()
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))   # Zeitlupe: weniger Bilder pro Sekunde
     for a, z in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
         X.append(a)

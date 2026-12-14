@@ -50,9 +50,19 @@ if not HEADLESS:
     flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD else 0)
     fenster = pygame.display.set_mode((strecke.breite + PANEL, strecke.hoehe), flags)
     uhr = pygame.time.Clock()
-    font = pygame.font.SysFont("Arial", 22)
-    font_klein = pygame.font.SysFont("Arial", 17)
-    font_gross = pygame.font.SysFont("Arial", 44, bold=True)
+    pygame.display.set_caption("Wie lernt eine KI?")
+
+    def lade_schrift(datei, groesse, ersatz_fett=False):
+        """Spiele-Schrift aus assets/fonts (frei, SIL Open Font License); falls sie fehlt: Arial."""
+        pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", datei)
+        if os.path.exists(pfad):
+            return pygame.font.Font(pfad, groesse)
+        return pygame.font.SysFont("Arial", groesse, bold=ersatz_fett)
+
+    font = lade_schrift("Barlow-SemiBold.ttf", 23)
+    font_klein = lade_schrift("Barlow-Medium.ttf", 18)
+    font_gross = lade_schrift("RussoOne-Regular.ttf", 42, True)    # Ueberschriften im Rennspiel-Stil
+    font_riesig = lade_schrift("RussoOne-Regular.ttf", 150, True)  # Startampel 3, 2, 1
 
     def baue_hintergrund():
         """Strecke einmal als Bild vorbereiten: Rasen, Asphalt, rot-weisse Randsteine, Startlinie.
@@ -281,6 +291,43 @@ def zeichne_uebung(lauf, lebende, gesamt):
     pygame.display.flip()
 
 
+def hud_kasten(x, y, b, h, farbe=(14, 14, 20, 225)):
+    """Anzeige-Kasten im Rennspiel-Stil: schraeg abgeschnitten, mit rotem Streifen links."""
+    flaeche = pygame.Surface((b, h), pygame.SRCALPHA)
+    schraeg = min(24, h // 3)
+    pygame.draw.polygon(flaeche, farbe, [(0, 0), (b, 0), (b - schraeg, h), (0, h)])
+    pygame.draw.rect(flaeche, (200, 16, 46), (0, 0, 8, h))
+    fenster.blit(flaeche, (x, y))
+
+
+def startampel():
+    """Startampel 3, 2, 1, LOS! ueber dem aktuellen Bild (wie beim Rennstart)."""
+    if HEADLESS:
+        return
+    hinter = fenster.copy()
+    breite = strecke.breite
+    schritte = [("3", 1, ROT), ("2", 2, ROT), ("1", 3, ROT), ("LOS!", 4, GRUEN)]
+    for wort, an, farbe in schritte:
+        start = pygame.time.get_ticks()
+        while pygame.time.get_ticks() - start < (450 if wort == "LOS!" else 600):
+            verarbeite_tasten()
+            fenster.blit(hinter, (0, 0))
+            dunkel = pygame.Surface((breite, fenster.get_height()), pygame.SRCALPHA)
+            dunkel.fill((0, 0, 0, 120))
+            fenster.blit(dunkel, (0, 0))
+            # Ampel: vier Lampen nebeneinander, gehen nacheinander rot an, bei LOS alle gruen
+            x0 = breite // 2 - 4 * 70 // 2
+            pygame.draw.rect(fenster, (20, 20, 24), (x0 - 16, 150, 4 * 70 + 32, 90), border_radius=18)
+            for i in range(4):
+                leuchtet = i < an
+                lampe = (GRUEN if wort == "LOS!" else ROT) if leuchtet else (60, 60, 66)
+                pygame.draw.circle(fenster, lampe, (x0 + 35 + i * 70, 195), 26)
+            b = font_riesig.size(wort)[0]
+            schreibe(wort, (breite // 2 - b // 2, 280), font_riesig, farbe)
+            pygame.display.flip()
+            uhr.tick(FPS)
+
+
 def zeichne(autos, titel, bestes, genom, config):
     verarbeite_tasten()
     fenster.fill((14, 14, 20))
@@ -302,11 +349,9 @@ def zeichne(autos, titel, bestes, genom, config):
     pygame.draw.circle(fenster, GOLD, (int(best.x), int(best.y)), 15, 2)
     # oben links: grosse, einfache Infos
     lebende = sum(a.lebt for a in autos)
-    kasten = pygame.Surface((430, 104), pygame.SRCALPHA)
-    kasten.fill((14, 14, 20, 215))   # dunkler Kasten, damit der Text auf der weissen Strasse lesbar bleibt
-    fenster.blit(kasten, (8, 6))
-    schreibe(titel, (20, 14), font_gross)
-    schreibe(f"Noch unterwegs: {lebende} von {len(autos)} Autos", (22, 70), font)
+    hud_kasten(8, 6, 430, 104)   # dunkler Kasten, damit der Text auf der weissen Strasse lesbar bleibt
+    schreibe(titel.upper(), (28, 12), font_gross)
+    schreibe(f"Noch unterwegs: {lebende} von {len(autos)} Autos", (30, 70), font)
     if SCHUMMEL:
         kasten = pygame.Surface((430, 34), pygame.SRCALPHA)
         kasten.fill((120, 20, 20, 225))
@@ -376,6 +421,8 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
                 if lebende:       # Ring nur auf lebende Autos, sonst bleibt er an einem Wrack haengen
                     bestes = max(lebende, key=lambda i: punkte(autos[i]))
             zeichne(autos, titel, bestes, genomes[bestes][1], config)
+            if frame == 0 and bewerte.zaehler == 1:   # allererster Versuch einer neuen Strecke: Startampel
+                startampel()
         elif not HEADLESS and frame % 20 == 0:
             # unsichtbare Fahrt: trotzdem Tasten abfragen und kurz anzeigen, was gerade passiert
             verarbeite_tasten()
