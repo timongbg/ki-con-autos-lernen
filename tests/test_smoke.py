@@ -73,8 +73,15 @@ def test_belohnungs_regler():
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode=""))
         train.verarbeite_tasten()
         assert train.SCHUMMEL == 0.0
+        # beim Selbstfahren (L) und Augen-Spiel (G) duerfen Pfeil hoch/runter und S die Belohnung nicht aendern
+        train.REGLER_AKTIV = False
+        for taste in (pygame.K_UP, pygame.K_s):
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=taste, mod=0, unicode=""))
+        train.verarbeite_tasten()
+        assert train.SCHUMMEL == 0.0
     finally:
         train.SCHUMMEL = 0.0
+        train.REGLER_AKTIV = True
         del train.pygame
 
 
@@ -93,6 +100,21 @@ def test_strecke_malen():
             assert False, "haette abgelehnt werden muessen"
         except scan.ScanFehler:
             pass
+
+
+def test_tempo_beim_selbstfahren():
+    """+ und - stellen die Zeitlupe beim Selbstfahren ein, innerhalb der Stufen."""
+    import beispiele
+    start = beispiele._tempo
+    beispiele.stelle_tempo([pygame.K_MINUS])
+    assert beispiele._tempo == min(start + 1, len(beispiele.TEMPO_STUFEN) - 1)
+    for _ in range(10):
+        beispiele.stelle_tempo([pygame.K_PLUS])
+    assert beispiele._tempo == 0
+    for _ in range(10):
+        beispiele.stelle_tempo([pygame.K_KP_MINUS])
+    assert beispiele._tempo == len(beispiele.TEMPO_STUFEN) - 1
+    beispiele._tempo = start
 
 
 def test_lernen_aus_beispielen():
