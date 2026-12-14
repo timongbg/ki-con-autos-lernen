@@ -29,6 +29,8 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
    Nach L und G geht es mit E zurück, und die Evolution lernt dort weiter, wo sie aufgehört hat.
 6. **Schummel-Modus (Taste S):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
    Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
+   Mit Pfeil hoch/runter stellt man stufenweise ein, wie stark Überleben gegenüber Fortschritt zählt (0–100 %).
+   Bis 25 % fahren die Autos noch normal, ab 50 % kippt es ins Schneckentempo.
 
 | Vorlage | Scan: Foto (links) → Strecke (rechts) |
 |---|---|
@@ -57,12 +59,15 @@ Zeichnen  ->  Scannen (Leertaste)  ->  Autos lernen live  ->  N = nächster Besu
 | Training auf `track2` (5 Läufe) | volle Runde in beide Richtungen nach 1–5 Versuchen, nach 20 Versuchen Rundenzeit ca. 6 s |
 | Overfitting, nur normal breit trainiert | auf unbekannten Strecken mit 40–50 px Breite 10/10, bei 32 px nur 7/10, bei 26 px 6/10 |
 | Overfitting, mit Schmal-Training | 80/80 Fahrten auf 8 Strecken geschafft, auch bei 26 px Breite |
+| Belohnungs-Regler (je Stufe 3 Läufe, 25 Versuche von vorn) | Runde des besten Autos bei 0 % / 25 % Überleben ca. 7 s, bei 50 % / 75 % / 100 % ca. 18 s: der Kipppunkt liegt zwischen 25 % und 50 % |
 | Schummel-Modus (5 Läufe, je 20 Versuche normal + 15 Schummel) | Runde des besten Autos 6,1–9,2 s normal, 17,5–19,8 s im Schummel-Modus |
 | Augen zuhalten (5 Netze, je 15 Versuche trainiert, je 10 Fahrten vorwärts/rückwärts) | ohne Einschränkung 10/10 ganze Runden; mit einem abgeschalteten Auge nur 0–2 von 10 (links 0, schräg links 2, vorne 0, schräg rechts 0, rechts 2): kein Auge ist überflüssig |
 | Lernen aus Beispielen, programmierte Testfahrer (je 6 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 4/6, schlampiger Fahrer (ca. 6 Crashs in 30 s): 2/6 |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
 ## Starten
+
+Unter Windows reicht ein Doppelklick auf `start.bat` (installiert beim ersten Mal die Pakete und startet im Vollbild).
 
 ```bash
 pip install -r requirements.txt
@@ -73,12 +78,12 @@ python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
 python augen.py            # Augen zuhalten mit dem gespeicherten besten Auto
-python messungen.py        # Messungen für Schummel-Modus, Augen zuhalten und Lernen aus Beispielen (ohne Fenster, einige Minuten)
+python messungen.py        # Messungen für Schummel-Modus, Belohnungs-Regler, Augen zuhalten und Lernen aus Beispielen (ohne Fenster, einige Minuten)
 python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · S = Schummel-Modus · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Leertaste = scannen · N = nächster Besucher · B = Backup-Strecke · L = selbst fahren · G = Augen zuhalten · S = Schummel-Modus · ↑/↓ = Belohnungs-Regler · F = Vollbild · Esc = Ende
 
 ## Tests
 

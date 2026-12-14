@@ -12,6 +12,7 @@ sys.argv = [sys.argv[0], "--headless"]   # train.py liest sys.argv
 
 import cv2
 import neat
+import pygame
 import numpy as np
 import make_vorlage as V
 import scan
@@ -49,6 +50,32 @@ def test_schummel_modus():
     finally:
         train.SCHUMMEL = False
     assert train.punkte(a) == a.fitness()
+
+
+def test_belohnungs_regler():
+    """Regler: dazwischen ist die Bewertung die Mischung aus Fortschritt und Ueberleben, Pfeiltasten verstellen ihn."""
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")   # Tastendruecke brauchen ein (unsichtbares) Fenstersystem
+    pygame.display.init()
+    train.pygame = pygame   # train.py importiert pygame nur mit Fenster; verarbeite_tasten braucht es
+    a = Auto(Strecke("track2"))
+    for _ in range(30):
+        a.schritt(0.0, 0.0)
+    try:
+        train.SCHUMMEL = 0.5
+        erwartet = 0.5 * a.fitness() + 0.5 * a.frames * train.FRAMES_PUNKTE
+        assert abs(train.punkte(a) - erwartet) < 1e-9
+        train.SCHUMMEL = 0.0
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode=""))
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode=""))
+        train.verarbeite_tasten()
+        assert train.SCHUMMEL == 0.5
+        for _ in range(5):
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode=""))
+        train.verarbeite_tasten()
+        assert train.SCHUMMEL == 0.0
+    finally:
+        train.SCHUMMEL = 0.0
+        del train.pygame
 
 
 def test_lernen_aus_beispielen():
