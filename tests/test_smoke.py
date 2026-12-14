@@ -73,9 +73,9 @@ def test_belohnungs_regler():
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode=""))
         train.verarbeite_tasten()
         assert train.SCHUMMEL == 0.0
-        # beim Selbstfahren (L) und Augen-Spiel (G) duerfen Pfeil hoch/runter und S die Belohnung nicht aendern
+        # beim Selbstfahren (L) und Augen-Spiel (G) duerfen Pfeil hoch/runter und C die Belohnung nicht aendern
         train.REGLER_AKTIV = False
-        for taste in (pygame.K_UP, pygame.K_s):
+        for taste in (pygame.K_UP, pygame.K_c):
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=taste, mod=0, unicode=""))
         train.verarbeite_tasten()
         assert train.SCHUMMEL == 0.0

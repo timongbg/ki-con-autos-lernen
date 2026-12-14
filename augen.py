@@ -105,7 +105,7 @@ def spiele(namen=None):
         train.lade_strecke(namen)
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
-    train.REGLER_AKTIV = False   # S und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
+    train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
     try:
         genom, config = lade_netz()
         blind = set()

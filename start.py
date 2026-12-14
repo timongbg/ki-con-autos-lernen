@@ -30,7 +30,7 @@ from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-HILFE = "N nächster Besucher   M malen   B Backup   L selbst fahren   G Augen zu   S Schummel   ↑↓ Belohnung   F Vollbild   Esc Ende"
+HILFE = "N nächster Besucher   M malen   B Backup   L selbst fahren   G Augen zu   C Schummel   ↑↓ Belohnung   F Vollbild   Esc Ende"
 
 
 class Weiter(Exception):
