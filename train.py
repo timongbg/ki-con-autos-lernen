@@ -230,8 +230,16 @@ def zeichne_gehirn(genom, config, auto, blind=()):
 
 
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
+REGLER_AKTIV = True   # S und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
+toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
 tipp = None   # grosser Hinweis unten links im Training (z.B. "L = selbst fahren"), von start.py gesetzt
 hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher"
+
+
+def melde(text, sekunden=4):
+    """Kurze Meldung zeigen (Zeilen mit | trennen), damit man sieht, dass die Taste etwas getan hat."""
+    global toast
+    toast = (text, pygame.time.get_ticks() + int(sekunden * 1000))
 
 
 def verarbeite_tasten():
@@ -243,13 +251,17 @@ def verarbeite_tasten():
             sys.exit()
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_s:
+        elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_s:
             SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
-        elif event.type == pygame.KEYDOWN and event.key in (pygame.K_UP, pygame.K_DOWN):
+            melde("Schummel AN: Punkte nur fürs Nicht-Crashen.|Nach einigen Versuchen wird es langsamer." if SCHUMMEL
+                  else "Schummel AUS: wieder Checkpoints und Tempo.|Nach einigen Versuchen wird es wieder schneller.")
+        elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key in (pygame.K_UP, pygame.K_DOWN):
             schritt = SCHUMMEL_STUFE if event.key == pygame.K_UP else -SCHUMMEL_STUFE
             SCHUMMEL = min(1.0, max(0.0, round((SCHUMMEL + schritt) / SCHUMMEL_STUFE) * SCHUMMEL_STUFE))
             print(f"Belohnung: {SCHUMMEL * 100:.0f} % Ueberleben")
+            melde(f"Belohnung: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben|"
+                  "Wirkt ab dem nächsten Versuch.")
         elif event.type == pygame.KEYDOWN and tastenhaken:
             tastenhaken(event.key)
 
@@ -304,6 +316,15 @@ def zeichne(autos, titel, bestes, genom, config):
         else:   # Regler dazwischen: Balken links = Fortschritt, rechts = Ueberleben
             schreibe(f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben",
                      (20, 118), font_klein)
+    text, bis = toast
+    if text and pygame.time.get_ticks() < bis:   # Meldung nach Tastendruck (S, Belohnungs-Regler)
+        zeilen_t = text.split("|")
+        kasten = pygame.Surface((470, 14 + 24 * len(zeilen_t)), pygame.SRCALPHA)
+        kasten.fill((14, 14, 20, 235))
+        pygame.draw.rect(kasten, GOLD, kasten.get_rect(), 2)
+        fenster.blit(kasten, (8, 152))
+        for i, z in enumerate(zeilen_t):
+            schreibe(z, (20, 158 + i * 24), font_klein, GOLD if i == 0 else TEXT)
     if tipp:   # grosser Hinweis, damit Besucher sehen, was sie ausprobieren koennen (start.py setzt ihn)
         kasten = pygame.Surface((520, 34), pygame.SRCALPHA)
         kasten.fill((14, 14, 20, 215))
