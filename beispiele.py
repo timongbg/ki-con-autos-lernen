@@ -169,14 +169,16 @@ def zeichne_kurve(fehler, y0):
 
 # ---------- Die drei Schritte ----------
 
-def fahre_selbst(X, Y, spur, nummer):
+def fahre_selbst(X, Y, spur, nummer, hinweis=""):
     """Schritt 1: Besucher faehrt mit den Pfeiltasten. Jedes Bild wird ein Beispiel (Augen -> Lenken, Gas)."""
     auto = Auto(train.strecke)
     lenkung, frame = 0.0, 0
     fahrt = []   # Beispiele dieser Fahrt seit dem letzten Start (fuer WEG_VOR_CRASH)
     neu = 0
     while frame < FAHRZEIT:
-        if pygame.K_RETURN in neue_tasten() and len(X) + len(fahrt) >= MIN_BEISPIELE:
+        tasten = neue_tasten()
+        enter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
+        if enter and len(X) + len(fahrt) >= MIN_BEISPIELE:
             break
         gedrueckt = pygame.key.get_pressed()
         ziel = gedrueckt[pygame.K_RIGHT] - gedrueckt[pygame.K_LEFT]
@@ -204,6 +206,11 @@ def fahre_selbst(X, Y, spur, nummer):
         pygame.draw.rect(train.fenster, GOLD, (x0, 60, int((train.PANEL - 40) * rest), 20), border_radius=6)
         schreibe(f"noch {rest * FAHRZEIT / train.FPS:.0f} s   (Enter = fertig)", (x0, 88), train.font_klein, GRAU)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0, 112), train.font, GOLD)
+        if hinweis:   # roter Kasten unter dem Titel (wie beim Schummel-Modus)
+            kasten = pygame.Surface((470, 34), pygame.SRCALPHA)
+            kasten.fill((120, 20, 20, 225))
+            train.fenster.blit(kasten, (8, 112))
+            schreibe(hinweis, (20, 118), train.font_klein)
         schreibe("Das sieht die KI von dir:", (x0, 150), train.font_klein, GRAU)
         zeichne_netz_eingabe(augen, lenkung, gas, 176)
         zeilen_unten(["Jedes Bild ist ein Beispiel:", "was die Augen sehen (orange Strahlen)",
@@ -315,12 +322,19 @@ def spiele(namen=None):
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten (W = mehr Beispiele)
         nummer = 1
+        hinweis = ""
         while True:
-            fahre_selbst(X, Y, spur, nummer)
+            fahre_selbst(X, Y, spur, nummer, hinweis)
+            nummer += 1
+            if len(X) < MIN_BEISPIELE:
+                # z.B. nur eine Pfeiltaste gedrueckt gehalten: jede Fahrt endet sofort im Crash, alles wird
+                # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
+                hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
+                continue
+            hinweis = ""
             netz = lerne(X, Y, spur)
             if ki_faehrt(netz, len(X)) == "zurueck":
                 return
-            nummer += 1
     finally:
         train.tastenhaken = _alter_haken
 
