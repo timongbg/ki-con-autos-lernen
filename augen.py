@@ -6,14 +6,14 @@ In start.py: Taste G im Training. Dort E = zurueck.
 
 Tasten:  1-5 = Auge aus/an (links ... rechts),  0 = alle Augen wieder an,  E = Ende
 """
-import math
 import os
 import pickle
 import neat
 import pygame
+import grafik
 import train
-from train import schreibe, GOLD, ROT, TEXT, GRAU
-from sim import Auto, SENSOR_WINKEL, SENSOR_REICHWEITE
+from train import schreibe, GOLD, TEXT, GRAU
+from sim import Auto
 
 AUGEN = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
 TASTEN = [pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_5]
@@ -49,6 +49,7 @@ def fahre(netz, auto, blind):
     eingabe = [BLIND_WERT if i in blind else w for i, w in enumerate(echt)]
     aus = netz.activate(eingabe)
     auto.aus = aus
+    auto.netz = netz   # fuer die Anzeige im Gehirn (welche Knoten gerade aktiv sind)
     auto.sensoren = [0.0 if i in blind else w for i, w in enumerate(echt)]
     auto.schritt(aus[0], aus[1] if len(aus) > 1 else None)
 
@@ -56,37 +57,43 @@ def fahre(netz, auto, blind):
 def zeichne(auto, genom, config, blind, stand):
     """Strecke, Auto mit Strahlen, rechts das Gehirn mit Kreuzen an den abgeschalteten Augen."""
     f = train.fenster
-    f.fill((14, 14, 20))
+    f.fill(train.HG)
     f.blit(train.hintergrund, (0, 0))
-    for rel, frei in zip(SENSOR_WINKEL, auto.sensoren):
-        w = math.radians(auto.winkel + rel)
-        ende = (auto.x + math.cos(w) * frei * SENSOR_REICHWEITE, auto.y + math.sin(w) * frei * SENSOR_REICHWEITE)
-        pygame.draw.line(f, (240, 130, 20), (auto.x, auto.y), ende, 3)
-    train.male_auto(auto, GOLD if auto.runde_fertig else (train.AUTO_GRUEN if auto.lebt else ROT))
+    if auto.lebt:
+        train.male_strahlen(auto)
+    farbe = GOLD if auto.runde_fertig else (grafik.ART_FARBEN[0] if auto.lebt else (95, 95, 102))
+    train.male_auto(auto, farbe)
     train.hud_titel("Augen zuhalten", "Was braucht das Auto wirklich?")
-    x0, b = train.strecke.breite + 20, train.PANEL - 40
-    schreibe("Wie weit kommt das Auto?", (x0, 20), train.font)
+    x0, b = train.strecke.breite + 16, train.PANEL - 32
+    pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
+    schreibe("AUGEN ZUHALTEN", (x0 + 2, 4), train.font_gross)
+    schreibe("Welches Auge braucht das Gehirn?", (x0 + 4, 60), train.font_klein, GRAU)
+    # Fortschritt dieser Fahrt
+    train.karte(x0, 92, b, 96, "Diese Fahrt")
     anteil = auto.anteil()
-    pygame.draw.rect(f, train.DUNKEL, (x0, 56, b, 34), border_radius=8)
-    pygame.draw.rect(f, train.GRUEN if anteil >= 0.999 else GOLD, (x0, 56, int(b * anteil), 34), border_radius=8)
-    schreibe("ganze Runde geschafft!" if anteil >= 0.999 else f"{anteil * 100:.0f} % der Strecke",
-             (x0 + 10, 60), train.font, (20, 20, 20) if anteil > 0.5 else TEXT)
-    schreibe(f"Crashs bisher: {stand['crashs']}   Runden: {stand['runden']}", (x0, 104), train.font_klein, GRAU)
-    train.zeichne_gehirn(genom, config, auto, blind)
-    # Welche Augen sind aus? Tasten anzeigen (in der Luecke zwischen Balken und Gehirn)
+    train.schreibe_rechts(f"{anteil * 100:.0f} %", x0 + b - 14, 94, train.font_zahl, GOLD)
+    pygame.draw.rect(f, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
+    pygame.draw.rect(f, train.GRUEN if anteil >= 0.999 else GOLD, (x0 + 16, 140, int((b - 32) * anteil), 12),
+                     border_radius=6)
+    schreibe(f"Runden geschafft: {stand['runden']}    Crashs: {stand['crashs']}", (x0 + 16, 160), train.font_klein,
+             GRAU)
+    # Augen-Schalter: Taste + Name + an/aus
+    train.karte(x0, 200, b, 168, "Augen an- und ausschalten")
     for i, name in enumerate(AUGEN):
         aus = i in blind
-        schreibe(f"{i + 1}  {name}" + ("   AUS" if aus else ""), (x0, 130 + i * 21), train.font_klein,
-                 ROT if aus else TEXT)
-    schreibe("1-5 = Auge aus/an    0 = alle an", (x0, 676), train.font_klein, GOLD)
-    if train.hilfetext:
-        schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
+        y = 238 + i * 25
+        train.taste_kaestchen(str(i + 1), x0 + 16, y - 2)
+        schreibe(name, (x0 + 52, y), train.font_klein, TEXT)
+        pygame.draw.rect(f, (150, 14, 36) if aus else (40, 110, 70), (x0 + b - 74, y, 58, 21), border_radius=10)
+        train.schreibe_mittig("AUS" if aus else "AN", x0 + b - 45, y + 1, train.font_fett, TEXT)
+    train.zeichne_gehirn(genom, config, auto, blind, x0=x0, y0=380, b=b, h=310)
+    train.leiste()
     pygame.display.flip()
     train.uhr.tick(train.FPS)
 
 
 def zeichne_fehler(text):
-    train.fenster.fill((14, 14, 20))
+    train.fenster.fill(train.HG)
     schreibe("Augen zuhalten", (40, 40), train.font_gross)
     schreibe(text, (40, 120), train.font)
     schreibe("E = zurück", (40, 170), train.font_klein, GRAU)
@@ -102,7 +109,9 @@ def spiele(namen=None):
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
-    train.hilfetext = "E Mission beenden   N Menü   F Vollbild   Esc Ende"
+    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "Mission beenden"), ("N", "Menü"),
+                          ("Esc", "Ende")]
+    train.legende_an = False
     try:
         genom, config = lade_netz()
         blind = set()

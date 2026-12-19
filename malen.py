@@ -10,9 +10,10 @@ import sys
 import numpy as np
 import pygame
 
+import grafik
 import scan
 import train
-from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
+from train import schreibe, GOLD, ROT, TEXT, GRAU
 
 NAME = "gemalt"
 MIN_ABSTAND = 5          # Mauspunkte naeher als so viele Pixel werden ignoriert
@@ -50,34 +51,46 @@ def strecke_aus_punkten(roh, name=NAME):
     return name
 
 
+_rasen = None
+
+
 def _zeichne(punkte, meldung, farbe):
+    global _rasen
     f = train.fenster
-    f.fill((30, 90, 45))
+    if _rasen is None:
+        _rasen = pygame.surfarray.make_surface(grafik.rasen(scan.HOEHE, scan.BREITE).transpose(1, 0, 2)).convert()
+    f.fill(train.HG)
+    f.blit(_rasen, (0, 0))
     if len(punkte) > 1:
-        pygame.draw.lines(f, (70, 70, 78), False, punkte, scan.STRASSENBREITE)
-        for p in punkte[::3]:
-            pygame.draw.circle(f, (70, 70, 78), p, scan.STRASSENBREITE // 2)
-        pygame.draw.lines(f, (235, 235, 235), False, punkte, 2)
+        # Vorschau wie die echte Strasse: weisser Rand, Asphalt, Mittellinie gestrichelt
+        for farbe_s, breite in (((236, 236, 232), scan.STRASSENBREITE + 4), ((66, 69, 74), scan.STRASSENBREITE)):
+            pygame.draw.lines(f, farbe_s, False, punkte, breite)
+            for p in punkte[::2]:
+                pygame.draw.circle(f, farbe_s, p, breite // 2)
+        for i in range(0, len(punkte) - 1, 4):
+            pygame.draw.line(f, (200, 200, 196), punkte[i], punkte[i + 1], 2)
     if punkte:
-        pygame.draw.circle(f, GOLD, punkte[0], 9)   # hier ist der Start
-    x0 = scan.BREITE + 20
-    pygame.draw.rect(f, (14, 14, 20), (scan.BREITE, 0, train.PANEL, scan.HOEHE))
-    schreibe("Strecke malen", (x0, 20), train.font_gross)
-    for i, z in enumerate(["1  Maustaste gedrückt halten", "2  Eine ganze Runde malen", "3  Loslassen: es geht los"]):
-        schreibe(z, (x0, 110 + i * 40), train.font, TEXT)
-    pygame.draw.rect(f, DUNKEL, (x0, 270, train.PANEL - 40, 150), border_radius=10)
-    zeilen, aktuell = [], ""
-    for wort in meldung.split():
-        if train.font.size(aktuell + " " + wort)[0] > train.PANEL - 70:
-            zeilen.append(aktuell)
-            aktuell = wort
-        else:
-            aktuell = (aktuell + " " + wort).strip()
-    zeilen.append(aktuell)
-    for i, zeile in enumerate(zeilen[:4]):
-        schreibe(zeile, (x0 + 12, 282 + i * 30), train.font, farbe)
-    schreibe("Rechtsklick = von vorn", (x0, 560), train.font_klein, GRAU)
-    schreibe("Backspace = abbrechen", (x0, 585), train.font_klein, GRAU)
+        x, y = punkte[0]
+        for i in range(4):   # Start als kleines Schachbrett
+            for j in range(4):
+                pygame.draw.rect(f, (245, 245, 245) if (i + j) % 2 == 0 else (20, 20, 22), (x - 8 + i * 4, y - 8 + j * 4, 4, 4))
+        pygame.draw.circle(f, GOLD, (x, y), 13, 3)
+    x0, b = scan.BREITE + 16, train.PANEL - 32
+    pygame.draw.rect(f, train.HG, (scan.BREITE, 0, train.PANEL, scan.HOEHE))
+    schreibe("STRECKE MALEN", (x0 + 2, 4), train.font_gross)
+    schreibe("Mit der Maus eine Runde zeichnen", (x0 + 4, 60), train.font_klein, GRAU)
+    train.karte(x0, 92, b, 168, "So geht's")
+    for i, z in enumerate(["Maustaste gedrückt halten", "Eine ganze Runde malen", "Loslassen: es geht los"]):
+        pygame.draw.circle(f, train.AKZENT, (x0 + 30, 147 + i * 36), 13)
+        train.schreibe_mittig(str(i + 1), x0 + 30, 136 + i * 36, train.font_fett, TEXT)
+        schreibe(z, (x0 + 54, 135 + i * 36), train.font, TEXT)
+    train.karte(x0, 272, b, 150, "Hinweis")
+    train.textblock(meldung, x0 + 16, 310, b - 32, train.font, farbe, 28, 4)
+    train.karte(x0, 434, b, 120, "Tipps")
+    train.textblock("Nicht zu eng malen: zwei Stellen der Strecke brauchen Abstand. Die Strecke darf sich nicht "
+                    "kreuzen.", x0 + 16, 472, b - 32, train.font_klein, (205, 207, 220), 22, 4)
+    train.leiste([("Maus links", "malen"), ("Maus rechts", "von vorn"), ("Rück", "abbrechen"), ("Esc", "Ende")],
+                 legende=False)
     pygame.display.flip()
 
 
@@ -85,7 +98,7 @@ def zeichne():
     """Mal-Bildschirm. Gibt den Streckennamen zurueck, oder None bei Abbruch (Backspace)."""
     uhr = pygame.time.Clock()
     punkte, malt = [], False
-    meldung, farbe = "Der gelbe Punkt ist der Start, dort geht es los.", TEXT
+    meldung, farbe = "Wo du anfängst, ist der Start. In Malrichtung fahren die Autos.", TEXT
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
@@ -98,9 +111,9 @@ def zeichne():
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 3:
                 punkte, malt = [], False
                 meldung, farbe = "Nochmal von vorn.", TEXT
-            elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1 and e.pos[0] < scan.BREITE:
+            elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1 and e.pos[0] < scan.BREITE and e.pos[1] < scan.HOEHE:
                 punkte, malt = [e.pos], True
-            elif e.type == pygame.MOUSEMOTION and malt and e.pos[0] < scan.BREITE:
+            elif e.type == pygame.MOUSEMOTION and malt and e.pos[0] < scan.BREITE and e.pos[1] < scan.HOEHE:
                 if math.dist(e.pos, punkte[-1]) >= MIN_ABSTAND:
                     punkte.append(e.pos)
             elif e.type == pygame.MOUSEBUTTONUP and e.button == 1 and malt:

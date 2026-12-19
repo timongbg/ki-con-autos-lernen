@@ -1,0 +1,121 @@
+samen,auge_aus,rueckwaerts,runde,anteil
+0,keins,0,1,1.0
+0,keins,1,1,1.0
+0,links,0,0,0.008
+0,links,1,0,0.008
+0,schräg links,0,1,1.0
+0,schräg links,1,1,1.0
+0,vorne,0,0,0.053
+0,vorne,1,0,0.008
+0,schräg rechts,0,0,0.033
+0,schräg rechts,1,0,0.005
+0,rechts,0,0,0.033
+0,rechts,1,0,0.006
+1,keins,0,1,1.0
+1,keins,1,1,1.0
+1,links,0,0,0.357
+1,links,1,0,0.279
+1,schräg links,0,0,0.008
+1,schräg links,1,0,0.008
+1,vorne,0,0,0.033
+1,vorne,1,0,0.431
+1,schräg rechts,0,0,0.058
+1,schräg rechts,1,0,0.006
+1,rechts,0,0,0.083
+1,rechts,1,0,0.008
+2,keins,0,1,1.0
+2,keins,1,1,1.0
+2,links,0,0,0.008
+2,links,1,0,0.008
+2,schräg links,0,0,0.008
+2,schräg links,1,0,0.007
+2,vorne,0,0,0.029
+2,vorne,1,0,0.009
+2,schräg rechts,0,0,0.033
+2,schräg rechts,1,0,0.007
+2,rechts,0,0,0.033
+2,rechts,1,0,0.007
+3,keins,0,1,1.0
+3,keins,1,1,1.0
+3,links,0,0,0.033
+3,links,1,0,0.009
+3,schräg links,0,0,0.008
+3,schräg links,1,0,0.007
+3,vorne,0,0,0.033
+3,vorne,1,0,0.581
+3,schräg rechts,0,0,0.033
+3,schräg rechts,1,0,0.005
+3,rechts,0,0,0.033
+3,rechts,1,0,0.008
+4,keins,0,1,1.0
+4,keins,1,1,1.0
+4,links,0,0,0.008
+4,links,1,0,0.008
+4,schräg links,0,0,0.008
+4,schräg links,1,0,0.008
+4,vorne,0,0,0.033
+4,vorne,1,0,0.432
+4,schräg rechts,0,0,0.058
+4,schräg rechts,1,0,0.006
+4,rechts,0,1,1.0
+4,rechts,1,1,1.0
+5,keins,0,1,1.0
+5,keins,1,1,1.0
+5,links,0,0,0.029
+5,links,1,0,0.028
+5,schräg links,0,0,0.008
+5,schräg links,1,0,0.008
+5,vorne,0,0,0.033
+5,vorne,1,0,0.431
+5,schräg rechts,0,0,0.081
+5,schräg rechts,1,0,0.007
+5,rechts,0,0,0.033
+5,rechts,1,0,0.008
+6,keins,0,1,1.0
+6,keins,1,1,1.0
+6,links,0,0,0.031
+6,links,1,0,0.506
+6,schräg links,0,0,0.008
+6,schräg links,1,0,0.006
+6,vorne,0,0,0.031
+6,vorne,1,0,0.506
+6,schräg rechts,0,0,0.033
+6,schräg rechts,1,0,0.008
+6,rechts,0,0,0.008
+6,rechts,1,0,0.007
+7,keins,0,1,1.0
+7,keins,1,1,1.0
+7,links,0,0,0.008
+7,links,1,0,0.007
+7,schräg links,0,0,0.008
+7,schräg links,1,0,0.008
+7,vorne,0,0,0.055
+7,vorne,1,0,0.43
+7,schräg rechts,0,0,0.033
+7,schräg rechts,1,0,0.006
+7,rechts,0,0,0.029
+7,rechts,1,0,0.029
+8,keins,0,1,1.0
+8,keins,1,1,1.0
+8,links,0,0,0.031
+8,links,1,0,0.032
+8,schräg links,0,0,0.029
+8,schräg links,1,0,0.009
+8,vorne,0,0,0.033
+8,vorne,1,0,0.431
+8,schräg rechts,0,0,0.082
+8,schräg rechts,1,0,0.007
+8,rechts,0,0,0.033
+8,rechts,1,0,0.008
+9,keins,0,1,1.0
+9,keins,1,1,1.0
+9,links,0,0,0.029
+9,links,1,0,0.028
+9,schräg links,0,0,0.029
+9,schräg links,1,0,0.009
+9,vorne,0,0,0.032
+9,vorne,1,0,0.431
+9,schräg rechts,0,0,0.08
+9,schräg rechts,1,0,0.006
+9,rechts,0,1,1.0
+9,rechts,1,1,1.0

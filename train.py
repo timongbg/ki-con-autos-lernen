@@ -39,76 +39,66 @@ namen = [a for a in sys.argv[1:] if not a.startswith("--")] or ["track2"]
 SCHMALER = 6   # Pixel pro Seite: aus 40 px breiter Strasse werden 28 px
 laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
 strecke = laeufe[0]  # dieser Lauf wird im Fenster gezeigt, die anderen laufen unsichtbar mit
-PANEL = 360          # Breite des Streifens rechts (Kurve + Netz)
+PANEL = 360          # Breite des Streifens rechts (Lernkurve + Gehirn)
+NACHLAUF = 100       # Frames (ca. 1,7 s), die das Bild nach einer geschafften Runde stehen bleibt
+LEISTE = 65          # Leiste unten (Tasten + Legende): Fenster 1360 x 765 = 16:9 wie Fernseher und Beamer
 verlauf = []         # bester Anteil der Strecke pro Generation (0..1)
+mittelwerte = []     # durchschnittlicher Anteil aller Autos pro Generation (0..1)
 rundenzeiten = []    # schnellste Runde pro Generation in Sekunden (None = keiner fertig)
-
-if not HEADLESS:
-    import pygame
-    pygame.init()
-    # SCALED: Pygame skaliert das Bild passend auf den Bildschirm (wichtig fuer Beamer)
-    flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD else 0)
-    fenster = pygame.display.set_mode((strecke.breite + PANEL, strecke.hoehe), flags)
-    uhr = pygame.time.Clock()
-    pygame.display.set_caption("Wie lernt eine KI?")
-
-    def lade_schrift(datei, groesse, ersatz_fett=False):
-        """Spiele-Schrift aus assets/fonts (frei, SIL Open Font License); falls sie fehlt: Arial."""
-        pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", datei)
-        if os.path.exists(pfad):
-            return pygame.font.Font(pfad, groesse)
-        return pygame.font.SysFont("Arial", groesse, bold=ersatz_fett)
-
-    font = lade_schrift("Barlow-SemiBold.ttf", 23)
-    font_klein = lade_schrift("Barlow-Medium.ttf", 18)
-    font_gross = lade_schrift("RussoOne-Regular.ttf", 42, True)    # Ueberschriften im Rennspiel-Stil
-    font_riesig = lade_schrift("RussoOne-Regular.ttf", 150, True)  # Startampel 3, 2, 1
-    font_hud = lade_schrift("RussoOne-Regular.ttf", 24, True)      # kleine Anzeige oben links
-
-    def baue_hintergrund():
-        """Strecke einmal als Bild vorbereiten: Rasen, Asphalt, rot-weisse Randsteine, Startlinie.
-        Alles wird aus der Pixelmaske berechnet, damit Bild und Kollision genau uebereinstimmen."""
-        import cv2
-        import numpy as np
-        m = strecke.maske.astype(np.uint8)
-        h, w = m.shape
-        zufall = np.random.default_rng(1)                       # immer dasselbe Rauschen
-        yy, xx = np.mgrid[0:h, 0:w]
-        strasse = m > 0
-        bild = np.empty((h, w, 3), np.float32)
-        bild[:] = (46, 112, 52)                                 # Rasen
-        bild += zufall.normal(0, 7, (h, w, 1))                  # leichte Koernung
-        # Schatten der Strasse auf dem Rasen (leicht nach rechts unten versetzt)
-        schatten = cv2.GaussianBlur(np.roll(m, (5, 5), (0, 1)).astype(np.float32), (0, 0), 3)
-        bild[~strasse] *= 1 - 0.35 * schatten[~strasse, None]
-        bild[strasse] = (78, 80, 86)                            # Asphalt
-        bild[strasse] += zufall.normal(0, 5, (int(strasse.sum()), 1))
-        # Randsteine: 4 Pixel breiter Streifen innen am Strassenrand, rot und weiss im Wechsel
-        rand = (m - cv2.erode(m, np.ones((9, 9), np.uint8))) > 0
-        streifen = ((xx // 9 + yy // 9) % 2) == 0
-        bild[rand & streifen] = (215, 45, 45)
-        bild[rand & ~streifen] = (240, 240, 240)
-        flaeche = pygame.surfarray.make_surface(np.clip(bild, 0, 255).astype(np.uint8).transpose(1, 0, 2))
-        # Start-/Ziellinie als Schachbrett, quer zur Fahrtrichtung
-        linie = pygame.Surface((12, 40), pygame.SRCALPHA)   # durchsichtig, sonst bleiben beim Drehen weisse Ecken
-        for i in range(0, 40, 6):
-            for j in range(0, 12, 6):
-                farbe = (245, 245, 245) if (i // 6 + j // 6) % 2 == 0 else (25, 25, 25)
-                pygame.draw.rect(linie, farbe, (j, i, 6, 6))
-        linie = pygame.transform.rotate(linie, -strecke.start_winkel)
-        flaeche.blit(linie, linie.get_rect(center=(int(strecke.start[0]), int(strecke.start[1]))))
-        return flaeche
-
-    hintergrund = baue_hintergrund()
-
+population = None    # start.py setzt hier die laufende Population ein (fuer die Farben der Arten)
 
 # Farben fuer das Fenster
 GOLD = (255, 200, 60)
 GRUEN = (80, 200, 100)
 ROT = (230, 90, 80)
-TEXT = (235, 235, 240)
-GRAU = (150, 150, 170)
-DUNKEL = (24, 24, 34)
+TEXT = (238, 238, 242)
+GRAU = (150, 152, 168)
+DUNKEL = (24, 26, 34)
+HG = (13, 14, 19)              # Hintergrund rechts und unten
+KARTE = (24, 26, 35)           # Kaesten im Streifen rechts
+KANTE = (48, 51, 66)
+AKZENT = (200, 16, 46)         # Rot wie auf dem Poster
+POSITIV = (80, 160, 255)       # Gehirn: blau = verstaerkt   (Farben wie beim TensorFlow Playground,
+NEGATIV = (255, 150, 50)       # Gehirn: orange = hemmt       auch fuer Rot-Gruen-Schwaeche gut zu unterscheiden)
+STRAHL = (110, 215, 255)       # Augen (Sensorstrahlen) und Augen-Knoten im Gehirn
+AUTO_GRUEN = (60, 210, 90)
+AUTO_GRAU = (165, 165, 172, 110)
+
+if not HEADLESS:
+    import pygame
+    import numpy as np
+    import grafik
+    pygame.init()
+    # SCALED: Pygame skaliert das Bild passend auf den Bildschirm (wichtig fuer Beamer)
+    flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD else 0)
+    fenster = pygame.display.set_mode((strecke.breite + PANEL, strecke.hoehe + LEISTE), flags)
+    uhr = pygame.time.Clock()
+    pygame.display.set_caption("Wie lernt eine KI?")
+
+    def lade_schrift(datei, groesse, ersatz_fett=False):
+        """Schriften aus assets/fonts (Barlow, frei unter SIL Open Font License, wie auf dem Poster); sonst Arial."""
+        pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", datei)
+        if os.path.exists(pfad):
+            return pygame.font.Font(pfad, groesse)
+        return pygame.font.SysFont("Arial", groesse, bold=ersatz_fett)
+
+    font = lade_schrift("Barlow-SemiBold.ttf", 22)
+    font_klein = lade_schrift("Barlow-Medium.ttf", 17)
+    font_fett = lade_schrift("Barlow-Bold.ttf", 17)
+    font_gross = lade_schrift("BarlowCondensed-ExtraBoldItalic.ttf", 50, True)    # Ueberschriften (Rennsport-Stil)
+    font_titelseite = lade_schrift("BarlowCondensed-ExtraBoldItalic.ttf", 78, True)  # Titel im Menue
+    font_riesig = lade_schrift("BarlowCondensed-ExtraBoldItalic.ttf", 170, True)  # Startampel 3, 2, 1
+    font_hud = lade_schrift("BarlowCondensed-BoldItalic.ttf", 28, True)           # Anzeige oben links
+    font_zahl = lade_schrift("BarlowCondensed-Bold.ttf", 34, True)                # grosse Zahlen rechts
+    font_titel = lade_schrift("BarlowCondensed-SemiBold.ttf", 19, True)           # kleine Kasten-Titel
+    font_taste = lade_schrift("Barlow-Bold.ttf", 15, True)                        # Tasten-Kaestchen
+
+    def baue_hintergrund():
+        """Strecke einmal als Bild vorbereiten (grafik.py): Asphalt, weisse Linien, Curbs, Kies, Baeume, Tribuene."""
+        bild = grafik.baue_streckenbild(strecke)
+        return pygame.surfarray.make_surface(bild.transpose(1, 0, 2)).convert()
+
+    hintergrund = baue_hintergrund()
 
 
 def punkte(auto):
@@ -122,69 +112,265 @@ def punkte(auto):
     return (1 - anteil) * auto.fitness() + anteil * auto.frames * FRAMES_PUNKTE
 
 
+_texte = {}   # Zwischenspeicher fuer fertig gerenderte Texte (Text rendern kostet viel Zeit, jedes Bild neu)
+
+
+def text_bild(text, schrift=None, farbe=TEXT):
+    schrift = schrift or font
+    schluessel = (text, id(schrift), tuple(farbe))
+    if schluessel not in _texte:
+        if len(_texte) > 3000:
+            _texte.clear()
+        _texte[schluessel] = schrift.render(text, True, farbe)
+    return _texte[schluessel]
+
+
 def schreibe(text, pos, schrift=None, farbe=TEXT):
-    fenster.blit((schrift or font).render(text, True, farbe), pos)
+    fenster.blit(text_bild(text, schrift, farbe), pos)
 
 
-AUTO_GRUEN = (60, 210, 90)
-AUTO_GRAU = (165, 165, 172, 110)   # kaputte Autos: hellgrau und halb durchsichtig, damit sie nicht ablenken
-_autobilder = {}   # Zwischenspeicher: gedrehte Autobilder, damit nicht jedes Bild neu gedreht wird
-_vorlage = None    # assets/auto.png, einmal geladen
+def schreibe_rechts(text, rechts, y, schrift=None, farbe=TEXT):
+    """Text so schreiben, dass er bei x = rechts endet."""
+    s = text_bild(text, schrift, farbe)
+    fenster.blit(s, (rechts - s.get_width(), y))
 
 
-def auto_bild(farbe, winkel):
-    """Rennwagen von oben (assets/auto.png, zeigt nach rechts), eingefaerbt und in 5-Grad-Schritten gedreht."""
-    global _vorlage
-    stufe = round(winkel / 5) % 72
-    schluessel = (farbe, stufe)
+def schreibe_mittig(text, mitte_x, y, schrift=None, farbe=TEXT):
+    s = text_bild(text, schrift, farbe)
+    fenster.blit(s, (mitte_x - s.get_width() // 2, y))
+
+
+def textblock(text, x, y, breite, schrift=None, farbe=TEXT, zeilenabstand=28, max_zeilen=8):
+    """Text in Zeilen umbrechen, die hoechstens `breite` Pixel breit sind. Gibt die Hoehe zurueck."""
+    schrift = schrift or font
+    zeilen, aktuell = [], ""
+    for wort in text.split():
+        probe = (aktuell + " " + wort).strip()
+        if schrift.size(probe)[0] > breite and aktuell:
+            zeilen.append(aktuell)
+            aktuell = wort
+        else:
+            aktuell = probe
+    zeilen.append(aktuell)
+    for i, zeile in enumerate(zeilen[:max_zeilen]):
+        schreibe(zeile, (x, y + i * zeilenabstand), schrift, farbe)
+    return len(zeilen[:max_zeilen]) * zeilenabstand
+
+
+def zahl(wert, stellen=1):
+    """Zahl mit deutschem Komma: 12.3 -> '12,3'."""
+    return f"{wert:.{stellen}f}".replace(".", ",")
+
+
+# ---------- Autos ----------
+_vorlagen = {}      # Lack (weiss, wird eingefaerbt), Teile (fest), Silhouette fuer den Schatten; alles 4x gross
+_autobilder = {}    # fertig gedrehte Bilder: (Farbe, Winkelstufe, Deckkraft) -> Bild
+_schatten = {}      # Winkelstufe -> weicher Schatten
+WINKEL_STUFE = 3    # Grad: so fein werden die Autos gedreht
+
+
+def _vorlage(name):
+    if not _vorlagen:
+        pfad = os.path.join(ordner, "assets")
+        _vorlagen["lack"] = pygame.image.load(os.path.join(pfad, "auto_lack.png")).convert_alpha()
+        _vorlagen["teile"] = pygame.image.load(os.path.join(pfad, "auto_teile.png")).convert_alpha()
+    return _vorlagen[name]
+
+
+def _verkleinern(bild4):
+    """4x grosses Bild auf Bildschirmgroesse bringen (Mittelwert aus 4x4 Pixeln: weiche, saubere Kanten)."""
+    return pygame.transform.smoothscale(bild4, (max(1, bild4.get_width() // grafik.SKALA),
+                                                max(1, bild4.get_height() // grafik.SKALA)))
+
+
+def auto_bild(farbe, winkel, deckkraft=255):
+    """Rennwagen von oben, eingefaerbt und gedreht (zeigt bei Winkel 0 nach rechts)."""
+    stufe = round(winkel / WINKEL_STUFE) % (360 // WINKEL_STUFE)
+    farbe = tuple(farbe[:3])
+    deckkraft = int(deckkraft) // 16 * 16 + 15 if deckkraft < 255 else 255
+    schluessel = (farbe, stufe, deckkraft)
     if schluessel not in _autobilder:
-        if _vorlage is None:
-            _vorlage = pygame.image.load(os.path.join(ordner, "assets", "auto.png")).convert_alpha()
-        b = _vorlage.copy()
-        # Einfaerben: weiss * Farbe = Farbe, schwarze Reifen bleiben schwarz
-        b.fill(farbe if len(farbe) == 4 else farbe + (255,), special_flags=pygame.BLEND_RGBA_MULT)
-        _autobilder[schluessel] = pygame.transform.rotate(b, -stufe * 5)   # y zeigt nach unten -> minus
+        if len(_autobilder) > 4000:
+            _autobilder.clear()
+        b = _vorlage("lack").copy()
+        b.fill(farbe + (255,), special_flags=pygame.BLEND_RGBA_MULT)
+        b.blit(_vorlage("teile"), (0, 0))
+        b = _verkleinern(pygame.transform.rotozoom(b, -stufe * WINKEL_STUFE, 1.0))
+        if deckkraft < 255:
+            b.fill((255, 255, 255, deckkraft), special_flags=pygame.BLEND_RGBA_MULT)
+        _autobilder[schluessel] = b
     return _autobilder[schluessel]
 
 
-def male_auto(a, farbe):
-    bild = auto_bild(farbe, a.winkel)
-    fenster.blit(bild, bild.get_rect(center=(int(a.x), int(a.y))))
+def _schatten_bild(winkel):
+    stufe = round(winkel / WINKEL_STUFE) % (360 // WINKEL_STUFE)
+    if stufe not in _schatten:
+        b = _vorlage("lack").copy()
+        b.blit(_vorlage("teile"), (0, 0))
+        b = _verkleinern(pygame.transform.rotozoom(b, -stufe * WINKEL_STUFE, 1.0))
+        a = pygame.surfarray.pixels_alpha(b).astype(np.float32)
+        import cv2
+        a = cv2.GaussianBlur(np.pad(a, 3), (0, 0), 1.4) * 0.5
+        s = pygame.Surface((a.shape[0], a.shape[1]), pygame.SRCALPHA)
+        s.fill((0, 0, 0, 255))
+        pygame.surfarray.pixels_alpha(s)[:] = np.clip(a, 0, 255).astype(np.uint8)
+        _schatten[stufe] = s
+    return _schatten[stufe]
 
 
-def zeichne_fortschritt():
-    """Oben rechts: Wie weit kommt das beste Auto? Grosser Balken + kleine Balken fuer fruehere Versuche."""
-    x0, y0, b = strecke.breite + 20, 20, PANEL - 40
-    schreibe("Wie weit kommt das beste Auto?", (x0, y0))
-    wert = verlauf[-1] if verlauf else 0
-    # grosser Balken
-    pygame.draw.rect(fenster, DUNKEL, (x0, y0 + 36, b, 34), border_radius=8)
-    pygame.draw.rect(fenster, GRUEN if wert >= 0.999 else GOLD, (x0, y0 + 36, int(b * wert), 34), border_radius=8)
-    text = "ganze Runde geschafft!" if wert >= 0.999 else f"{wert * 100:.0f} % der Strecke"
-    schreibe(text, (x0 + 10, y0 + 40), font, (20, 20, 20) if wert > 0.5 else TEXT)
-    # kleine Balken: ein Balken pro Versuch (die letzten 30)
-    schreibe("frühere Versuche:", (x0, y0 + 82), font_klein, GRAU)
-    letzte = verlauf[-30:]
-    for i, w in enumerate(letzte):
-        h = int(50 * w)
-        pygame.draw.rect(fenster, GRUEN if w >= 0.999 else GOLD, (x0 + i * (b // 30), y0 + 154 - h, b // 30 - 2, h))
-    pygame.draw.line(fenster, GRAU, (x0, y0 + 155), (x0 + b, y0 + 155), 1)
-    zeiten = [t for t in rundenzeiten if t is not None]
-    if zeiten:
-        schreibe(f"Schnellste Runde: {min(zeiten):.1f} Sekunden", (x0, y0 + 166), font, GOLD)
-    if rundenzeiten and rundenzeiten[-1] is not None:
-        # letzte Runde extra, damit man sieht, wenn die Autos langsamer werden (Schummel-Modus)
-        schreibe(f"letzter Versuch: {rundenzeiten[-1]:.1f} Sekunden", (x0, y0 + 196), font_klein, GRAU)
+def male_auto_bei(x, y, winkel, farbe, deckkraft=255, schatten=True, ziel=None):
+    ziel = ziel or fenster
+    if schatten:
+        s = _schatten_bild(winkel)
+        ziel.blit(s, s.get_rect(center=(int(x + 2), int(y + 3))))
+    bild = auto_bild(farbe, winkel, deckkraft if len(farbe) < 4 else min(deckkraft, farbe[3]))
+    ziel.blit(bild, bild.get_rect(center=(int(x), int(y))))
 
 
-def zeichne_gehirn(genom, config, auto, blind=()):
-    """Mitte rechts: das Gehirn des besten Autos. Links die Augen, rechts Lenkrad und Gas.
-    Linien = Verbindungen (gruen = verstaerkt, rot = bremst), dicker = wichtiger.
+def male_auto_gross(x, y, winkel, farbe, faktor=2.0):
+    """Auto groesser zeichnen (fuer Bilder im Menue), direkt aus der 4x-Vorlage: bleibt scharf."""
+    b = _vorlage("lack").copy()
+    b.fill(tuple(farbe[:3]) + (255,), special_flags=pygame.BLEND_RGBA_MULT)
+    b.blit(_vorlage("teile"), (0, 0))
+    gross = pygame.transform.smoothscale(b, (int(b.get_width() * faktor / grafik.SKALA),
+                                             int(b.get_height() * faktor / grafik.SKALA)))
+    gross = pygame.transform.rotozoom(gross, -winkel, 1.0)
+    schatten = gross.copy()
+    schatten.fill((0, 0, 0, 90), special_flags=pygame.BLEND_RGBA_MULT)
+    fenster.blit(schatten, schatten.get_rect(center=(int(x + 2 * faktor), int(y + 3 * faktor))))
+    fenster.blit(gross, gross.get_rect(center=(int(x), int(y))))
+
+
+def male_auto(a, farbe, deckkraft=255, schatten=True):
+    male_auto_bei(a.x, a.y, a.winkel, farbe, deckkraft, schatten)
+
+
+def male_strahlen(auto, ziel=None):
+    """Die 5 Augen des Autos: Strahl bis zur Wand, Punkt dort, wo er auftrifft."""
+    ziel = ziel or fenster
+    r = SENSOR_REICHWEITE + 6   # eigene kleine Ebene um das Auto (schneller als eine fensterbreite Ebene)
+    ebene = pygame.Surface((2 * r, 2 * r), pygame.SRCALPHA)
+    ox, oy = int(auto.x) - r, int(auto.y) - r
+    mitte = (auto.x - ox, auto.y - oy)
+    for rel, frei in zip(SENSOR_WINKEL, auto.sensoren):
+        if frei <= 0:
+            continue   # abgeschaltetes Auge (augen.py): kein Strahl
+        w = math.radians(auto.winkel + rel)
+        ende = (mitte[0] + math.cos(w) * frei * SENSOR_REICHWEITE, mitte[1] + math.sin(w) * frei * SENSOR_REICHWEITE)
+        pygame.draw.line(ebene, STRAHL + (150,), mitte, ende, 2)
+        if frei < 1:
+            pygame.draw.circle(ebene, STRAHL + (255,), (int(ende[0]), int(ende[1])), 4)
+            pygame.draw.circle(ebene, (255, 255, 255, 255), (int(ende[0]), int(ende[1])), 2)
+    ziel.blit(ebene, (ox, oy))
+
+
+# ---------- Bausteine fuer die Anzeige (Kaesten, Tasten, Leiste) ----------
+def karte(x, y, b, h, titel=None):
+    """Kasten im Streifen rechts, optional mit kleinem Titel (Grossbuchstaben, roter Strich davor)."""
+    pygame.draw.rect(fenster, KARTE, (x, y, b, h), border_radius=10)
+    if titel:
+        pygame.draw.rect(fenster, AKZENT, (x + 14, y + 15, 4, 16))
+        schreibe(titel.upper(), (x + 24, y + 11), font_titel, (205, 207, 220))
+
+
+def taste_kaestchen(taste, x, y, hell=True):
+    """Taste als kleines Kaestchen (wie auf der Tastatur). Gibt die Breite zurueck."""
+    t = font_taste.render(taste, True, (18, 18, 22) if hell else TEXT)
+    b = max(26, t.get_width() + 14)
+    pygame.draw.rect(fenster, (120, 122, 132) if hell else (60, 62, 74), (x, y + 2, b, 26), border_radius=5)
+    pygame.draw.rect(fenster, (245, 245, 248) if hell else (40, 42, 52), (x, y, b, 25), border_radius=5)
+    fenster.blit(t, (x + (b - t.get_width()) // 2, y + 4))
+    return b
+
+
+tasten_hilfe = []    # Tasten unten in der Leiste: [(Taste, Text), ...], setzen start.py, augen.py, beispiele.py
+legende_an = False   # Legende rechts in der Leiste (Farben der Autos, Crash-Flecken, Augen)
+
+
+def leiste(tasten=None, legende=None):
+    """Leiste unten ueber die ganze Breite: links die Tasten, rechts die Legende."""
+    y0 = strecke.hoehe
+    pygame.draw.rect(fenster, HG, (0, y0, fenster.get_width(), LEISTE))
+    pygame.draw.rect(fenster, AKZENT, (0, y0, fenster.get_width(), 3))
+    x = 18
+    for taste, text in (tasten if tasten is not None else tasten_hilfe):
+        x += taste_kaestchen(taste, x, y0 + 19) + 8
+        schreibe(text, (x, y0 + 21), font_klein, TEXT)
+        x += font_klein.size(text)[0] + 24
+    if legende if legende is not None else legende_an:
+        _legende(fenster.get_width() - 18, y0 + 12)
+
+
+def _legende(rechts, y):
+    """Rechts unten: was die Farben auf der Strecke bedeuten."""
+    eintraege = [("autos", "Farbe = Familie (Art)"), ("fleck", "dunkler Fleck = hier gab es einen Crash"),
+                 ("strahl", "helle Strahlen = Augen des besten Autos")]
+    zeilen = [eintraege[:2], eintraege[2:]]
+    for z, zeile in enumerate(zeilen):
+        x = rechts
+        for art, text in reversed(zeile):
+            breite = font_klein.size(text)[0]
+            x -= breite
+            schreibe(text, (x, y + z * 24), font_klein, GRAU)
+            x -= 10
+            mitte_y = y + z * 24 + 11
+            if art == "autos":
+                for i, f in enumerate(grafik.ART_FARBEN[:4][::-1]):
+                    pygame.draw.circle(fenster, f, (x - 6 - i * 11, mitte_y), 5)
+                x -= 4 * 11 + 6
+            elif art == "strahl":
+                pygame.draw.line(fenster, STRAHL, (x - 34, mitte_y), (x - 6, mitte_y), 2)
+                pygame.draw.circle(fenster, STRAHL, (x - 6, mitte_y), 4)
+                x -= 40
+            else:
+                pygame.draw.circle(fenster, (60, 52, 44), (x - 7, mitte_y), 6)
+                x -= 20
+            x -= 18
+
+
+# ---------- Streifen rechts: Lernkurve ----------
+def zeichne_lernkurve(x, y, b, h, live=None):
+    """Lernkurve: wie weit das beste Auto (gold) und der Durchschnitt (grau) in jedem Versuch kamen.
+    live: wie weit das beste Auto im laufenden Versuch gerade ist (hohler Punkt)."""
+    links, unten = x + 56, y + h - 22
+    breite, hoehe = b - 70, h - 30
+    n = max(10, len(verlauf) + 1)
+    def px(i, wert):
+        return links + breite * i / (n - 1), unten - hoehe * wert
+    for wert, text in ((0, "0 %"), (0.5, "50 %"), (1, "100 %")):
+        yy = unten - hoehe * wert
+        pygame.draw.line(fenster, KANTE, (links, yy), (links + breite, yy), 1)
+        schreibe_rechts(text, links - 6, yy - 10, font_klein, GRAU)
+    schreibe_mittig("Versuch", links + breite / 2, unten + 2, font_klein, GRAU)
+    schreibe_rechts(str(n), links + breite + 3, unten + 2, font_klein, GRAU)
+    for werte, farbe, dicke in ((mittelwerte, GRAU, 2), (verlauf, GOLD, 3)):
+        if len(werte) >= 2:
+            pygame.draw.lines(fenster, farbe, False, [px(i, w) for i, w in enumerate(werte)], dicke)
+        for i, w in enumerate(werte):
+            if farbe == GOLD:
+                pygame.draw.circle(fenster, (60, 200, 110) if w >= 0.999 else GOLD, px(i, w), 4)
+    if live is not None:
+        pygame.draw.circle(fenster, GOLD, px(len(verlauf), live), 5, 2)
+
+
+# ---------- Streifen rechts: Gehirn ----------
+AUGEN_NAMEN = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
+
+
+def _mische(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=None):
+    """Das Gehirn des besten Autos, live. Links die Augen, rechts Lenken und Gas.
+    Linien = Verbindungen: blau = verstaerkt, orange = hemmt, dicker = staerker, heller = gerade aktiv.
     blind: Nummern der Augen (0..4), die abgeschaltet sind (augen.py): bekommen ein rotes Kreuz."""
-    x0, y0, b, h = strecke.breite + 20, 250, PANEL - 40, 270
-    schreibe("Das Gehirn des besten Autos", (x0, y0))
-    y0 += 34
-    pygame.draw.rect(fenster, DUNKEL, (x0, y0, b, h), border_radius=8)
+    x0 = strecke.breite + 16 if x0 is None else x0
+    y0 = 300 if y0 is None else y0
+    b = PANEL - 32 if b is None else b
+    h = 300 if h is None else h
+    karte(x0, y0, b, h, "Gehirn des besten Autos")
+    oben, unten = y0 + 64, y0 + h - 44
     eingaenge = list(config.genome_config.input_keys)
     ausgaenge = list(config.genome_config.output_keys)
     aktiv = [(k, c) for k, c in genom.connections.items() if c.enabled]
@@ -200,73 +386,88 @@ def zeichne_gehirn(genom, config, auto, blind=()):
     spalten = {}
     for k, sch in schicht.items():
         spalten.setdefault(sch, []).append(k)
+    links_x, rechts_x = x0 + 118, x0 + b - 96
     pos = {}
     for sch, keys in spalten.items():
         keys.sort(reverse=True)   # Eingaenge -1..-5: so steht "links" oben
         for j, k in enumerate(keys):
-            pos[k] = (x0 + 110 + (b - 190) * sch / letzte, y0 + 30 + (h - 40) * (j + 0.5) / len(keys))
+            pos[k] = (links_x + (rechts_x - links_x) * sch / letzte, oben + (unten - oben) * (j + 0.5) / len(keys))
+    werte = getattr(getattr(auto, "netz", None), "values", {}) or {}
+    # Spaltenkoepfe: AUGEN -> DENKEN -> HANDELN
+    schreibe("AUGEN", (x0 + 16, y0 + 38), font_titel, STRAHL)
     zwischen = [p[0] for k, p in pos.items() if k not in eingaenge and k not in ausgaenge]
-    gehirn_spalten(x0, y0, sum(zwischen) / len(zwischen) if zwischen else None, x0 + 110 + (b - 190))
-    for (i, o), c in aktiv:
+    if zwischen:
+        schreibe_mittig("DENKEN", sum(zwischen) / len(zwischen), y0 + 38, font_titel, (205, 207, 220))
+    schreibe_rechts("HANDELN", x0 + b - 16, y0 + 38, font_titel, GOLD)
+    # Verbindungen auf eine eigene Ebene (durchsichtig je nach Aktivitaet), nur so gross wie der Kasten
+    ebene = pygame.Surface((b, h), pygame.SRCALPHA)
+    for (i, o), c in sorted(aktiv, key=lambda kc: abs(kc[1].weight)):
         if i in pos and o in pos:
-            farbe = GRUEN if c.weight > 0 else ROT
-            pygame.draw.line(fenster, farbe, pos[i], pos[o], int(1 + min(abs(c.weight), 3) * 1.3))
-    augen = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
+            farbe = POSITIV if c.weight > 0 else NEGATIV
+            signal = abs(werte.get(i, 0.5) * c.weight) if werte else 0.6
+            deckkraft = int(80 + 175 * min(1.0, signal))
+            pygame.draw.line(ebene, farbe + (deckkraft,), (pos[i][0] - x0, pos[i][1] - y0),
+                             (pos[o][0] - x0, pos[o][1] - y0), int(1 + min(abs(c.weight), 3) * 1.3))
+    fenster.blit(ebene, (x0, y0))
     for k, (px, py) in pos.items():
+        p = (int(px), int(py))
         if k in eingaenge:
-            # Auge: je heller, desto mehr Platz bis zur Wand
-            frei = auto.sensoren[eingaenge.index(k)]
-            pygame.draw.circle(fenster, (int(60 + 80 * frei), int(70 + 100 * frei), int(120 + 135 * frei)), (int(px), int(py)), 10)
-            schreibe(augen[eingaenge.index(k)], (x0 + 8, py - 9), font_klein, GRAU)
-            if eingaenge.index(k) in blind:
+            nr = eingaenge.index(k)
+            frei = auto.sensoren[nr]
+            pygame.draw.circle(fenster, _mische((34, 44, 62), STRAHL, frei), p, 10)
+            pygame.draw.circle(fenster, (12, 12, 16), p, 10, 2)
+            schreibe(AUGEN_NAMEN[nr], (x0 + 16, py - 10), font_klein, TEXT if nr not in blind else ROT)
+            if nr in blind:
                 pygame.draw.line(fenster, ROT, (px - 9, py - 9), (px + 9, py + 9), 4)
                 pygame.draw.line(fenster, ROT, (px - 9, py + 9), (px + 9, py - 9), 4)
         elif k in ausgaenge:
-            pygame.draw.circle(fenster, GOLD, (int(px), int(py)), 11)
+            pygame.draw.circle(fenster, GOLD, p, 11)
+            pygame.draw.circle(fenster, (12, 12, 16), p, 11, 2)
         else:
-            pygame.draw.circle(fenster, (230, 230, 230), (int(px), int(py)), 8)
-    # Ausgaenge mit Live-Anzeige: Lenkrad-Pfeil und Gas-Balken
+            v = max(-1.0, min(1.0, werte.get(k, 0.0)))
+            pygame.draw.circle(fenster, _mische((60, 62, 74), POSITIV if v > 0 else NEGATIV, abs(v)), p, 8)
+            pygame.draw.circle(fenster, (12, 12, 16), p, 8, 2)
+    # Ausgaenge mit Live-Anzeige: Lenkrad-Schieber und Gas-Balken
     aus = getattr(auto, "aus", [0, 0])
     for idx, k in enumerate(ausgaenge):
         px, py = pos[k]
         if idx == 0:
-            schreibe("Lenken", (px + 16, py - 22), font_klein)
-            mitte = px + 46
-            pygame.draw.line(fenster, GRAU, (mitte - 25, py + 6), (mitte + 25, py + 6), 2)
-            pygame.draw.circle(fenster, GOLD, (int(mitte + 25 * max(-1, min(1, aus[0]))), int(py + 6)), 6)
+            schreibe("Lenken", (px + 18, py - 24), font_klein)
+            mitte = px + 50
+            pygame.draw.line(fenster, GRAU, (mitte - 30, py + 7), (mitte + 30, py + 7), 2)
+            pygame.draw.line(fenster, GRAU, (mitte, py + 2), (mitte, py + 12), 1)
+            pygame.draw.circle(fenster, GOLD, (int(mitte + 30 * max(-1, min(1, aus[0]))), int(py + 7)), 6)
         else:
-            schreibe("Gas", (px + 16, py - 22), font_klein)
+            schreibe("Gas", (px + 18, py - 24), font_klein)
             g = (max(-1, min(1, aus[1])) + 1) / 2 if len(aus) > 1 else 0.5
-            pygame.draw.rect(fenster, GRAU, (px + 18, py, 50, 10), 1)
-            pygame.draw.rect(fenster, GOLD, (px + 18, py, int(50 * g), 10))
-    gehirn_legende(x0, y0 + h + 6)
+            pygame.draw.rect(fenster, GRAU, (px + 20, py + 1, 60, 11), 1)
+            pygame.draw.rect(fenster, GOLD, (px + 20, py + 1, int(60 * g), 11))
+    gehirn_legende(x0 + 16, y0 + h - 30)
 
 
 def gehirn_spalten(x0, y0, x_denken, x_handeln):
-    """Ueberschriften im Gehirn-Kasten: Augen (Sensoren) -> Denken (Zwischenknoten) -> Handeln (Ausgaenge)."""
-    schreibe("AUGEN", (x0 + 8, y0 + 4), font_klein, GOLD)
+    """Spaltenkoepfe (fuer beispiele.py, das sein eigenes Netz zeichnet)."""
+    schreibe("AUGEN", (x0 + 16, y0 + 38), font_titel, STRAHL)
     if x_denken is not None:
-        breite = font_klein.size("DENKEN")[0]
-        schreibe("DENKEN", (x_denken - breite // 2, y0 + 4), font_klein, GOLD)
-    rechts = strecke.breite + PANEL - 28   # rechter Rand des Kastens
-    schreibe("HANDELN", (min(x_handeln - 10, rechts - font_klein.size("HANDELN")[0]), y0 + 4), font_klein, GOLD)
+        schreibe_mittig("DENKEN", x_denken, y0 + 38, font_titel, (205, 207, 220))
+    schreibe_rechts("HANDELN", x0 + PANEL - 48, y0 + 38, font_titel, GOLD)
 
 
 def gehirn_legende(x, y):
     """Eine Zeile unter dem Gehirn: was die Farben der Linien bedeuten."""
-    pygame.draw.line(fenster, GRUEN, (x, y + 11), (x + 22, y + 11), 4)
-    schreibe("verstärkt", (x + 28, y), font_klein, GRAU)
-    pygame.draw.line(fenster, ROT, (x + 112, y + 11), (x + 134, y + 11), 4)
-    schreibe("hemmt", (x + 140, y), font_klein, GRAU)
-    schreibe("dick = stark", (x + 210, y), font_klein, GRAU)
+    pygame.draw.line(fenster, POSITIV, (x, y + 11), (x + 20, y + 11), 4)
+    schreibe("verstärkt", (x + 26, y), font_klein, GRAU)
+    pygame.draw.line(fenster, NEGATIV, (x + 106, y + 11), (x + 126, y + 11), 4)
+    schreibe("hemmt", (x + 132, y), font_klein, GRAU)
+    schreibe("dick = stark", (x + 200, y), font_klein, GRAU)
 
 
+# ---------- Tasten ----------
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
 REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
 klicks = []   # Mausklicks seit dem letzten Abholen (fuer Knoepfe, z.B. "Fertig" beim Selbstfahren)
-tipp = None   # grosser Hinweis unten links im Training (z.B. "L = selbst fahren"), von start.py gesetzt
-hilfetext = ""       # kleiner Hinweis unten links, z.B. "N = naechster Besucher"
+erklaerung = None    # Text unten im Streifen rechts (start.py kann ihn pro Mission setzen)
 
 
 def melde(text, sekunden=4):
@@ -289,8 +490,8 @@ def verarbeite_tasten():
         elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_c:
             SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
-            melde("Schummel AN: Punkte nur fürs Nicht-Crashen.|Nach einigen Versuchen wird es langsamer." if SCHUMMEL
-                  else "Schummel AUS: wieder Checkpoints und Tempo.|Nach einigen Versuchen wird es wieder schneller.")
+            melde("Schummeln AN: Punkte nur fürs Nicht-Crashen.|Nach einigen Versuchen wird es langsamer." if SCHUMMEL
+                  else "Schummeln AUS: wieder Checkpoints und Tempo.|Nach einigen Versuchen wird es wieder schneller.")
         elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key in (pygame.K_UP, pygame.K_DOWN):
             schritt = SCHUMMEL_STUFE if event.key == pygame.K_UP else -SCHUMMEL_STUFE
             SCHUMMEL = min(1.0, max(0.0, round((SCHUMMEL + schritt) / SCHUMMEL_STUFE) * SCHUMMEL_STUFE))
@@ -301,37 +502,87 @@ def verarbeite_tasten():
             tastenhaken(event.key)
 
 
-def zeichne_uebung(lauf, lebende, gesamt):
-    """Waehrend der unsichtbaren Uebungsfahrten: Hinweis-Kasten ueber das letzte Bild legen."""
-    was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
-    if lauf.schmaler:
-        was += " auf schmaler Straße"
-    kasten = pygame.Surface((560, 120), pygame.SRCALPHA)
-    kasten.fill((14, 14, 20, 235))
-    x, y = (strecke.breite - 560) // 2, (strecke.hoehe - 120) // 2
-    fenster.blit(kasten, (x, y))
-    schreibe("Die Autos üben kurz unsichtbar ...", (x + 20, y + 16), font)
-    schreibe(f"Jetzt: {was}", (x + 20, y + 50), font, GOLD)
-    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 20, y + 84), font_klein, GRAU)
-    pygame.display.flip()
-
-
+# ---------- Ueberlagerungen auf der Strecke ----------
 def hud_kasten(x, y, b, h, farbe=(14, 14, 20, 225)):
-    """Anzeige-Kasten im Rennspiel-Stil: schraeg abgeschnitten, mit rotem Streifen links."""
+    """Anzeige-Kasten im Rennsport-Stil (wie Einblendungen im Fernsehen): schraeg abgeschnitten, roter Streifen links."""
     flaeche = pygame.Surface((b, h), pygame.SRCALPHA)
-    schraeg = min(24, h // 3)
+    schraeg = min(22, h // 3)
     pygame.draw.polygon(flaeche, farbe, [(0, 0), (b, 0), (b - schraeg, h), (0, h)])
-    pygame.draw.rect(flaeche, (200, 16, 46), (0, 0, 8, h))
+    pygame.draw.rect(flaeche, AKZENT + (255,), (0, 0, 7, h))
     fenster.blit(flaeche, (x, y))
 
 
 def hud_titel(titel, zeile=""):
     """Kleine Anzeige oben links (Titel + eine Zeile), halb durchsichtig, damit man die Strecke noch sieht."""
-    b = max(font_hud.size(titel.upper())[0], font_klein.size(zeile)[0]) + 56
-    hud_kasten(8, 6, b, 58 if zeile else 36, (14, 14, 20, 170))
-    schreibe(titel.upper(), (24, 8), font_hud)
+    b = max(font_hud.size(titel.upper())[0], font_klein.size(zeile)[0]) + 58
+    hud_kasten(10, 10, b, 64 if zeile else 40, (12, 12, 18, 200))
+    schreibe(titel.upper(), (26, 11), font_hud)
     if zeile:
-        schreibe(zeile, (25, 38), font_klein)
+        schreibe(zeile, (27, 44), font_klein, (215, 216, 226))
+
+
+def hud_unterwegs(lebende, gesamt):
+    """Oben links im Training: wie viele Autos fahren noch? Zahl + duenner Balken."""
+    b = 236
+    hud_kasten(10, 10, b, 58, (12, 12, 18, 200))
+    schreibe(f"{lebende}", (26, 8), font_gross if lebende < 100 else font_hud)
+    breite_zahl = font_gross.size(f"{lebende}")[0]
+    schreibe(f"von {gesamt} Autos", (32 + breite_zahl, 14), font_klein, (215, 216, 226))
+    schreibe("FAHREN NOCH", (32 + breite_zahl, 33), font_titel, GRAU)
+
+
+def meldungs_kasten(text, y=84):
+    """Meldung nach einem Tastendruck (Zeilen mit | getrennt), mit goldenem Rand."""
+    zeilen_t = text.split("|")
+    b = max(font_klein.size(z)[0] for z in zeilen_t) + 36
+    kasten = pygame.Surface((b, 14 + 24 * len(zeilen_t)), pygame.SRCALPHA)
+    kasten.fill((12, 12, 18, 235))
+    pygame.draw.rect(kasten, GOLD, kasten.get_rect(), 2, border_radius=4)
+    fenster.blit(kasten, (10, y))
+    for i, z in enumerate(zeilen_t):
+        schreibe(z, (24, y + 7 + i * 24), font_fett if i == 0 else font_klein, GOLD if i == 0 else TEXT)
+
+
+def banner(titel, zeile, alter, farbe=GOLD):
+    """Grosse Einblendung oben in der Mitte der Strecke (z.B. Runde geschafft). alter: Frames seit Beginn."""
+    rein = min(1.0, alter / 12)
+    deck = 1.0 if alter < 110 else max(0.0, 1 - (alter - 110) / 30)
+    if deck <= 0:
+        return
+    tb = font_gross.size(titel)[0]
+    zb = font.size(zeile)[0]
+    b = max(tb, zb) + 80
+    h = 96
+    x = (strecke.breite - b) // 2
+    y = int(-h + (h + 14) * (1 - (1 - rein) ** 3))
+    flaeche = pygame.Surface((b, h), pygame.SRCALPHA)
+    pygame.draw.polygon(flaeche, (12, 12, 18, int(230 * deck)), [(16, 0), (b, 0), (b - 16, h), (0, h)])
+    pygame.draw.polygon(flaeche, farbe + (int(255 * deck),), [(16, 0), (b, 0), (b - 2, 6), (14, 6)])
+    t = font_gross.render(titel, True, farbe)
+    t.set_alpha(int(255 * deck))
+    flaeche.blit(t, ((b - tb) // 2, 8))
+    z = font.render(zeile, True, TEXT)
+    z.set_alpha(int(255 * deck))
+    flaeche.blit(z, ((b - zb) // 2, 62))
+    fenster.blit(flaeche, (x, y))
+
+
+def zeichne_uebung(lauf, lebende, gesamt):
+    """Waehrend der unsichtbaren Uebungsfahrten: Hinweis-Kasten ueber das letzte Bild legen."""
+    was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
+    if lauf.schmaler:
+        was += " auf schmaler Straße"
+    b, h = 560, 128
+    x, y = (strecke.breite - b) // 2, (strecke.hoehe - h) // 2
+    kasten = pygame.Surface((b, h), pygame.SRCALPHA)
+    kasten.fill((12, 12, 18, 240))
+    pygame.draw.rect(kasten, AKZENT, (0, 0, 7, h))
+    fenster.blit(kasten, (x, y))
+    schreibe("Die Autos üben kurz unsichtbar …", (x + 26, y + 16), font)
+    schreibe(f"Jetzt: {was}", (x + 26, y + 50), font, GOLD)
+    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 86), font_klein, GRAU)
+    pygame.draw.rect(kasten, KANTE, (0, 0, b, 4))
+    pygame.display.flip()
 
 
 def startampel():
@@ -346,93 +597,178 @@ def startampel():
         while pygame.time.get_ticks() - start < (450 if wort == "LOS!" else 600):
             verarbeite_tasten()
             fenster.blit(hinter, (0, 0))
-            dunkel = pygame.Surface((breite, fenster.get_height()), pygame.SRCALPHA)
-            dunkel.fill((0, 0, 0, 120))
+            dunkel = pygame.Surface((breite, strecke.hoehe), pygame.SRCALPHA)
+            dunkel.fill((0, 0, 0, 130))
             fenster.blit(dunkel, (0, 0))
-            # Ampel: vier Lampen nebeneinander, gehen nacheinander rot an, bei LOS alle gruen
-            x0 = breite // 2 - 4 * 70 // 2
-            pygame.draw.rect(fenster, (20, 20, 24), (x0 - 16, 150, 4 * 70 + 32, 90), border_radius=18)
+            # Ampel: vier Lampen nebeneinander in einem Gehaeuse, gehen nacheinander rot an, bei LOS alle gruen
+            x0 = breite // 2 - 4 * 74 // 2
+            pygame.draw.rect(fenster, (8, 8, 10), (x0 - 18, 146, 4 * 74 + 36, 100), border_radius=20)
+            pygame.draw.rect(fenster, (60, 60, 66), (x0 - 18, 146, 4 * 74 + 36, 100), 2, border_radius=20)
             for i in range(4):
                 leuchtet = i < an
-                lampe = (GRUEN if wort == "LOS!" else ROT) if leuchtet else (60, 60, 66)
-                pygame.draw.circle(fenster, lampe, (x0 + 35 + i * 70, 195), 26)
-            b = font_riesig.size(wort)[0]
-            schreibe(wort, (breite // 2 - b // 2, 280), font_riesig, farbe)
+                lampe = (GRUEN if wort == "LOS!" else (235, 40, 40)) if leuchtet else (44, 44, 50)
+                mitte = (x0 + 37 + i * 74, 196)
+                if leuchtet:
+                    schein = pygame.Surface((100, 100), pygame.SRCALPHA)
+                    pygame.draw.circle(schein, lampe + (70,), (50, 50), 46)
+                    fenster.blit(schein, (mitte[0] - 50, mitte[1] - 50))
+                pygame.draw.circle(fenster, lampe, mitte, 28)
+            schreibe_mittig(wort, breite // 2, 270, font_riesig, farbe)
             pygame.display.flip()
             uhr.tick(FPS)
 
 
+# ---------- Ein Bild vom Training ----------
+szene = {"frame": 0, "spuren": None, "gemeldet": set(), "banner": None, "farben": None,
+         "arten": 0, "rekord": None}
+
+
+def neue_szene():
+    """Zu Beginn jeder sichtbaren Fahrt: Crash-Flecken loeschen, Einblendung zuruecksetzen."""
+    szene["frame"] = 0
+    szene["spuren"] = hintergrund.copy()   # Strecke + Crash-Flecken dieses Versuchs
+    szene["gemeldet"] = set()
+    szene["banner"] = None
+    zeiten = [t for t in rundenzeiten if t is not None]
+    szene["rekord"] = min(zeiten) if zeiten else None
+
+
+def _crash_fleck(a):
+    """Dunkler Fleck, wo ein Auto rausgeflogen ist. Bleibt fuer diesen Versuch: zeigt die schweren Stellen."""
+    s = szene["spuren"]
+    for r, d in ((7, 26), (4, 34)):
+        fleck = pygame.Surface((2 * r, 2 * r), pygame.SRCALPHA)
+        pygame.draw.circle(fleck, (40, 30, 22, d), (r, r), r)
+        s.blit(fleck, (int(a.x) - r, int(a.y) - r))
+
+
 def zeichne(autos, titel, bestes, genom, config):
     verarbeite_tasten()
-    fenster.fill((14, 14, 20))
-    fenster.blit(hintergrund, (0, 0))   # alle Laeufe nutzen dasselbe Streckenbild
-    # erst die kaputten (grau) bzw. fertigen (gold), dann die fahrenden (gruen) obendrauf
-    for a in autos:
+    f = szene["frame"]
+    farben = szene["farben"] or [AUTO_GRUEN] * len(autos)
+    if szene["spuren"] is None:
+        neue_szene()
+    # neu kaputte Autos: Crash-Fleck; erstes fertiges Auto: Einblendung "Runde geschafft"
+    for i, a in enumerate(autos):
+        if not a.lebt and i not in szene["gemeldet"]:
+            szene["gemeldet"].add(i)
+            if a.runde_fertig:
+                if szene["banner"] is None:
+                    zeit = a.frames / FPS
+                    rekord = szene["rekord"] is not None and zeit < szene["rekord"] - 0.05
+                    szene["banner"] = (f, "NEUER REKORD!" if rekord else "RUNDE GESCHAFFT!",
+                                       f"{zahl(zeit)} Sekunden" + (f"  (vorher {zahl(szene['rekord'])} s)" if rekord else ""))
+            else:
+                _crash_fleck(a)
+    fenster.blit(szene["spuren"], (0, 0))   # Strecke mit den Crash-Flecken
+    # Wracks verblassen schnell, fertige Autos bleiben kurz stehen; dann die fahrenden obendrauf
+    for i, a in enumerate(autos):
         if not a.lebt:
-            male_auto(a, GOLD if a.runde_fertig else AUTO_GRAU)
-    for a in autos:
-        if a.lebt:
-            male_auto(a, AUTO_GRUEN)
-    # bestes Auto: goldenes Auto, goldener Ring + seine "Augen" (Sensorstrahlen)
+            alter = f + 1 - a.frames
+            if a.runde_fertig:
+                deck = 255 if alter < 90 else max(0, 255 - (alter - 90) * 8)
+                if deck > 0:
+                    male_auto(a, farben[i], deck)
+            else:
+                deck = max(0, 190 - alter * 5)
+                if deck > 0:
+                    male_auto(a, (95, 95, 102), deck, schatten=False)
+    for i, a in enumerate(autos):
+        if a.lebt and i != bestes:
+            male_auto(a, farben[i])
+    # bestes Auto: Augen-Strahlen, weisser Ring, Auto obendrauf
     best = autos[bestes]
-    for rel, frei in zip(SENSOR_WINKEL, best.sensoren):
-        w = math.radians(best.winkel + rel)
-        ende = (best.x + math.cos(w) * frei * SENSOR_REICHWEITE, best.y + math.sin(w) * frei * SENSOR_REICHWEITE)
-        pygame.draw.line(fenster, (240, 130, 20), (best.x, best.y), ende, 3)
-    male_auto(best, GOLD)   # nach den Strahlen, damit das Auto obendrauf liegt
-    pygame.draw.circle(fenster, GOLD, (int(best.x), int(best.y)), 15, 2)
-    # oben links: grosse, einfache Infos
+    if best.lebt:
+        male_strahlen(best)
+        ring = pygame.Surface((44, 44), pygame.SRCALPHA)
+        pygame.draw.circle(ring, (255, 255, 255, 60), (22, 22), 20)
+        pygame.draw.circle(ring, (255, 255, 255, 230), (22, 22), 20, 2)
+        fenster.blit(ring, (int(best.x) - 22, int(best.y) - 22))
+    male_auto(best, farben[bestes])
+    # oben links: wie viele fahren noch, darunter Schummel-Hinweis und Meldungen
     lebende = sum(a.lebt for a in autos)
-    hud_titel(titel, f"Noch unterwegs: {lebende} von {len(autos)} Autos")
+    hud_unterwegs(lebende, len(autos))
+    y = 76
     if SCHUMMEL:
-        kasten = pygame.Surface((430, 30), pygame.SRCALPHA)
-        kasten.fill((120, 20, 20, 200))
-        fenster.blit(kasten, (8, 70))
-        if SCHUMMEL >= 1:
-            schreibe("SCHUMMEL-MODUS: Punkte nur fürs Nicht-Crashen", (20, 74), font_klein)
-        else:   # Regler dazwischen: Balken links = Fortschritt, rechts = Ueberleben
-            schreibe(f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben",
-                     (20, 74), font_klein)
+        text = ("SCHUMMELN: Punkte nur fürs Nicht-Crashen" if SCHUMMEL >= 1 else
+                f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben")
+        b = font_fett.size(text)[0] + 32
+        kasten = pygame.Surface((b, 32), pygame.SRCALPHA)
+        kasten.fill((150, 14, 36, 225))
+        fenster.blit(kasten, (10, y))
+        schreibe(text, (24, y + 6), font_fett)
+        y += 40
     text, bis = toast
-    if text and pygame.time.get_ticks() < bis:   # Meldung nach Tastendruck (S, Belohnungs-Regler)
-        zeilen_t = text.split("|")
-        kasten = pygame.Surface((470, 14 + 24 * len(zeilen_t)), pygame.SRCALPHA)
-        kasten.fill((14, 14, 20, 235))
-        pygame.draw.rect(kasten, GOLD, kasten.get_rect(), 2)
-        fenster.blit(kasten, (8, 108))
-        for i, z in enumerate(zeilen_t):
-            schreibe(z, (20, 114 + i * 24), font_klein, GOLD if i == 0 else TEXT)
-    if tipp:   # grosser Hinweis, damit Besucher sehen, was sie ausprobieren koennen (start.py setzt ihn)
-        kasten = pygame.Surface((520, 34), pygame.SRCALPHA)
-        kasten.fill((14, 14, 20, 215))
-        fenster.blit(kasten, (8, 626))
-        schreibe(tipp, (20, 631), font, GOLD)
-    if hilfetext:
-        schreibe(hilfetext, (20, 668), font_klein, GRAU)
-    # rechts: Fortschritt, Gehirn, Erklaerung
-    zeichne_fortschritt()
-    zeichne_gehirn(genom, config, best)
-    x0 = strecke.breite + 20
-    if 0 < SCHUMMEL < 1:
-        zeilen = ["Gemischte Belohnung", "Pfeil hoch/runter ändert die Mischung.",
-                  "Ab wann bleiben die Autos lieber sicher", "statt die Runde zu fahren?"]
-    elif SCHUMMEL:
-        zeilen = ["Schummel-Modus: Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
-                  "Schau aufs Gas: Was lernen die Autos?", "KI lernt, was belohnt wird,", "nicht, was gemeint ist."]
-    else:
-        zeilen = ["So lernt das Gehirn (ohne Beispiele):", "Jedes Auto hat andere Linien im Kopf.",
-                  "Die besten bekommen Kinder mit leicht", "veränderten Linien. So wird es besser."]
-    for i, zeile in enumerate(zeilen):
-        schreibe(zeile, (x0, 694 - len(zeilen) * 21 + i * 21), font_klein, (ROT if SCHUMMEL else TEXT) if i == 0 else GRAU)
+    if text and pygame.time.get_ticks() < bis:   # Meldung nach Tastendruck (C, Belohnungs-Regler)
+        meldungs_kasten(text, y)
+    if szene["banner"]:
+        start, t1, t2 = szene["banner"]
+        banner(t1, t2, f - start, (60, 220, 120) if t1.startswith("NEUER") else GOLD)
+    zeichne_streifen(titel, genom, config, best, max(a.anteil() for a in autos))
+    leiste()
     pygame.display.flip()
     uhr.tick(FPS)
+
+
+def zeichne_streifen(titel, genom, config, best, live):
+    """Streifen rechts: Versuch, Lernkurve, Gehirn, kurze Erklaerung."""
+    x0, b = strecke.breite + 16, PANEL - 32
+    pygame.draw.rect(fenster, HG, (strecke.breite, 0, PANEL, strecke.hoehe))
+    schreibe(titel.upper(), (x0 + 2, 4), font_gross)
+    unter = "Generation " + titel.split()[-1] if titel.startswith("Versuch") else ""
+    if szene["arten"]:
+        unter += f"  ·  {szene['arten']} " + ("Familie (Art)" if szene["arten"] == 1 else "Familien (Arten)")
+    schreibe(unter.strip(" ·"), (x0 + 4, 60), font_klein, GRAU)
+    # Lernkurve
+    karte(x0, 92, b, 196, "Lernkurve")
+    jetzt = f"{live * 100:.0f} %"
+    schreibe_rechts(jetzt, x0 + b - 14, 92 + 2, font_zahl, GOLD)
+    schreibe_rechts("jetzt:", x0 + b - 22 - font_zahl.size(jetzt)[0], 92 + 14, font_klein, GRAU)
+    zeichne_lernkurve(x0 + 4, 92 + 44, b - 8, 122, live)
+    zeiten = [t for t in rundenzeiten if t is not None]
+    if zeiten:
+        schreibe(f"Rekordrunde {zahl(min(zeiten))} s", (x0 + 16, 92 + 168), font_fett, GOLD)
+        if rundenzeiten[-1] is not None:
+            schreibe_rechts(f"zuletzt {zahl(rundenzeiten[-1])} s", x0 + b - 14, 92 + 168, font_klein, GRAU)
+    else:
+        pygame.draw.line(fenster, GOLD, (x0 + 16, 92 + 180), (x0 + 34, 92 + 180), 3)
+        schreibe("bestes Auto", (x0 + 40, 92 + 169), font_klein, GRAU)
+        pygame.draw.line(fenster, GRAU, (x0 + 140, 92 + 180), (x0 + 158, 92 + 180), 2)
+        schreibe("Durchschnitt aller 50", (x0 + 164, 92 + 169), font_klein, GRAU)
+    # Gehirn
+    zeichne_gehirn(genom, config, best, x0=x0, y0=300, b=b, h=290)
+    # Erklaerung
+    if erklaerung is not None:
+        zeilen = erklaerung
+    elif 0 < SCHUMMEL < 1:
+        zeilen = ["Gemischte Belohnung", "Pfeil hoch/runter ändert die Mischung.",
+                  "Ab wann bleiben die Autos lieber", "sicher, statt die Runde zu fahren?"]
+    elif SCHUMMEL:
+        zeilen = ["Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
+                  "Schau aufs Gas: Was lernen die Autos?"]
+    else:
+        zeilen = ["So lernen die Autos", "Die besten Autos bekommen Kinder mit",
+                  "leicht veränderten Gehirnen. Ähnliche", "Gehirne = eine Familie (gleiche Farbe)."]
+    for i, zeile in enumerate(zeilen):
+        schreibe(zeile, (x0 + 2, 604 + i * 22), font_fett if i == 0 else font_klein,
+                 (ROT if SCHUMMEL else GOLD) if i == 0 else (205, 207, 220))
 
 
 def steuere(auto, netz):
     """Sensoren ins Netz, Ausgaenge (Lenken, Gas) ans Auto."""
     aus = netz.activate(auto.messe_sensoren())
-    auto.aus = aus   # merken fuer die Anzeige (Lenkrad, Gas)
+    auto.aus = aus     # merken fuer die Anzeige (Lenkrad, Gas)
+    auto.netz = netz   # fuer die Anzeige: welche Knoten gerade aktiv sind (netz.values)
     auto.schritt(aus[0], aus[1] if len(aus) > 1 else None)
+
+
+def art_farben(genomes):
+    """Farbe jedes Autos = Farbe seiner Art (Spezies). NEAT teilt aehnliche Gehirne in Arten ein."""
+    if HEADLESS or population is None:
+        return None
+    arten = population.species.genome_to_species
+    szene["arten"] = len(population.species.species)
+    return [grafik.ART_FARBEN[(arten.get(gid, 1) - 1) % len(grafik.ART_FARBEN)] for gid, _ in genomes]
 
 
 def fahre_lauf(netze, genomes, config, lauf, titel):
@@ -440,6 +776,9 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
     autos = [Auto(lauf) for _ in netze]
     zeigen = not HEADLESS and lauf is strecke   # nur den ersten Lauf zeichnen
     bestes = 0
+    if zeigen:
+        neue_szene()
+        szene["farben"] = art_farben(genomes)
     for frame in range(MAX_FRAMES):
         if not any(a.lebt for a in autos):
             break
@@ -447,6 +786,7 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             if auto.lebt:
                 steuere(auto, netz)
         if zeigen:
+            szene["frame"] = frame + 1
             # nicht jeden Frame wechseln (sonst flackert das Netz), aber sofort, wenn das beste Auto kaputt ist
             if frame % 15 == 0 or not autos[bestes].lebt:
                 lebende = [i for i, a in enumerate(autos) if a.lebt]
@@ -459,6 +799,13 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             # unsichtbare Fahrt: trotzdem Tasten abfragen und kurz anzeigen, was gerade passiert
             verarbeite_tasten()
             zeichne_uebung(lauf, sum(a.lebt for a in autos), len(autos))
+    if zeigen:
+        sieger = max(range(len(autos)), key=lambda i: punkte(autos[i]))
+        if szene["banner"] is not None:
+            # Runde geschafft: das Bild kurz stehen lassen, damit man die Einblendung lesen kann
+            for _ in range(NACHLAUF):
+                szene["frame"] += 1
+                zeichne(autos, titel, sieger, genomes[sieger][1], config)
     return autos
 
 
@@ -468,6 +815,7 @@ def bewerte(genomes, config):
     netze = [neat.nn.FeedForwardNetwork.create(g, config) for _, g in genomes]
     titel = f"Versuch {generation + 1}"   # fuer Besucher: "Versuch" statt "Generation"
     alle = [fahre_lauf(netze, genomes, config, lauf, titel) for lauf in laeufe]
+    bewerte.letzte_laeufe = alle   # fuer messungen.py (z.B. wie viele Frames insgesamt gefahren wurden)
 
     # Fitness = Summe ueber alle Laeufe: nur wer in beide Richtungen faehrt, wird richtig gut
     for i, (_, genom) in enumerate(genomes):
@@ -475,6 +823,7 @@ def bewerte(genomes, config):
     # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
     sichtbar = alle[0]
     verlauf.append(max(a.anteil() for a in sichtbar))
+    mittelwerte.append(sum(a.anteil() for a in sichtbar) / len(sichtbar))
     zeiten = [a.frames / FPS for a in sichtbar if a.runde_fertig]
     rundenzeiten.append(min(zeiten) if zeiten else None)
     # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle 4 Fahrten
@@ -511,6 +860,7 @@ def lade_strecke(neue_namen):
     laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
     strecke = laeufe[0]
     verlauf.clear()
+    mittelwerte.clear()
     rundenzeiten.clear()
     bewerte.zaehler = 0
     bewerte.rekord = float("-inf")
@@ -529,9 +879,11 @@ def zeige(config):
         lauf = sichtbar[runde % len(sichtbar)]
         auto = Auto(lauf)
         richtung = "rückwärts" if lauf.rueckwaerts else "vorwärts"
+        neue_szene()
         while auto.lebt:
             steuere(auto, netz)
-            zeichne([auto], f"Fertig gelerntes Auto ({richtung})", 0, genom, config)
+            szene["frame"] += 1
+            zeichne([auto], f"Fertig gelernt ({richtung})", 0, genom, config)
         runde += 1
 
 
@@ -544,5 +896,7 @@ if __name__ == "__main__":
     else:
         population = neat.Population(config)
         population.add_reporter(neat.StdOutReporter(False))
+        legende_an = True
+        tasten_hilfe = [("C", "Schummeln"), ("F", "Vollbild"), ("Esc", "Ende")]
         sieger = population.run(bewerte, GENERATIONEN)
         print("Bestes Netz:", sieger.size(), "(Knoten, Verbindungen), gespeichert in", DATEI)

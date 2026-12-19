@@ -61,7 +61,7 @@ Die einzelnen Teile:
 - **Ausgänge:** Lenken (±6° pro Frame) und Gas (2–7 px pro Frame).
 - **Bewertung (Fitness):** Checkpoints entlang der Strecke, dazu ein Bonus für schnelle Runden. Wer nicht weiterkommt
   (z. B. weil es im Kreis fährt), scheidet nach 150 Frames aus.
-- **Fortpflanzung:** NEAT teilt die Autos in Arten mit ähnlichen Netzen ein, meist 3–4. In jeder Art fahren die 2 besten
+- **Fortpflanzung:** NEAT teilt die Autos in Arten mit ähnlichen Netzen ein, gemessen meist 1–3 (im Spiel: gleiche Farbe = gleiche Art). In jeder Art fahren die 2 besten
   unverändert weiter, die besten 20 % werden Eltern, und alle anderen fallen weg.
 - **Damit es nicht nur eine Strecke auswendig lernt:** Jedes Netz fährt jede Strecke vorwärts und rückwärts,
   jeweils einmal normal und einmal mit schmalerer Straße. Gezeigt wird nur die normale Fahrt vorwärts.
@@ -70,13 +70,15 @@ Die einzelnen Teile:
 
 | Test | Ergebnis |
 |---|---|
-| Training auf `track2` (5 Läufe) | volle Runde in beide Richtungen nach 1–5 Versuchen, nach 20 Versuchen Rundenzeit ca. 6 s |
+| Lernkurve auf `track2` (10 Läufe, je 30 Versuche) | erste ganze Runde nach 1–6 Versuchen (Median 3); Rundenzeit des besten Autos (Median) 15,5 s nach 6 Versuchen, 5,8 s nach 30; fertige Netze mit 0–3 versteckten Knoten und 5–10 Verbindungen |
+| Verallgemeinerung (die 10 fertigen Netze auf 7 nie gesehenen Strecken, vorwärts und rückwärts) | 140/140 ganze Runden |
 | Overfitting, nur normal breit trainiert | auf unbekannten Strecken mit 40–50 px Breite 10/10, bei 32 px nur 7/10, bei 26 px 6/10 |
 | Overfitting, mit Schmal-Training | 80/80 Fahrten auf 8 Strecken geschafft, auch bei 26 px Breite |
-| Belohnungs-Regler (je Stufe 3 Läufe, 25 Versuche von vorn) | Runde des besten Autos bei 0 % / 25 % Überleben ca. 7 s, bei 50 % / 75 % / 100 % ca. 18 s: der Kipppunkt liegt zwischen 25 % und 50 % |
+| Belohnungs-Regler (je Stufe 10 Läufe, 25 Versuche von vorn) | Runde des besten Autos (Median) bei 0 % / 25 % Überleben 6,3 s / 6,1 s, bei 50 % / 75 % / 100 % 18,5 s / 18,7 s / 18,4 s: der Kipppunkt liegt zwischen 25 % und 50 % |
 | Schummel-Modus (5 Läufe, je 20 Versuche normal + 15 Schummel) | Runde des besten Autos 6,1–9,2 s normal, 17,5–19,8 s im Schummel-Modus |
-| Augen zuhalten (5 Netze, je 15 Versuche trainiert, je 10 Fahrten vorwärts/rückwärts) | ohne Einschränkung 10/10 ganze Runden; mit einem abgeschalteten Auge nur 0–2 von 10 (links 0, schräg links 2, vorne 0, schräg rechts 0, rechts 2): kein Auge ist überflüssig |
-| Lernen aus Beispielen, programmierte Testfahrer (je 6 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 4/6, schlampiger Fahrer (ca. 6 Crashs in 30 s): 2/6 |
+| Augen zuhalten (10 Netze, je 15 Versuche trainiert, je eine Fahrt vorwärts und rückwärts) | ohne Einschränkung 20/20 ganze Runden; mit einem abgeschalteten Auge links 0, schräg links 2, vorne 0, schräg rechts 0, rechts 4 von 20: kein Auge ist überflüssig |
+| Gehirne lesen (dieselben 10 Netze, wie stark Lenken und Gas auf jedes Auge reagieren, gemittelt über eine Runde) | mehr Platz schräg links → lenkt nach links (10/10 Netze), mehr Platz schräg rechts → lenkt nach rechts (10/10), mehr Platz vorne → mehr Gas (8/10) |
+| Lernen aus Beispielen, programmierte Testfahrer (je 20 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 10/20, schlampiger Fahrer (ca. 6 Crashs in 30 s): 9/20, Fahrer mit immer gleichem kurzen Ausrutscher (ca. 1,3 Crashs): 1/20. Die KI wird also höchstens so gut wie ihr Vorbild, meist schlechter |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
 ## Starten
@@ -92,7 +94,7 @@ python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
 python augen.py            # Augen zuhalten mit dem gespeicherten besten Auto
-python messungen.py        # Messungen für Schummel-Modus, Belohnungs-Regler, Augen zuhalten und Lernen aus Beispielen (ohne Fenster, einige Minuten)
+python messungen.py        # alle Messungen aus der Tabelle oben, Ergebnisse als CSV in messdaten/ (ohne Fenster, dauert länger)
 python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
@@ -115,13 +117,15 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Taste M) |
-| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Schummel-Modus, Augen zuhalten, Lernen aus Beispielen) |
+| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen) |
+| [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |
+| [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
 | [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
 | [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
 | [`make_track.py`](make_track.py) | erzeugt die Teststrecken `track1` und `track2` |
 | [`teststrecken/`](teststrecken) | 6 unbekannte Strecken für den Overfitting-Test |
-| [`assets/`](assets) | Rennwagen von oben (`auto.png`) und das Skript, das ihn zeichnet |
+| [`assets/`](assets) | Rennwagen von oben (`auto_lack.png` wird in der Farbe der Art eingefärbt, `auto_teile.png` liegt darüber) (erzeugt mit `python grafik.py`) und Schriften Barlow / Barlow Condensed (OFL) |
 | [`config-neat.txt`](config-neat.txt) | NEAT-Einstellungen (50 Autos, 5 Eingänge, 2 Ausgänge) |
 
 ## Stand

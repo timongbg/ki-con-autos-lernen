@@ -10,12 +10,12 @@ Ablauf:
   2. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
   3. KI faehrt:      das gelernte Netz faehrt allein.  W = nochmal fahren (mehr Beispiele), E = zurueck
 """
-import math
 import numpy as np
 import pygame
+import grafik
 import train
-from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
-from sim import Auto, SENSOR_WINKEL, SENSOR_REICHWEITE
+from train import schreibe, GOLD, GRUEN, TEXT, GRAU
+from sim import Auto, SENSOR_WINKEL
 
 FAHRZEIT = 30 * train.FPS   # so viele Frames darf man pro Runde selbst fahren (30 s)
 MIN_BEISPIELE = 120         # weniger als 2 s Fahrt: zu wenig zum Lernen
@@ -92,78 +92,98 @@ class Netz:
 def zeichne_strecke(autos, strahlen_von=None, spur=None):
     """Strecke, optional eine Spur (deine Fahrt) und die Autos [(auto, farbe)]."""
     f = train.fenster
-    f.fill((14, 14, 20))
+    f.fill(train.HG)
     f.blit(train.hintergrund, (0, 0))
     if spur:
         for x, y in spur[::3]:
             pygame.draw.circle(f, BLAU, (int(x), int(y)), 2)
-    if strahlen_von is not None:
-        a = strahlen_von
-        for rel, frei in zip(SENSOR_WINKEL, a.sensoren):
-            w = math.radians(a.winkel + rel)
-            ende = (a.x + math.cos(w) * frei * SENSOR_REICHWEITE, a.y + math.sin(w) * frei * SENSOR_REICHWEITE)
-            pygame.draw.line(f, (240, 130, 20), (a.x, a.y), ende, 3)
+    if strahlen_von is not None and strahlen_von.lebt:
+        train.male_strahlen(strahlen_von)
     for a, farbe in autos:
-        train.male_auto(a, farbe)
+        train.male_auto(a, farbe if a.lebt or a.runde_fertig else (95, 95, 102))
 
 
 def titel_kasten(titel, zeile):
     train.hud_titel(titel, zeile)
 
 
-def zeilen_unten(zeilen, erste_farbe=TEXT):
-    x0 = train.strecke.breite + 20
+def streifen(titel, unterzeile):
+    """Streifen rechts leeren und Ueberschrift schreiben (wie im Training)."""
+    pygame.draw.rect(train.fenster, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
+    x0 = train.strecke.breite + 16
+    schreibe(titel.upper(), (x0 + 2, 4), train.font_gross)
+    schreibe(unterzeile, (x0 + 4, 60), train.font_klein, GRAU)
+    return x0, train.PANEL - 32
+
+
+def zeilen_unten(zeilen, erste_farbe=GOLD):
+    x0 = train.strecke.breite + 18
     for i, zeile in enumerate(zeilen):
-        schreibe(zeile, (x0, 694 - len(zeilen) * 21 + i * 21), train.font_klein, erste_farbe if i == 0 else GRAU)
+        schreibe(zeile, (x0, 690 - len(zeilen) * 22 + i * 22), train.font_fett if i == 0 else train.font_klein,
+                 erste_farbe if i == 0 else (205, 207, 220))
 
 
-def zeichne_netz(netz, y0, augen=None, aus=None):
+def zeichne_netz(netz, y0, augen=None, aus=None, h=250):
     """Das Netz rechts im Fenster: Augen links, 8 versteckte Knoten, Lenken und Gas rechts.
-    Linien gruen = verstaerkt, rot = bremst, dicker = wichtiger (wie beim Gehirn in train.py)."""
-    x0, b, h = train.strecke.breite + 20, train.PANEL - 40, 220
-    pygame.draw.rect(train.fenster, DUNKEL, (x0, y0, b, h), border_radius=8)
+    Linien blau = verstaerkt, orange = hemmt, dicker = wichtiger (wie beim Gehirn in train.py)."""
+    x0, b = train.strecke.breite + 16, train.PANEL - 32
+    train.karte(x0, y0, b, h, "Gehirn der KI (feste Form)")
+    oben, unten = y0 + 64, y0 + h - 40
     spalten = [len(SENSOR_WINKEL), VERSTECKT, 2]
-    xs = [x0 + 110, x0 + 185, x0 + 255]
-    pos = [[(xs[s], y0 + 28 + (h - 36) * (j + 0.5) / n) for j in range(n)] for s, n in enumerate(spalten)]
+    xs = [x0 + 118, x0 + 178, x0 + b - 96]
+    pos = [[(xs[s], oben + (unten - oben) * (j + 0.5) / n) for j in range(n)] for s, n in enumerate(spalten)]
     train.gehirn_spalten(x0, y0, xs[1], xs[2])
-    for W, (links, rechts) in ((netz.W1, (pos[0], pos[1])), (netz.W2, (pos[1], pos[2]))):
+    # Werte der Knoten fuer die Anzeige (wie aktiv ist jeder Knoten gerade?)
+    versteckt = np.tanh(np.asarray(augen) @ netz.W1 + netz.b1) if augen is not None else None
+    ebene = pygame.Surface((b, h), pygame.SRCALPHA)   # nur so gross wie der Kasten
+    for stufe, (W, (links, rechts)) in enumerate(((netz.W1, (pos[0], pos[1])), (netz.W2, (pos[1], pos[2])))):
         for i, p in enumerate(links):
             for j, q in enumerate(rechts):
                 g = W[i, j]
                 if abs(g) > 0.15:   # ganz schwache Verbindungen weglassen, sonst sieht man nichts
-                    pygame.draw.line(train.fenster, GRUEN if g > 0 else ROT, p, q, int(1 + min(abs(g), 3)))
-    namen = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
+                    quelle = (augen[i] if stufe == 0 else versteckt[i]) if augen is not None else 0.5
+                    deck = int(70 + 185 * min(1.0, abs(quelle * g)))
+                    farbe = (train.POSITIV if g > 0 else train.NEGATIV) + (deck,)
+                    pygame.draw.line(ebene, farbe, (p[0] - x0, p[1] - y0), (q[0] - x0, q[1] - y0),
+                                     int(1 + min(abs(g), 3)))
+    train.fenster.blit(ebene, (x0, y0))
     for i, (px, py) in enumerate(pos[0]):
         frei = augen[i] if augen is not None else 0.5
-        pygame.draw.circle(train.fenster, (int(60 + 80 * frei), int(70 + 100 * frei), int(120 + 135 * frei)),
-                           (int(px), int(py)), 9)
-        schreibe(namen[i], (x0 + 8, py - 9), train.font_klein, GRAU)
-    for px, py in pos[1]:
-        pygame.draw.circle(train.fenster, (230, 230, 230), (int(px), int(py)), 6)
+        pygame.draw.circle(train.fenster, train._mische((34, 44, 62), train.STRAHL, frei), (int(px), int(py)), 9)
+        pygame.draw.circle(train.fenster, (12, 12, 16), (int(px), int(py)), 9, 2)
+        schreibe(train.AUGEN_NAMEN[i], (x0 + 16, py - 10), train.font_klein, TEXT)
+    for j, (px, py) in enumerate(pos[1]):
+        v = float(versteckt[j]) if versteckt is not None else 0.0
+        farbe = train._mische((60, 62, 74), train.POSITIV if v > 0 else train.NEGATIV, abs(v))
+        pygame.draw.circle(train.fenster, farbe, (int(px), int(py)), 6)
+        pygame.draw.circle(train.fenster, (12, 12, 16), (int(px), int(py)), 6, 2)
     for i, (px, py) in enumerate(pos[2]):
         pygame.draw.circle(train.fenster, GOLD, (int(px), int(py)), 10)
-        schreibe(["Lenken", "Gas"][i], (px + 14, py - 22), train.font_klein)
+        schreibe(["Lenken", "Gas"][i], (px + 16, py - 24), train.font_klein)
         if aus is not None:
             wert = max(-1.0, min(1.0, float(aus[i])))
             if i == 0:
-                pygame.draw.line(train.fenster, GRAU, (px + 14, py + 4), (px + 64, py + 4), 2)
-                pygame.draw.circle(train.fenster, GOLD, (int(px + 39 + 25 * wert), int(py + 4)), 5)
+                pygame.draw.line(train.fenster, GRAU, (px + 18, py + 6), (px + 78, py + 6), 2)
+                pygame.draw.circle(train.fenster, GOLD, (int(px + 48 + 30 * wert), int(py + 6)), 6)
             else:
-                pygame.draw.rect(train.fenster, GRAU, (px + 14, py, 50, 9), 1)
-                pygame.draw.rect(train.fenster, GOLD, (px + 14, py, int(50 * (wert + 1) / 2), 9))
-    train.gehirn_legende(x0, y0 + h + 6)
+                pygame.draw.rect(train.fenster, GRAU, (px + 18, py + 1, 60, 11), 1)
+                pygame.draw.rect(train.fenster, GOLD, (px + 18, py + 1, int(60 * (wert + 1) / 2), 11))
+    train.gehirn_legende(x0 + 16, y0 + h - 30)
 
 
-def zeichne_kurve(fehler, y0):
+def zeichne_kurve(fehler, y0, h=150):
     """Fehlerkurve: wie anders lenkt die KI als du? Sinkt beim Lernen."""
-    x0, b, h = train.strecke.breite + 20, train.PANEL - 40, 140
-    pygame.draw.rect(train.fenster, DUNKEL, (x0, y0, b, h), border_radius=8)
+    x0, b = train.strecke.breite + 16, train.PANEL - 32
+    train.karte(x0, y0, b, h, "Fehler (Abweichung von dir)")
+    links, unten, breite, hoehe = x0 + 16, y0 + h - 30, b - 32, h - 76
+    pygame.draw.line(train.fenster, train.KANTE, (links, unten), (links + breite, unten), 1)
+    schreibe("Lernrunde 1", (links, unten + 4), train.font_klein, GRAU)
+    train.schreibe_rechts(str(EPOCHEN), links + breite, unten + 4, train.font_klein, GRAU)
     if len(fehler) > 1:
         oben = max(fehler[0], 1e-6)
-        punkte = [(x0 + 10 + (b - 20) * i / EPOCHEN, y0 + h - 10 - (h - 20) * min(1, f / oben))
-                  for i, f in enumerate(fehler)]
+        punkte = [(links + breite * i / EPOCHEN, unten - hoehe * min(1, f / oben)) for i, f in enumerate(fehler)]
         pygame.draw.lines(train.fenster, GOLD, False, punkte, 3)
-        schreibe(f"Fehler: {fehler[-1]:.3f}", (x0 + b - 130, y0 + 8), train.font_klein, GOLD)
+        train.schreibe_rechts(train.zahl(fehler[-1], 3), x0 + b - 14, y0 + 6, train.font_zahl, GOLD)
 
 
 # ---------- Die drei Schritte ----------
@@ -209,26 +229,24 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
         titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "A D lenken    W Gas    S Bremse")
-        x0 = train.strecke.breite + 20
-        schreibe("Du bringst der KI das Fahren bei", (x0, 20), train.font)
+        x0, b = streifen("Du fährst vor", "Die KI schaut dir beim Fahren zu")
         rest = 1 - frame / FAHRZEIT
-        pygame.draw.rect(train.fenster, DUNKEL, (x0, 60, train.PANEL - 40, 20), border_radius=6)
-        pygame.draw.rect(train.fenster, GOLD, (x0, 60, int((train.PANEL - 40) * rest), 20), border_radius=6)
-        schreibe(f"noch {rest * FAHRZEIT / train.FPS:.0f} s", (x0, 88), train.font_klein, GRAU)
-        schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0, 112), train.font, GOLD)
+        train.karte(x0, 92, b, 96, "Zeit")
+        train.schreibe_rechts(f"{rest * FAHRZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
+        pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
+        pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
+        schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)
         if hinweis:   # roter Kasten unter dem Titel (wie beim Schummel-Modus)
-            kasten = pygame.Surface((470, 34), pygame.SRCALPHA)
-            kasten.fill((120, 20, 20, 225))
-            train.fenster.blit(kasten, (8, 70))
-            schreibe(hinweis, (20, 76), train.font_klein)
-        schreibe("Das sieht die KI von dir:", (x0, 166), train.font_klein, GRAU)
-        zeichne_netz_eingabe(augen, lenkung, gas, 190)
+            kasten = pygame.Surface((470, 32), pygame.SRCALPHA)
+            kasten.fill((150, 14, 36, 225))
+            train.fenster.blit(kasten, (10, 82))
+            schreibe(hinweis, (24, 88), train.font_fett)
+        zeichne_netz_eingabe(augen, lenkung, gas, 200)
         zeichne_fertig_knopf(len(X) + len(fahrt) >= MIN_BEISPIELE)
-        zeilen_unten(["Jedes Bild ist ein Beispiel:", "was die Augen sehen (orange Strahlen)",
-                      "und was du in dem Moment drückst.", "Crash? Kein Problem, es geht weiter.",
-                      "Kurz vor dem Crash zählt nicht."])
-        if train.hilfetext:
-            schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
+        zeilen_unten(["Jedes Bild ist ein Beispiel:", "was die Augen sehen (helle Strahlen)",
+                      "und was du in dem Moment drückst.", "Kurz vor einem Crash zählt nicht."])
+        train.leiste([("A D", "lenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
+                      ("Esc", "Ende")])
         pygame.display.flip()
         if frame == 1:   # Beginn einer Fahrt: Startampel
             train.startampel()
@@ -238,7 +256,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         Y.append(z)
 
 
-FERTIG_KNOPF = pygame.Rect(20, 404, 320, 58)   # im rechten Streifen (x relativ zum Streifen)
+FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ zum Streifen)
 
 
 def zeichne_fertig_knopf(genug):
@@ -246,31 +264,35 @@ def zeichne_fertig_knopf(genug):
     r = FERTIG_KNOPF.move(train.strecke.breite, 0)
     if genug:
         ueber = r.collidepoint(pygame.mouse.get_pos())
-        pygame.draw.rect(train.fenster, (200, 30, 50) if ueber else (160, 20, 40), r, border_radius=12)
-        pygame.draw.rect(train.fenster, GOLD, r, 2, border_radius=12)
-        schreibe("Fertig: KI lernen lassen", (r.x + 18, r.y + 8), train.font, TEXT)
-        schreibe("klicken oder Enter", (r.x + 18, r.y + 34), train.font_klein, (240, 200, 200))
+        pygame.draw.rect(train.fenster, (220, 30, 60) if ueber else train.AKZENT, r, border_radius=12)
+        pygame.draw.rect(train.fenster, GOLD if ueber else (240, 120, 130), r, 2, border_radius=12)
+        breite = train.taste_kaestchen("Enter", r.x + 16, r.y + 19)
+        schreibe("Fertig: KI lernen lassen", (r.x + 28 + breite, r.y + 9), train.font, TEXT)
+        schreibe("oder hier klicken", (r.x + 28 + breite, r.y + 36), train.font_klein, (250, 210, 215))
     else:
-        pygame.draw.rect(train.fenster, DUNKEL, r, border_radius=12)
-        schreibe("Fahr noch ein bisschen ...", (r.x + 18, r.y + 17), train.font, GRAU)
+        pygame.draw.rect(train.fenster, train.KARTE, r, border_radius=12)
+        schreibe("Fahr noch ein bisschen …", (r.x + 18, r.y + 20), train.font, GRAU)
 
 
 def zeichne_netz_eingabe(augen, lenkung, gas, y0):
     """Ein Beispiel als Tabelle: 5 Augen-Balken -> deine Lenkung und dein Gas."""
-    x0 = train.strecke.breite + 20
-    namen = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
-    pygame.draw.rect(train.fenster, DUNKEL, (x0, y0, train.PANEL - 40, 200), border_radius=8)
-    for i, (n, w) in enumerate(zip(namen, augen)):
-        y = y0 + 12 + i * 26
-        schreibe(n, (x0 + 10, y), train.font_klein, GRAU)
-        pygame.draw.rect(train.fenster, (60, 110, 200), (x0 + 120, y + 3, int(80 * w), 14))
-    schreibe("Du:", (x0 + 220, y0 + 12), train.font_klein)
-    schreibe("Lenken", (x0 + 220, y0 + 44), train.font_klein, GRAU)
-    pygame.draw.line(train.fenster, GRAU, (x0 + 220, y0 + 76), (x0 + 300, y0 + 76), 2)
-    pygame.draw.circle(train.fenster, GOLD, (int(x0 + 260 + 40 * lenkung), y0 + 76), 6)
-    schreibe("Gas", (x0 + 220, y0 + 100), train.font_klein, GRAU)
-    pygame.draw.rect(train.fenster, GRAU, (x0 + 220, y0 + 126, 80, 12), 1)
-    pygame.draw.rect(train.fenster, GOLD, (x0 + 220, y0 + 126, int(80 * (gas + 1) / 2), 12))
+    x0, b = train.strecke.breite + 16, train.PANEL - 32
+    train.karte(x0, y0, b, 232, "Ein Beispiel (jetzt gerade)")
+    schreibe("Augen sehen", (x0 + 16, y0 + 40), train.font_titel, train.STRAHL)
+    schreibe("Du drückst", (x0 + 226, y0 + 40), train.font_titel, GOLD)
+    for i, (n, w) in enumerate(zip(train.AUGEN_NAMEN, augen)):
+        y = y0 + 70 + i * 30
+        schreibe(n, (x0 + 16, y), train.font_klein, TEXT)
+        pygame.draw.rect(train.fenster, train.KANTE, (x0 + 120, y + 4, 80, 13), border_radius=4)
+        pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 120, y + 4, int(80 * w), 13), border_radius=4)
+    pygame.draw.line(train.fenster, train.KANTE, (x0 + 214, y0 + 70), (x0 + 214, y0 + 210), 1)
+    schreibe("Lenken", (x0 + 226, y0 + 72), train.font_klein, GRAU)
+    pygame.draw.line(train.fenster, GRAU, (x0 + 226, y0 + 106), (x0 + 306, y0 + 106), 2)
+    pygame.draw.line(train.fenster, GRAU, (x0 + 266, y0 + 100), (x0 + 266, y0 + 112), 1)
+    pygame.draw.circle(train.fenster, GOLD, (int(x0 + 266 + 40 * lenkung), y0 + 106), 7)
+    schreibe("Gas", (x0 + 226, y0 + 132), train.font_klein, GRAU)
+    pygame.draw.rect(train.fenster, GRAU, (x0 + 226, y0 + 162, 80, 13), 1)
+    pygame.draw.rect(train.fenster, GOLD, (x0 + 226, y0 + 162, int(80 * (gas + 1) / 2), 13))
 
 
 def lerne(X, Y, spur):
@@ -283,16 +305,13 @@ def lerne(X, Y, spur):
         for _ in range(EPOCHEN_PRO_BILD):
             fehler.append(netz.lerne(Xa, Ya))
         zeichne_strecke([], spur=spur)
-        titel_kasten("Die KI lernt von dir ...", f"aus {len(X)} Beispielen (blau = deine Fahrt)")
-        x0 = train.strecke.breite + 20
-        schreibe("Wie anders lenkt die KI als du?", (x0, 20), train.font)
-        zeichne_kurve(fehler, 56)
-        schreibe(f"Lernrunde {len(fehler)} von {EPOCHEN}", (x0, 204), train.font_klein, GRAU)
-        schreibe("Das Gehirn der KI (feste Form)", (x0, 236), train.font)
-        zeichne_netz(netz, 268)
-        zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Sie vergleicht ihre Antwort mit deiner.",
-                      "Dann dreht sie jede Zahl im Netz ein", "kleines Stück so, dass der Fehler",
-                      "kleiner wird. Immer wieder."])
+        titel_kasten("Die KI lernt von dir …", f"aus {len(X)} Beispielen (blau = deine Fahrt)")
+        streifen("Die KI lernt", f"Lernrunde {len(fehler)} von {EPOCHEN}")
+        zeichne_kurve(fehler, 92)
+        zeichne_netz(netz, 254, X[len(X) // 2], None, h=260)
+        zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Sie vergleicht ihre Antwort mit deiner",
+                      "und dreht jede Zahl im Netz ein kleines", "Stück so, dass der Fehler kleiner wird."])
+        train.leiste([("N", "Menü"), ("Esc", "Ende")])
         pygame.display.flip()
         train.uhr.tick(train.FPS)
     netz.fehler = fehler
@@ -320,24 +339,20 @@ def ki_faehrt(netz, anzahl):
                 pause += 1
                 if pause > train.FPS:   # 1 s stehen lassen, dann von vorn
                     break
-            zeichne_strecke([(auto, GOLD if auto.runde_fertig else (BLAU if auto.lebt else ROT))], strahlen_von=auto)
+            zeichne_strecke([(auto, GOLD if auto.runde_fertig else grafik.ART_FARBEN[0])], strahlen_von=auto)
             titel_kasten("Die KI fährt allein", f"gelernt aus {anzahl} Beispielen von dir")
-            x0, b = train.strecke.breite + 20, train.PANEL - 40
-            schreibe("Wie weit kommt die KI?", (x0, 20), train.font)
-            pygame.draw.rect(train.fenster, DUNKEL, (x0, 56, b, 34), border_radius=8)
-            pygame.draw.rect(train.fenster, GRUEN if beste >= 0.999 else GOLD, (x0, 56, int(b * beste), 34),
-                             border_radius=8)
-            schreibe("ganze Runde geschafft!" if beste >= 0.999 else f"{beste * 100:.0f} % der Strecke",
-                     (x0 + 10, 60), train.font, (20, 20, 20) if beste > 0.5 else TEXT)
-            schreibe("Das Gehirn der KI", (x0, 106), train.font)
-            zeichne_netz(netz, 138, augen, aus)
-            schreibe("W = nochmal fahren (mehr Beispiele)", (x0, 392), train.font_klein, GOLD)
-            schreibe("E = Mission beenden", (x0, 414), train.font_klein, GOLD)
+            x0, b = streifen("Die KI fährt", "allein, mit dem, was sie von dir gelernt hat")
+            train.karte(x0, 92, b, 82, "Wie weit kommt die KI?")
+            train.schreibe_rechts(f"{beste * 100:.0f} %", x0 + b - 14, 94, train.font_zahl, GOLD)
+            pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 142, b - 32, 12), border_radius=6)
+            pygame.draw.rect(train.fenster, GRUEN if beste >= 0.999 else GOLD, (x0 + 16, 142, int((b - 32) * beste), 12),
+                             border_radius=6)
+            zeichne_netz(netz, 186, augen, aus, h=270)
             zeilen_unten(["Zwei Wege, wie KI lernt:", "Evolution: keine Beispiele, viele Versuche.",
-                          "Hier: deine Beispiele, ein Lernlauf.", "Aber: Sie kann nur so gut fahren",
-                          "wie deine Beispiele. Wo du nie warst,", "weiß sie nicht weiter."])
-            if train.hilfetext:
-                schreibe(train.hilfetext, (20, 668), train.font_klein, GRAU)
+                          "Hier: deine Beispiele, ein Lernlauf.", "Aber sie wird nur so gut wie deine",
+                          "Beispiele. Wo du nie warst, weiß sie nichts."])
+            train.leiste([("W", "nochmal fahren (mehr Beispiele)"), ("E", "Mission beenden"), ("N", "Menü"),
+                          ("Esc", "Ende")])
             pygame.display.flip()
             train.uhr.tick(train.FPS)
 
@@ -350,7 +365,7 @@ def spiele(namen=None):
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
-    train.hilfetext = "E Mission beenden   N Menü   F Vollbild   Esc Ende"
+    train.legende_an = False   # Tasten setzt jeder Schritt selbst (fahren, lernen, KI faehrt)
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten (W = mehr Beispiele)
         nummer = 1

@@ -28,15 +28,14 @@ import malen
 import missionen
 import scan
 import train
-from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU, DUNKEL
+from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU
 
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
-# Unten links stehen nur die Tasten, die im jeweiligen Modus etwas tun
-# (E steht schon im grossen Hinweis darueber)
-HILFE_IMMER = "N Menü   F Vollbild   Esc Ende"
-HILFE = {1: HILFE_IMMER,
-         3: "C Schummeln an/aus   Pfeile hoch/runter: Belohnung mischen   " + HILFE_IMMER}
+# Unten in der Leiste stehen nur die Tasten, die im jeweiligen Modus etwas tun
+HILFE_IMMER = [("N", "Menü"), ("F", "Vollbild"), ("Esc", "Ende")]
+HILFE = {1: [("E", "Fertig: Was habe ich gelernt?")] + HILFE_IMMER,
+         3: [("E", "Fertig"), ("C", "Schummeln an/aus"), ("↑↓", "Belohnung mischen")] + HILFE_IMMER}
 
 
 class Weiter(Exception):
@@ -120,7 +119,7 @@ def scan_bildschirm(kamera, meldung):
 def zeige(fenster, foto, meldung, farbe, marker=None):
     """Ein Bild des Scan-Bildschirms zeichnen: links Kamera, rechts Anleitung."""
     breite, hoehe = train.strecke.breite, train.strecke.hoehe
-    fenster.fill((14, 14, 20))
+    fenster.fill(train.HG)
     if foto is not None:
         faktor = min(breite / foto.shape[1], hoehe / foto.shape[0])
         klein = cv2.resize(foto, (int(foto.shape[1] * faktor), int(foto.shape[0] * faktor)))
@@ -131,30 +130,27 @@ def zeige(fenster, foto, meldung, farbe, marker=None):
         for ecken in (marker or {}).values():   # gefundene Ecken-Marker gruen umrahmen
             pygame.draw.polygon(fenster, GRUEN, [(ox + float(x) * faktor, oy + float(y) * faktor) for x, y in ecken], 4)
     else:
-        schreibe("Keine Kamera", (380, 320), train.font_gross, GRAU)
-    x0 = breite + 20
-    schreibe("Neue Strecke!", (x0, 20), train.font_gross)
-    for i, zeile in enumerate(["1  Blatt unter die Kamera legen", "2  Alle 4 Ecken müssen",
-                               "    im Bild sein", "3  LEERTASTE drücken"]):
-        schreibe(zeile, (x0, 110 + i * 40), train.font, TEXT)
+        train.schreibe_mittig("Keine Kamera gefunden", breite // 2, 320, train.font_gross, GRAU)
+    x0, b = breite + 16, train.PANEL - 32
+    pygame.draw.rect(fenster, train.HG, (breite, 0, train.PANEL, hoehe))
+    schreibe("NEUE STRECKE!", (x0 + 2, 4), train.font_gross)
+    schreibe("Gemalte Strecke mit der Kamera scannen", (x0 + 4, 60), train.font_klein, GRAU)
+    train.karte(x0, 92, b, 168, "So geht's")
+    for i, z in enumerate(["Blatt unter die Kamera legen", "Alle 4 Ecken im Bild", "Leertaste drücken"]):
+        pygame.draw.circle(fenster, train.AKZENT, (x0 + 30, 147 + i * 36), 13)
+        train.schreibe_mittig(str(i + 1), x0 + 30, 136 + i * 36, train.font_fett, TEXT)
+        schreibe(z, (x0 + 54, 135 + i * 36), train.font, TEXT)
     # Live-Anzeige: wie viele Ecken-Marker sieht die Kamera? (alle 4 = bereit zum Scannen)
     anzahl = len(marker or {})
-    schreibe(f"Ecken erkannt: {anzahl} von 4", (x0, 280), train.font, GRUEN if anzahl == 4 else (GOLD if anzahl else GRAU))
-    # Meldung (Fehler oder Hinweis) in einem Kasten, mehrzeilig
-    pygame.draw.rect(fenster, DUNKEL, (x0, 330, train.PANEL - 40, 200), border_radius=10)
-    zeilen, aktuell = [], ""
-    for wort in meldung.split():
-        if train.font.size(aktuell + " " + wort)[0] > train.PANEL - 70:
-            zeilen.append(aktuell)
-            aktuell = wort
-        else:
-            aktuell = (aktuell + " " + wort).strip()
-    zeilen.append(aktuell)
-    for i, zeile in enumerate(zeilen[:6]):
-        schreibe(zeile, (x0 + 12, 342 + i * 30), train.font, farbe)
-    schreibe("M = Strecke mit der Maus malen", (x0, 545), train.font_klein, GRAU)
-    schreibe("B = Backup-Strecke    F = Vollbild", (x0, 570), train.font_klein, GRAU)
-    schreibe("Esc = Ende", (x0, 595), train.font_klein, GRAU)
+    train.karte(x0, 272, b, 70, "Ecken erkannt")
+    for i in range(4):
+        pygame.draw.circle(fenster, GRUEN if i < anzahl else train.KANTE, (x0 + 30 + i * 30, 320), 10)
+    train.schreibe_rechts(f"{anzahl} von 4", x0 + b - 14, 306, train.font_fett,
+                          GRUEN if anzahl == 4 else (GOLD if anzahl else GRAU))
+    train.karte(x0, 354, b, 190, "Hinweis")
+    train.textblock(meldung, x0 + 16, 392, b - 32, train.font, farbe, 28, 5)
+    train.leiste([("Leertaste", "scannen"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
+                  ("Esc", "Ende")], legende=False)
     pygame.display.flip()
 
 
@@ -171,8 +167,9 @@ def trainiere(population, mission):
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
     # Belohnung aendern (C, Pfeile) gehoert zu Mission 3; in Mission 1 lernen die Autos ganz normal
     train.REGLER_AKTIV = mission == 3
-    train.hilfetext = HILFE[3 if mission == 3 else 1]
-    train.tipp = "E  Fertig? Dann siehst du, was du gelernt hast"
+    train.tasten_hilfe = HILFE[3 if mission == 3 else 1]
+    train.legende_an = True
+    train.population = population   # fuer die Farben der Arten (Familien)
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
     population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
