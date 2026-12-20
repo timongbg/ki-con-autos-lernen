@@ -38,8 +38,9 @@ korrigieren: Was hilft, wenn Nachmachen scheitert? Dieselben 3 Testfahrer, je 20
                     bis wieder Platz ist (Kelly et al. 2019, HG-DAgger)
            -> messdaten/korrigieren.csv
 reaktion:  Hilft Mitlenken auch, wenn der Mitlenker langsam reagiert wie ein Mensch? Vorfahren wie bei
-           korrigieren, beim Mitlenken reagiert derselbe Fahrer erst nach 12 Frames (200 ms) oder
-           18 Frames (300 ms). Je Testfahrer 20 Laeufe. -> messdaten/reaktion.csv
+           korrigieren, beim Mitlenken reagiert derselbe Fahrer erst nach 4, 7, 12 oder 18 Frames
+           (Spielzeit; 7 Frames = 200 ms echte Zeit in der Zeitlupe 0,6 des Spiels, 12 = 200 ms ohne
+           Zeitlupe). Je Testfahrer 20 Laeufe. -> messdaten/reaktion.csv
 """
 import io
 import contextlib
@@ -331,7 +332,7 @@ def messe_korrigieren(laeufe=20):
     speichere_csv("korrigieren", zeilen)
 
 
-def messe_reaktion(laeufe=20, reaktionen=(12, 18)):
+def messe_reaktion(laeufe=20, reaktionen=(4, 7, 12, 18)):
     """Mitlenken mit langsamer Reaktion: Die Korrektur passt dann zu einer Lage von vor 200 bis 300 ms."""
     import beispiele as B
     train.lade_strecke(["track2"])
