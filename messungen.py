@@ -265,15 +265,18 @@ def teste_netz(netz):
     return int(a.runde_fertig), round(a.anteil(), 3)
 
 
-def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30, mindest=20):
+def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30, mindest=20, ausgleich=0):
     """Die KI faehrt, der Fahrer lenkt mit (DAgger). nur_wenn_eng: der Fahrer uebernimmt erst, wenn ein Auge
     weniger als gefahr sieht, und faehrt mindestens `mindest` Frames, bis wieder Platz ist (HG-DAgger).
+    ausgleich: die Taste wird der Lage von so vielen Bildern vorher zugeordnet (wie im Spiel, beispiele.AUSGLEICH).
     Gibt die neuen Beispiele und die Zahl der Eingriffe zurueck."""
     import beispiele as B
-    X, Y, eingriffe = [], [], 0
+    X, Y, eingriffe, verlauf = [], [], 0, []
     auto, lenkung, uebernommen, seit = Auto(train.strecke), 0.0, False, 0
     for _ in range(frames):
         augen = auto.messe_sensoren()
+        verlauf.append(augen)
+        alt = verlauf[-1 - ausgleich] if len(verlauf) > ausgleich else None
         ziel, gas_taste = fahrer(augen)    # der Fahrer schaut immer zu
         lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
         gas = 1.0 if gas_taste else B.GAS_NORMAL
@@ -286,14 +289,14 @@ def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30
             if seit >= mindest and min(augen) > sicher:
                 uebernommen = False
         else:
-            if not nur_wenn_eng:
-                X.append(augen); Y.append((lenkung, gas))
+            if not nur_wenn_eng and alt is not None:
+                X.append(alt); Y.append((lenkung, gas))
             aus = netz.aktiviere(augen)
             if nur_wenn_eng:
                 lenkung = float(aus[0])
             auto.schritt(aus[0], aus[1])
         if not auto.lebt or auto.runde_fertig:
-            auto, lenkung, uebernommen = Auto(train.strecke), 0.0, False
+            auto, lenkung, uebernommen, verlauf = Auto(train.strecke), 0.0, False, []
     return X, Y, eingriffe
 
 
@@ -332,7 +335,7 @@ def messe_korrigieren(laeufe=20):
     speichere_csv("korrigieren", zeilen)
 
 
-def messe_reaktion(laeufe=20, reaktionen=(4, 7, 12, 18)):
+def messe_reaktion(laeufe=20, reaktionen=(2, 4, 7, 12), ausgleiche=(0, 4)):
     """Mitlenken mit langsamer Reaktion: Die Korrektur passt dann zu einer Lage von vor 200 bis 300 ms."""
     import beispiele as B
     train.lade_strecke(["track2"])
@@ -341,20 +344,21 @@ def messe_reaktion(laeufe=20, reaktionen=(4, 7, 12, 18)):
     fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
     T = B.FAHRZEIT
     for name, verzoegerung, fehlerquote, abdriften in fahrer:
-        for reaktion in reaktionen:
+        for reaktion, ausgleich in [(r, a) for r in reaktionen for a in ausgleiche]:
             for lauf in range(laeufe):
                 f = testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften)
                 X, Y, _ = sammle_beispiele(f, T)
                 X, Y = list(X), [tuple(y) for y in Y]
                 for _ in range(2):
                     langsam = testfahrer(reaktion, fehlerquote, random.Random(700 + lauf), abdriften)
-                    x2, y2, _ = mitlenken(lerne_netz(X, Y), langsam, T // 2)
+                    x2, y2, _ = mitlenken(lerne_netz(X, Y), langsam, T // 2, ausgleich=ausgleich)
                     X += x2; Y += y2
                 runde, anteil = teste_netz(lerne_netz(X, Y))
-                zeilen.append({"fahrer": name, "reaktion_frames": reaktion, "reaktion_ms": reaktion * 1000 // 60,
+                zeilen.append({"fahrer": name, "reaktion_frames": reaktion, "ausgleich": ausgleich,
                                "lauf": lauf, "runde": runde, "anteil": anteil})
-            teil = [z for z in zeilen if z["fahrer"] == name and z["reaktion_frames"] == reaktion]
-            print(f"  {name:12s} Reaktion {reaktion * 1000 // 60:3d} ms: KI schafft die Runde in "
+            teil = [z for z in zeilen if z["fahrer"] == name and z["reaktion_frames"] == reaktion
+                    and z["ausgleich"] == ausgleich]
+            print(f"  {name:12s} Reaktion {reaktion:2d} Bilder, Ausgleich {ausgleich}: KI schafft die Runde in "
                   f"{sum(z['runde'] for z in teil):2d} von {laeufe}", flush=True)
     speichere_csv("reaktion", zeilen)
 

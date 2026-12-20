@@ -31,6 +31,8 @@ EPOCHEN_PRO_BILD = 6        # 1500 / 6 = 250 Bilder = ca. 4 s Animation
 LERNRATE = 0.03
 BLAU = (80, 160, 255)
 KORREKTUR_ZEIT = 15 * train.FPS   # so lange lenkt man beim Mitlenken mit (wie in messungen.py: 2 x 15 s)
+ZEITLUPE_MITLENKEN = 0.4   # beim Mitlenken noch langsamer: deine Reaktion (ca. 0,2 s) ist dann nur noch ca. 5 Bilder spaet
+AUSGLEICH = 4               # deine Taste wird der Lage von 4 Bildern (ca. 0,1 s Spielzeit) vorher zugeordnet: so lange dauert Reagieren
 ZEITLUPE = 0.6   # Selbstfahren laeuft mit 60 % der Bilder pro Sekunde, sonst ist es zu schnell zum Lenken (die KI faehrt spaeter normal)
 
 _tasten = []         # Tasten, die seit dem letzten Bild gedrueckt wurden (ausser Esc, F, S)
@@ -312,6 +314,7 @@ def mitlenken(netz, X, Y, spur, nummer):
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     auto = Auto(train.strecke)
     lenkung, frame, neu = 0.0, 0, 0
+    verlauf = []   # die letzten Sensorwerte: deine Taste gehoert zu dem, was du vor AUSGLEICH Bildern gesehen hast
     while frame < KORREKTUR_ZEIT:
         tasten = neue_tasten()
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
@@ -321,17 +324,19 @@ def mitlenken(netz, X, Y, spur, nummer):
         ziel, gas = lenken_und_gas(pygame.key.get_pressed())
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
         augen = auto.messe_sensoren()
-        X.append(augen)
-        Y.append((lenkung, gas))
-        neu += 1
+        verlauf.append(augen)
+        if len(verlauf) > AUSGLEICH:
+            X.append(verlauf[-1 - AUSGLEICH])
+            Y.append((lenkung, gas))
+            neu += 1
         aus = netz.aktiviere(augen)
         auto.schritt(aus[0], aus[1])          # gefahren wird, was die KI will, nicht was du drueckst
         spur.append((auto.x, auto.y))
         frame += 1
         if not auto.lebt or auto.runde_fertig:
-            auto, lenkung = Auto(train.strecke), 0.0
+            auto, lenkung, verlauf = Auto(train.strecke), 0.0, []
         zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
-        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Die KI fährt. Drück, was du jetzt tun würdest.")
+        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Das Auto fährt die KI, nicht du. Drück, was richtig wäre.")
         x0, b = streifen("Du korrigierst", "Die KI fährt, deine Tasten sind neue Beispiele")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
@@ -347,7 +352,7 @@ def mitlenken(netz, X, Y, spur, nummer):
         train.leiste([("A D", "mitlenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
         pygame.display.flip()
-        train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))
+        train.uhr.tick(max(5, int(train.FPS * ZEITLUPE_MITLENKEN)))
 
 
 def lerne(X, Y, spur):
