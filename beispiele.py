@@ -3,7 +3,7 @@ Gegenstueck zur Evolution in train.py: dort lernen die Autos durch Ausprobieren,
 
 Start:  python beispiele.py            (Strecke track2)
         python beispiele.py track1     (andere Strecke)
-In start.py: Taste L im Training (auf derselben Strecke).
+Im Spiel: Mission 2 im Menue von start.py.
 
 Ablauf:
   1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig (sonst nach 30 s)
@@ -309,6 +309,7 @@ def mitlenken(netz, X, Y, spur, nummer):
     """Schritt 4 (DAgger): Die KI faehrt, der Besucher lenkt mit, als ob er fahren wuerde. Seine Tasten werden
     Beispiele fuer genau die Lagen, in die die KI selbst geraet (auch kurz vor einem Crash: dort zeigt er,
     wie man sich rettet). Danach lernt das Netz aus allen Beispielen neu."""
+    train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     auto = Auto(train.strecke)
     lenkung, frame, neu = 0.0, 0, 0
     while frame < KORREKTUR_ZEIT:
@@ -374,6 +375,7 @@ def lerne(X, Y, spur):
 
 def ki_faehrt(netz, anzahl):
     """Schritt 3: Das gelernte Netz faehrt allein, immer wieder. Enter = mitlenken, E = zurueck."""
+    train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     beste = 0.0
     while True:
         auto = Auto(train.strecke)
