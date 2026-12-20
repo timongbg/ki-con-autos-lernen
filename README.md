@@ -2,9 +2,11 @@
 
 Exponat für die **KI-Con 2027 (11.01.2027)** · Einzelarbeit, Timon Gemberg-Wiesike, HSD
 
-Besucher zeichnen eine Rennstrecke auf Papier. Eine Kamera scannt die Zeichnung, und 50 simulierte Autos
-lernen live auf dem Bildschirm, diese Strecke zu fahren. Niemand programmiert ihnen das Fahren ein: Die besten
-Autos jedes Versuchs bekommen „Kinder“ (leicht veränderte Kopien ihres Gehirns), und so wird jeder Versuch besser.
+Ein Rennspiel, in dem man selbst erlebt, wie eine KI lernt: einmal ohne Trainingsdaten (Mission 1), einmal mit
+Trainingsdaten (Mission 2), und wo beides scheitert (Mission 3). In Mission 1 zeichnen Besucher eine Rennstrecke
+(mit der Maus oder auf Papier mit Kamera-Scan), und 50 simulierte Autos lernen live, diese Strecke zu fahren.
+Niemand programmiert ihnen das Fahren ein: Die besten Autos jedes Versuchs bekommen „Kinder“ (leicht veränderte
+Kopien ihres Gehirns), und so wird jeder Versuch besser.
 
 | Versuch 1: fast alle fahren gegen die Wand | Versuch 6: die Autos fahren ganze Runden |
 |---|---|
@@ -32,17 +34,17 @@ Die einzelnen Teile:
 1. **Zeichnen:** Auf der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)) zeichnet man *eine* geschlossene Linie durch den Start-Pfeil.
 2. **Scannen (oder malen):** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
-   Ohne Papier geht es auch: Mit **M** malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
+   Ohne Papier geht es auch: Mit „Strecke malen“ (Taste **M**) malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
-4. **Selbst fahren (Taste L):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
-   per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. So sieht man zwei Wege,
-   wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
-5. **Augen zuhalten (Taste G):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
+4. **Selbst fahren (Mission 2):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
+   per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. Macht die KI Fehler, lenkt man mit (Enter),
+   und die Tasten werden zu neuen Beispielen. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
+5. **Augen zuhalten (Mission 3, Wahl „Augen zuhalten“):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
-   Nach L und G geht es mit E zurück, und die Evolution lernt dort weiter, wo sie aufgehört hat.
-6. **Schummel-Modus (Taste C, wie Cheat):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
-   Versuchen fahren die Autos im Schneckentempo (Runde ca. 17 s statt ca. 7,5 s): KI lernt, was belohnt wird, nicht was gemeint ist.
+   Mit E beendet man eine Mission („Das hast du gelernt“). Geht man danach in Mission 1 zurück, lernt die Evolution dort weiter, wo sie aufgehört hat.
+6. **Schummel-Modus (Mission 3, Wahl „Schummeln“, Taste C wie Cheat):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
+   Versuchen fahren die Autos im Schneckentempo (Runde ca. 18 s statt ca. 6 bis 9 s, siehe Messungen): KI lernt, was belohnt wird, nicht was gemeint ist.
    Mit Pfeil hoch/runter stellt man stufenweise ein, wie stark Überleben gegenüber Fortschritt zählt (0–100 %).
    Bis 25 % fahren die Autos noch normal, ab 50 % kippt es ins Schneckentempo.
 
@@ -102,7 +104,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · Mission 1: M = Strecke malen, B = fertige Strecke · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -119,8 +121,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
 | [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
-| [`malen.py`](malen.py) | Strecke mit der Maus malen (Taste M) |
-| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen) |
+| [`malen.py`](malen.py) | Strecke mit der Maus malen (Mission 1, Taste M) |
+| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen, Mitlenken, festes Netz, Wartezeit) |
 | [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |
 | [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
@@ -133,8 +135,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 
 ## Stand
 
-- Fertig: Simulation, Training mit Live-Anzeige, Scan, Con-Programm mit Tasten, Zeichenvorlage.
-- Noch offen: Test mit echtem Ausdruck und Webcam (bisher nur künstliche Fotos), und schwerere Strecken, damit der Lernfortschritt länger sichtbar bleibt.
+- Fertig: geführtes Spiel mit 3 Missionen (Evolution, Nachmachen mit Mitlenken, Schummeln und Augen zuhalten), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
+- Noch offen: Test mit echtem Ausdruck und Webcam (bisher nur künstliche Fotos). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und mitlenken, ist noch nicht geprüft.
 
 ## Lizenz
 
