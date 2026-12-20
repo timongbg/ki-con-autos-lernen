@@ -2,7 +2,7 @@
 
 Start:  python messungen.py              (alle Messungen)
         python messungen.py schummel     (nur eine: schummel, regler, augen, beispiele, lernkurve, gehirne,
-                                          korrigieren)
+                                          korrigieren, dauer, reaktion)
 
 schummel:  5 Laeufe: 20 Versuche normal, dann 15 im Schummel-Modus.
            Gemessen: Rundenzeit des besten Netzes (Schnitt der letzten 3 Versuche jeder Phase).
@@ -37,6 +37,9 @@ korrigieren: Was hilft, wenn Nachmachen scheitert? Dieselben 3 Testfahrer, je 20
            hg     = wie dagger, aber der Fahrer greift nur ein, wenn es eng wird (ein Auge < 0,12), und faehrt,
                     bis wieder Platz ist (Kelly et al. 2019, HG-DAgger)
            -> messdaten/korrigieren.csv
+reaktion:  Hilft Mitlenken auch, wenn der Mitlenker langsam reagiert wie ein Mensch? Vorfahren wie bei
+           korrigieren, beim Mitlenken reagiert derselbe Fahrer erst nach 12 Frames (200 ms) oder
+           18 Frames (300 ms). Je Testfahrer 20 Laeufe. -> messdaten/reaktion.csv
 """
 import io
 import contextlib
@@ -49,7 +52,7 @@ import tempfile
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
-                                                               "gehirne", "korrigieren", "dauer"]
+                                                               "gehirne", "korrigieren", "dauer", "reaktion"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -328,6 +331,33 @@ def messe_korrigieren(laeufe=20):
     speichere_csv("korrigieren", zeilen)
 
 
+def messe_reaktion(laeufe=20, reaktionen=(12, 18)):
+    """Mitlenken mit langsamer Reaktion: Die Korrektur passt dann zu einer Lage von vor 200 bis 300 ms."""
+    import beispiele as B
+    train.lade_strecke(["track2"])
+    print(f"Reaktionszeit beim Mitlenken: {laeufe} Laeufe je Testfahrer (programmiert, keine Menschen)", flush=True)
+    zeilen = []
+    fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+    T = B.FAHRZEIT
+    for name, verzoegerung, fehlerquote, abdriften in fahrer:
+        for reaktion in reaktionen:
+            for lauf in range(laeufe):
+                f = testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften)
+                X, Y, _ = sammle_beispiele(f, T)
+                X, Y = list(X), [tuple(y) for y in Y]
+                for _ in range(2):
+                    langsam = testfahrer(reaktion, fehlerquote, random.Random(700 + lauf), abdriften)
+                    x2, y2, _ = mitlenken(lerne_netz(X, Y), langsam, T // 2)
+                    X += x2; Y += y2
+                runde, anteil = teste_netz(lerne_netz(X, Y))
+                zeilen.append({"fahrer": name, "reaktion_frames": reaktion, "reaktion_ms": reaktion * 1000 // 60,
+                               "lauf": lauf, "runde": runde, "anteil": anteil})
+            teil = [z for z in zeilen if z["fahrer"] == name and z["reaktion_frames"] == reaktion]
+            print(f"  {name:12s} Reaktion {reaktion * 1000 // 60:3d} ms: KI schafft die Runde in "
+                  f"{sum(z['runde'] for z in teil):2d} von {laeufe}", flush=True)
+    speichere_csv("reaktion", zeilen)
+
+
 def messe_dauer(samen_liste=range(10), hoechstens=15):
     """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Mission 1."""
     class Fertig(Exception):
@@ -471,3 +501,5 @@ if __name__ == "__main__":
         messe_korrigieren()
     if "dauer" in WAHL:
         messe_dauer()
+    if "reaktion" in WAHL:
+        messe_reaktion()
