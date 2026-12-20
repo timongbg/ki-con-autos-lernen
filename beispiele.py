@@ -8,7 +8,10 @@ In start.py: Taste L im Training (auf derselben Strecke).
 Ablauf:
   1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig (sonst nach 30 s)
   2. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
-  3. KI faehrt:      das gelernte Netz faehrt allein.  W = nochmal fahren (mehr Beispiele), E = zurueck
+  3. KI faehrt:      das gelernte Netz faehrt allein.  E = zurueck
+  4. Mitlenken:      Enter (oder Knopf): die KI faehrt, du lenkst 15 s lang mit, als ob du fahren wuerdest.
+                     Deine Tasten werden neue Beispiele, genau an den Stellen, an die die KI selbst kommt.
+                     Dann lernt sie neu (DAgger, Ross et al. 2011). Messung: sauberer Testfahrer 10 -> 20 von 20 Runden.
 """
 import numpy as np
 import pygame
@@ -27,6 +30,7 @@ EPOCHEN = 1500              # so oft sieht das Netz alle Beispiele
 EPOCHEN_PRO_BILD = 6        # 1500 / 6 = 250 Bilder = ca. 4 s Animation
 LERNRATE = 0.03
 BLAU = (80, 160, 255)
+KORREKTUR_ZEIT = 15 * train.FPS   # so lange lenkt man beim Mitlenken mit (wie in messungen.py: 2 x 15 s)
 ZEITLUPE = 0.6   # Selbstfahren laeuft mit 60 % der Bilder pro Sekunde, sonst ist es zu schnell zum Lenken (die KI faehrt spaeter normal)
 
 _tasten = []         # Tasten, die seit dem letzten Bild gedrueckt wurden (ausser Esc, F, S)
@@ -261,17 +265,23 @@ FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ 
 
 def zeichne_fertig_knopf(genug):
     """Grosser Knopf: genug gefahren, jetzt soll die KI aus den Beispielen lernen (Klick oder Enter)."""
-    r = FERTIG_KNOPF.move(train.strecke.breite, 0)
     if genug:
-        ueber = r.collidepoint(pygame.mouse.get_pos())
-        pygame.draw.rect(train.fenster, (220, 30, 60) if ueber else train.AKZENT, r, border_radius=12)
-        pygame.draw.rect(train.fenster, GOLD if ueber else (240, 120, 130), r, 2, border_radius=12)
-        breite = train.taste_kaestchen("Enter", r.x + 16, r.y + 19)
-        schreibe("Fertig: KI lernen lassen", (r.x + 28 + breite, r.y + 9), train.font, TEXT)
-        schreibe("oder hier klicken", (r.x + 28 + breite, r.y + 36), train.font_klein, (250, 210, 215))
+        zeichne_knopf("Fertig: KI lernen lassen", "oder hier klicken")
     else:
+        r = FERTIG_KNOPF.move(train.strecke.breite, 0)
         pygame.draw.rect(train.fenster, train.KARTE, r, border_radius=12)
         schreibe("Fahr noch ein bisschen …", (r.x + 18, r.y + 20), train.font, GRAU)
+
+
+def zeichne_knopf(text, unterzeile):
+    """Roter Knopf im rechten Streifen (Enter oder Klick), unter der Maus heller."""
+    r = FERTIG_KNOPF.move(train.strecke.breite, 0)
+    ueber = r.collidepoint(pygame.mouse.get_pos())
+    pygame.draw.rect(train.fenster, (220, 30, 60) if ueber else train.AKZENT, r, border_radius=12)
+    pygame.draw.rect(train.fenster, GOLD if ueber else (240, 120, 130), r, 2, border_radius=12)
+    breite = train.taste_kaestchen("Enter", r.x + 16, r.y + 19)
+    schreibe(text, (r.x + 28 + breite, r.y + 9), train.font, TEXT)
+    schreibe(unterzeile, (r.x + 28 + breite, r.y + 36), train.font_klein, (250, 210, 215))
 
 
 def zeichne_netz_eingabe(augen, lenkung, gas, y0):
@@ -293,6 +303,50 @@ def zeichne_netz_eingabe(augen, lenkung, gas, y0):
     schreibe("Gas", (x0 + 226, y0 + 132), train.font_klein, GRAU)
     pygame.draw.rect(train.fenster, GRAU, (x0 + 226, y0 + 162, 80, 13), 1)
     pygame.draw.rect(train.fenster, GOLD, (x0 + 226, y0 + 162, int(80 * (gas + 1) / 2), 13))
+
+
+def mitlenken(netz, X, Y, spur, nummer):
+    """Schritt 4 (DAgger): Die KI faehrt, der Besucher lenkt mit, als ob er fahren wuerde. Seine Tasten werden
+    Beispiele fuer genau die Lagen, in die die KI selbst geraet (auch kurz vor einem Crash: dort zeigt er,
+    wie man sich rettet). Danach lernt das Netz aus allen Beispielen neu."""
+    auto = Auto(train.strecke)
+    lenkung, frame, neu = 0.0, 0, 0
+    while frame < KORREKTUR_ZEIT:
+        tasten = neue_tasten()
+        geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        train.klicks.clear()
+        if (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt) and neu >= MIN_BEISPIELE:
+            break
+        ziel, gas = lenken_und_gas(pygame.key.get_pressed())
+        lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
+        augen = auto.messe_sensoren()
+        X.append(augen)
+        Y.append((lenkung, gas))
+        neu += 1
+        aus = netz.aktiviere(augen)
+        auto.schritt(aus[0], aus[1])          # gefahren wird, was die KI will, nicht was du drueckst
+        spur.append((auto.x, auto.y))
+        frame += 1
+        if not auto.lebt or auto.runde_fertig:
+            auto, lenkung = Auto(train.strecke), 0.0
+        zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
+        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Die KI fährt. Drück, was du jetzt tun würdest.")
+        x0, b = streifen("Du korrigierst", "Die KI fährt, deine Tasten sind neue Beispiele")
+        rest = 1 - frame / KORREKTUR_ZEIT
+        train.karte(x0, 92, b, 96, "Zeit")
+        train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
+        pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
+        pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
+        schreibe(f"Neue Beispiele: {neu}", (x0 + 16, 158), train.font_fett, TEXT)
+        zeichne_netz_eingabe(augen, lenkung, gas, 200)
+        if neu >= MIN_BEISPIELE:
+            zeichne_knopf("Fertig: neu lernen lassen", "oder hier klicken")
+        zeilen_unten(["Die KI fährt in ihre eigenen Fehler.", "Genau dort zeigst du ihr jetzt,",
+                      "was richtig wäre. Das sind die Beispiele,", "die ihr beim Vorfahren gefehlt haben."])
+        train.leiste([("A D", "mitlenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
+                      ("Esc", "Ende")])
+        pygame.display.flip()
+        train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))
 
 
 def lerne(X, Y, spur):
@@ -319,15 +373,17 @@ def lerne(X, Y, spur):
 
 
 def ki_faehrt(netz, anzahl):
-    """Schritt 3: Das gelernte Netz faehrt allein, immer wieder. W = nochmal fahren, E = zurueck."""
+    """Schritt 3: Das gelernte Netz faehrt allein, immer wieder. Enter = mitlenken, E = zurueck."""
     beste = 0.0
     while True:
         auto = Auto(train.strecke)
         pause = 0
         while True:
             tasten = neue_tasten()
-            if pygame.K_w in tasten:
-                return "nochmal"
+            geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+            train.klicks.clear()
+            if pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt:
+                return "mitlenken"
             if pygame.K_e in tasten:
                 return "zurueck"
             augen = auto.messe_sensoren()
@@ -347,12 +403,11 @@ def ki_faehrt(netz, anzahl):
             pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 142, b - 32, 12), border_radius=6)
             pygame.draw.rect(train.fenster, GRUEN if beste >= 0.999 else GOLD, (x0 + 16, 142, int((b - 32) * beste), 12),
                              border_radius=6)
-            zeichne_netz(netz, 186, augen, aus, h=270)
-            zeilen_unten(["Zwei Wege, wie KI lernt:", "Evolution: keine Beispiele, viele Versuche.",
-                          "Hier: deine Beispiele, ein Lernlauf.", "Aber sie wird nur so gut wie deine",
-                          "Beispiele. Wo du nie warst, weiß sie nichts."])
-            train.leiste([("W", "nochmal fahren (mehr Beispiele)"), ("E", "Mission beenden"), ("N", "Menü"),
-                          ("Esc", "Ende")])
+            zeichne_netz(netz, 186, augen, aus, h=250)
+            zeichne_knopf("Mitlenken: KI korrigieren", "du zeigst ihr ihre Fehler")
+            zeilen_unten(["Sie wird nur so gut wie deine Beispiele.", "Wo du nie warst, weiß sie nicht weiter.",
+                          "Beim Mitlenken fährt die KI, und du", "zeigst ihr genau dort, was richtig ist."])
+            train.leiste([("Enter", "mitlenken"), ("E", "Mission beenden"), ("N", "Menü"), ("Esc", "Ende")])
             pygame.display.flip()
             train.uhr.tick(train.FPS)
 
@@ -367,21 +422,22 @@ def spiele(namen=None):
     train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
     train.legende_an = False   # Tasten setzt jeder Schritt selbst (fahren, lernen, KI faehrt)
     try:
-        X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten (W = mehr Beispiele)
+        X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten und Korrekturen
         nummer = 1
         hinweis = ""
-        while True:
+        while len(X) < MIN_BEISPIELE:
             fahre_selbst(X, Y, spur, nummer, hinweis)
             nummer += 1
-            if len(X) < MIN_BEISPIELE:
-                # z.B. nur eine Pfeiltaste gedrueckt gehalten: jede Fahrt endet sofort im Crash, alles wird
-                # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
-                hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
-                continue
-            hinweis = ""
+            # z.B. nur eine Pfeiltaste gedrueckt gehalten: jede Fahrt endet sofort im Crash, alles wird
+            # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
+            hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
+        korrektur = 1
+        while True:
             netz = lerne(X, Y, spur)
             if ki_faehrt(netz, len(X)) == "zurueck":
                 return
+            mitlenken(netz, X, Y, spur, korrektur)
+            korrektur += 1
     finally:
         train.tastenhaken = _alter_haken
         train.REGLER_AKTIV = True

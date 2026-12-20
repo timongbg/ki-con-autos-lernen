@@ -1,7 +1,8 @@
 """Messungen fuer Paper und Poster (ohne Fenster). Dauert ein paar Minuten.
 
 Start:  python messungen.py              (alle Messungen)
-        python messungen.py schummel     (nur eine: schummel, regler, augen, beispiele, lernkurve, gehirne)
+        python messungen.py schummel     (nur eine: schummel, regler, augen, beispiele, lernkurve, gehirne,
+                                          korrigieren)
 
 schummel:  5 Laeufe: 20 Versuche normal, dann 15 im Schummel-Modus.
            Gemessen: Rundenzeit des besten Netzes (Schnitt der letzten 3 Versuche jeder Phase).
@@ -15,6 +16,10 @@ lernkurve: 10 unabhaengige Laeufe (Zufallssamen 0-9) mit je 30 Versuchen auf tra
            Danach faehrt das beste Netz jedes Laufs auf 7 Strecken, die es nie gesehen hat (je vorwaerts
            und rueckwaerts). Ergebnis: messdaten/lernkurve.csv und messdaten/verallgemeinerung.csv
            Aufteilen auf mehrere Prozesse: python messungen.py lernkurve --samen=0-4  (und --samen=5-9)
+           Mit --fest: Vergleich ohne Strukturwachstum (festes Netz 5 -> 2, nur die Gewichte werden vererbt und
+           veraendert, keine neuen Knoten oder Verbindungen) -> messdaten/lernkurve_fest*.csv
+dauer:     Wie lange schaut ein Besucher in Mission 1 zu, bis das erste Auto eine ganze Runde schafft?
+           10 Samen, gezaehlt wird die sichtbare Fahrt bei 60 Bildern/s (ohne Startampel). -> messdaten/dauer.csv
 gehirne:   Kann man die Netze lesen? 10 Netze (wie bei augen: Samen 0-9, je 15 Versuche). Jedes Netz faehrt track2;
            an jeder Stelle der Fahrt wird gemessen, wie stark Lenken und Gas auf jedes Auge reagieren
            (kleine Aenderung am Auge, Aenderung am Ausgang = Empfindlichkeit). -> messdaten/gehirne.csv
@@ -22,6 +27,16 @@ beispiele: Lernen aus Beispielen mit programmierten Testfahrern (keine Menschen!
            "sauber" reagiert schnell und macht selten Fehler, "schlampig" reagiert spaet und lenkt oft falsch,
            "ausrutscher" faehrt sauber, lenkt aber alle 1,5 s kurz (4 Frames) zur Seite und rettet sich zurueck.
            Je 20 Laeufe. Gemessen: schafft die gelernte KI die ganze Runde (vorwaerts)? -> messdaten/beispiele.csv
+korrigieren: Was hilft, wenn Nachmachen scheitert? Dieselben 3 Testfahrer, je 20 Laeufe, 6 Bedingungen:
+           bc30   = 30 s vorfahren (wie oben, Vergleich)
+           bc60   = 60 s vorfahren (gleich viele Beispiele wie die Korrektur-Verfahren)
+           dart   = 30 s vorfahren mit "Seitenwind": alle 1,5 s wird 4 Frames lang zur Seite gelenkt, gespeichert
+                    wird, was der Fahrer lenkt (Laskey et al. 2017, DART)
+           dagger = 30 s vorfahren, dann 2 x 15 s: die KI faehrt, der Fahrer lenkt mit, seine Tasten werden
+                    Beispiele, danach lernt die KI neu (Ross et al. 2011, DAgger; so wie "Mitlenken" im Spiel)
+           hg     = wie dagger, aber der Fahrer greift nur ein, wenn es eng wird (ein Auge < 0,12), und faehrt,
+                    bis wieder Platz ist (Kelly et al. 2019, HG-DAgger)
+           -> messdaten/korrigieren.csv
 """
 import io
 import contextlib
@@ -33,11 +48,13 @@ import tempfile
 
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
-WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve", "gehirne"]
+WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
+                                                               "gehirne", "korrigieren", "dauer"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
 STUFEN = [float(x) for x in STUFEN_TEXT.split(",")] if STUFEN_TEXT else [0.0, 0.25, 0.5, 0.75, 1.0]
+FEST = "--fest" in sys.argv   # Vergleich: keine Strukturmutationen, nur Gewichte (festes Netz 5 -> 2)
 sys.argv = [sys.argv[0], "--headless"]   # train.py liest sys.argv (sonst haelt es "schummel" fuer eine Strecke)
 import neat
 import numpy as np
@@ -47,6 +64,9 @@ from sim import Auto
 train.DATEI = os.path.join(tempfile.mkdtemp(), "netz.pkl")   # das echte bestes_netz.pkl nicht ueberschreiben
 config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
                      neat.DefaultStagnation, os.path.join(ordner, "config-neat.txt"))
+if FEST:
+    g = config.genome_config
+    g.conn_add_prob = g.conn_delete_prob = g.node_add_prob = g.node_delete_prob = g.enabled_mutate_rate = 0.0
 
 
 def rundenzeit(netz):
@@ -165,18 +185,27 @@ def testfahrer(verzoegerung, fehlerquote, zufall, abdriften=0, drift_laenge=4):
     return tasten
 
 
-def sammle_beispiele(fahrer):
-    """Wie beispiele.fahre_selbst, nur ohne Fenster: 30 s fahren, Lenkung weich, kurz vor Crash weglassen."""
+def sammle_beispiele(fahrer, frames=None, seitenwind=None):
+    """Wie beispiele.fahre_selbst, nur ohne Fenster: 30 s fahren, Lenkung weich, kurz vor Crash weglassen.
+    seitenwind = (alle, laenge, zufall): alle so viele Frames wird laenge Frames lang voll zur Seite gelenkt;
+    als Beispiel gespeichert wird trotzdem, was der Fahrer lenkt (DART)."""
     import beispiele as B
     X, Y, fahrt, crashs = [], [], [], 0
-    auto, lenkung = Auto(train.strecke), 0.0
-    for _ in range(B.FAHRZEIT):
+    auto, lenkung, stoss = Auto(train.strecke), 0.0, 0.0
+    for f in range(frames or B.FAHRZEIT):
         augen = auto.messe_sensoren()
         ziel, gas_taste = fahrer(augen)
         lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
         gas = 1.0 if gas_taste else B.GAS_NORMAL
         fahrt.append((augen, (lenkung, gas)))
-        auto.schritt(lenkung, gas)
+        ausgefuehrt = lenkung
+        if seitenwind:
+            alle, laenge, zufall = seitenwind
+            if f % alle == 0:
+                stoss = zufall.choice([-1.0, 1.0])
+            if f % alle < laenge:
+                ausgefuehrt = stoss
+        auto.schritt(ausgefuehrt, gas)
         if not auto.lebt:
             if not auto.runde_fertig:
                 crashs += 1
@@ -215,12 +244,124 @@ def messe_beispiele(laeufe=20):
     speichere_csv("beispiele", zeilen)
 
 
+def lerne_netz(X, Y):
+    import beispiele as B
+    netz = B.Netz()
+    X, Y = np.array(X), np.array(Y, float)
+    for _ in range(B.EPOCHEN):
+        netz.lerne(X, Y)
+    return netz
+
+
+def teste_netz(netz):
+    a = Auto(train.strecke)
+    while a.lebt and a.frames < train.MAX_FRAMES:
+        aus = netz.aktiviere(a.messe_sensoren())
+        a.schritt(aus[0], aus[1])
+    return int(a.runde_fertig), round(a.anteil(), 3)
+
+
+def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30, mindest=20):
+    """Die KI faehrt, der Fahrer lenkt mit (DAgger). nur_wenn_eng: der Fahrer uebernimmt erst, wenn ein Auge
+    weniger als gefahr sieht, und faehrt mindestens `mindest` Frames, bis wieder Platz ist (HG-DAgger).
+    Gibt die neuen Beispiele und die Zahl der Eingriffe zurueck."""
+    import beispiele as B
+    X, Y, eingriffe = [], [], 0
+    auto, lenkung, uebernommen, seit = Auto(train.strecke), 0.0, False, 0
+    for _ in range(frames):
+        augen = auto.messe_sensoren()
+        ziel, gas_taste = fahrer(augen)    # der Fahrer schaut immer zu
+        lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
+        gas = 1.0 if gas_taste else B.GAS_NORMAL
+        if nur_wenn_eng and not uebernommen and min(augen) < gefahr:
+            uebernommen, seit, eingriffe = True, 0, eingriffe + 1
+        if uebernommen:
+            X.append(augen); Y.append((lenkung, gas))
+            auto.schritt(lenkung, gas)
+            seit += 1
+            if seit >= mindest and min(augen) > sicher:
+                uebernommen = False
+        else:
+            if not nur_wenn_eng:
+                X.append(augen); Y.append((lenkung, gas))
+            aus = netz.aktiviere(augen)
+            if nur_wenn_eng:
+                lenkung = float(aus[0])
+            auto.schritt(aus[0], aus[1])
+        if not auto.lebt or auto.runde_fertig:
+            auto, lenkung, uebernommen = Auto(train.strecke), 0.0, False
+    return X, Y, eingriffe
+
+
+def messe_korrigieren(laeufe=20):
+    """Was hilft, wenn die nachahmende KI scheitert? Vergleich von 6 Bedingungen, je Testfahrer 20 Laeufe."""
+    import beispiele as B
+    train.lade_strecke(["track2"])
+    print(f"Korrigieren: {laeufe} Laeufe je Testfahrer und Bedingung (programmiert, keine Menschen)", flush=True)
+    zeilen = []
+    fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+    T = B.FAHRZEIT
+    for name, verzoegerung, fehlerquote, abdriften in fahrer:
+        for bedingung in ("bc30", "bc60", "dart", "dagger", "hg"):
+            for lauf in range(laeufe):
+                f = testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften)
+                eingriffe = ""
+                if bedingung == "bc60":
+                    X, Y, crashs = sammle_beispiele(f, 2 * T)
+                elif bedingung == "dart":
+                    X, Y, crashs = sammle_beispiele(f, T, (90, 4, random.Random(500 + lauf)))
+                else:
+                    X, Y, crashs = sammle_beispiele(f, T)
+                X, Y = list(X), [tuple(y) for y in Y]
+                if bedingung in ("dagger", "hg"):
+                    eingriffe = 0
+                    for _ in range(2):
+                        x2, y2, e = mitlenken(lerne_netz(X, Y), f, T // 2, nur_wenn_eng=bedingung == "hg")
+                        X += x2; Y += y2; eingriffe += e
+                runde, anteil = teste_netz(lerne_netz(X, Y))
+                zeilen.append({"fahrer": name, "bedingung": bedingung, "lauf": lauf, "beispiele": len(X),
+                               "crashs_fahrer": crashs, "eingriffe": eingriffe if bedingung == "hg" else "",
+                               "runde": runde, "anteil": anteil})
+            teil = [z for z in zeilen if z["fahrer"] == name and z["bedingung"] == bedingung]
+            print(f"  {name:12s} {bedingung:7s} KI schafft die Runde in {sum(z['runde'] for z in teil):2d} von {laeufe}",
+                  flush=True)
+    speichere_csv("korrigieren", zeilen)
+
+
+def messe_dauer(samen_liste=range(10), hoechstens=15):
+    """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Mission 1."""
+    class Fertig(Exception):
+        pass
+    zeilen = []
+    print("Dauer bis zur ersten ganzen Runde (sichtbare Fahrt)", flush=True)
+    for samen in samen_liste:
+        train.lade_strecke(["track2"])
+        population = neat.Population(config, seed=samen)
+        sekunden = [0.0]
+
+        def bewerte(genomes, cfg):
+            train.bewerte(genomes, cfg)
+            sichtbar = train.bewerte.letzte_laeufe[0]
+            sekunden[0] += max(a.frames for a in sichtbar) / train.FPS
+            if any(a.runde_fertig for a in sichtbar):
+                raise Fertig
+
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                population.run(bewerte, hoechstens)
+        except Fertig:
+            pass
+        zeilen.append({"samen": samen, "versuche": len(train.verlauf), "sekunden": round(sekunden[0], 1)})
+        print(f"  Samen {samen}: erste Runde in Versuch {len(train.verlauf)} nach {sekunden[0]:.1f} s", flush=True)
+    speichere_csv("dauer", zeilen)
+
+
 def messe_lernkurve(versuche=30):
     """Lernkurven fuer Poster und Paper: mehrere unabhaengige Laeufe, damit man Streuung sieht."""
     import csv
     from sim import Strecke
     os.makedirs("messdaten", exist_ok=True)
-    endung = f"_{SAMEN[0]}-{SAMEN[-1]}" if SAMEN != list(range(10)) else ""
+    endung = ("_fest" if FEST else "") + (f"_{SAMEN[0]}-{SAMEN[-1]}" if SAMEN != list(range(10)) else "")
     unbekannt = ["track1"] + sorted(p[:-4] for p in os.listdir("teststrecken") if p.endswith(".png"))
     unbekannt = [n if n == "track1" else "teststrecken/" + n for n in unbekannt]
     zeilen, test = [], []
@@ -326,3 +467,7 @@ if __name__ == "__main__":
         messe_beispiele()
     if "gehirne" in WAHL:
         messe_gehirne()
+    if "korrigieren" in WAHL:
+        messe_korrigieren()
+    if "dauer" in WAHL:
+        messe_dauer()

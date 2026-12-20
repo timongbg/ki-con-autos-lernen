@@ -79,6 +79,9 @@ Die einzelnen Teile:
 | Augen zuhalten (10 Netze, je 15 Versuche trainiert, je eine Fahrt vorwärts und rückwärts) | ohne Einschränkung 20/20 ganze Runden; mit einem abgeschalteten Auge links 0, schräg links 2, vorne 0, schräg rechts 0, rechts 4 von 20: kein Auge ist überflüssig |
 | Gehirne lesen (dieselben 10 Netze, wie stark Lenken und Gas auf jedes Auge reagieren, gemittelt über eine Runde) | mehr Platz schräg links → lenkt nach links (10/10 Netze), mehr Platz schräg rechts → lenkt nach rechts (10/10), mehr Platz vorne → mehr Gas (8/10) |
 | Lernen aus Beispielen, programmierte Testfahrer (je 20 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 10/20, schlampiger Fahrer (ca. 6 Crashs in 30 s): 9/20, Fahrer mit immer gleichem kurzen Ausrutscher (ca. 1,3 Crashs): 1/20. Die KI wird also höchstens so gut wie ihr Vorbild, meist schlechter |
+| Mitlenken (DAgger) gegen andere Verfahren, dieselben 3 Testfahrer, je 20 Läufe | ganze Runden bei 30 s Vorfahren / 60 s Vorfahren / 30 s Vorfahren + 2 × 15 s Mitlenken: sauber 10 / 16 / 20, schlampig 9 / 14 / 14, mit Ausrutscher 1 / 1 / 13 von 20. Mitlenken ist nie schlechter als gleich lang weiterfahren und hilft am meisten bei einem wiederholten Fehler (13 statt 1 von 20, Fisher-Test p < 0,001; beim sauberen Fahrer 20 statt 16, p = 0,11). Seitenwind beim Vorfahren (DART): 14 / 11 / 4; nur bei Gefahr eingreifen (HG-DAgger): 15 / 6 / 0 |
+| Festes Netz 5 → 2 statt NEAT (nur Gewichte werden vererbt, 10 Läufe) | erste ganze Runde nach Median 3,5 Versuchen (NEAT: 3), Rundenzeit nach 30 Versuchen 5,7 s (NEAT: 5,8 s), ebenfalls 140/140 auf neuen Strecken. Für diese Aufgabe ist das Wachsen des Netzes also nicht nötig |
+| Wartezeit in Mission 1 (10 Läufe, sichtbare Fahrt bei 60 Bildern/s) | erste ganze Runde nach Median 27 s Zuschauen (13–40 s) |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
 ## Starten
@@ -99,7 +102,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
 
 ## Tests
 
