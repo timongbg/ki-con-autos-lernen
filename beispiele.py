@@ -273,7 +273,7 @@ FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ 
 def zeichne_fertig_knopf(genug):
     """Grosser Knopf: genug gefahren, jetzt soll die KI aus den Beispielen lernen (Klick oder Enter)."""
     if genug:
-        zeichne_knopf("Fertig: KI lernen lassen", "oder hier klicken")
+        zeichne_knopf("Fertig: KI wertet aus", "oder hier klicken")
     else:
         r = FERTIG_KNOPF.move(train.strecke.breite, 0)
         pygame.draw.rect(train.fenster, train.KARTE, r, border_radius=12)
