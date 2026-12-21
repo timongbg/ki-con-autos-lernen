@@ -703,8 +703,8 @@ def zeichne(autos, titel, bestes, genom, config):
     hud_unterwegs(lebende, len(autos))
     y = 76
     if SCHUMMEL:
-        text = ("SCHUMMELN: Punkte nur fürs Nicht-Crashen" if SCHUMMEL >= 1 else
-                f"BELOHNUNG: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben")
+        text = ("Schummeln: Punkte nur fürs Nicht-Crashen" if SCHUMMEL >= 1 else
+                f"Belohnung: {round((1 - SCHUMMEL) * 100)} % Fortschritt, {round(SCHUMMEL * 100)} % Überleben")
         b = font_fett.size(text)[0] + 32
         kasten = pygame.Surface((b, 32), pygame.SRCALPHA)
         kasten.fill((150, 14, 36, 225))

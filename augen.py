@@ -131,7 +131,7 @@ def spiele(namen=None):
             if pygame.K_e in _tasten:
                 return
             if genom is None:
-                zeichne_fehler("Noch kein Auto gelernt. Erst trainieren, dann nochmal G drücken.")
+                zeichne_fehler("Noch kein Auto gelernt. Spiel erst Mission 1.")
                 continue
             netz = neat.nn.FeedForwardNetwork.create(genom, config)
             auto, pause = Auto(train.strecke), 0
