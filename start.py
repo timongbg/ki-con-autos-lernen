@@ -130,13 +130,15 @@ def zeige(fenster, foto, meldung, farbe, marker=None):
         for ecken in (marker or {}).values():   # gefundene Ecken-Marker gruen umrahmen
             pygame.draw.polygon(fenster, GRUEN, [(ox + float(x) * faktor, oy + float(y) * faktor) for x, y in ecken], 4)
     else:
-        train.schreibe_mittig("Keine Kamera gefunden", breite // 2, 320, train.font_gross, GRAU)
+        train.schreibe_mittig("Keine Kamera gefunden", breite // 2, 300, train.font_gross, GRAU)
+        train.schreibe_mittig("Mit M malst du eine Strecke mit der Maus, mit B nimmst du eine fertige.",
+                              breite // 2, 372, train.font, TEXT)
     x0, b = breite + 16, train.PANEL - 32
     pygame.draw.rect(fenster, train.HG, (breite, 0, train.PANEL, hoehe))
-    schreibe("NEUE STRECKE!", (x0 + 2, 4), train.font_gross)
-    schreibe("Gemalte Strecke mit der Kamera scannen", (x0 + 4, 60), train.font_klein, GRAU)
+    schreibe("STRECKE SCANNEN", (x0 + 2, 4), train.font_gross)
+    schreibe("Gemalte Strecke mit der Kamera einlesen", (x0 + 4, 60), train.font_klein, GRAU)
     train.karte(x0, 92, b, 168, "So geht's")
-    for i, z in enumerate(["Blatt unter die Kamera legen", "Alle 4 Ecken im Bild", "Leertaste drücken"]):
+    for i, z in enumerate(["Blatt unter die Kamera", "Alle 4 Ecken im Bild", "Leertaste drücken"]):
         pygame.draw.circle(fenster, train.AKZENT, (x0 + 30, 147 + i * 36), 13)
         train.schreibe_mittig(str(i + 1), x0 + 30, 136 + i * 36, train.font_fett, TEXT)
         schreibe(z, (x0 + 54, 135 + i * 36), train.font, TEXT)
@@ -147,8 +149,9 @@ def zeige(fenster, foto, meldung, farbe, marker=None):
         pygame.draw.circle(fenster, GRUEN if i < anzahl else train.KANTE, (x0 + 30 + i * 30, 320), 10)
     train.schreibe_rechts(f"{anzahl} von 4", x0 + b - 14, 306, train.font_fett,
                           GRUEN if anzahl == 4 else (GOLD if anzahl else GRAU))
-    train.karte(x0, 354, b, 190, "Hinweis")
-    train.textblock(meldung, x0 + 16, 392, b - 32, train.font, farbe, 28, 5)
+    if meldung:
+        train.karte(x0, 354, b, 190, "Hinweis")
+        train.textblock(meldung, x0 + 16, 392, b - 32, train.font, farbe, 28, 5)
     train.leiste([("Leertaste", "scannen"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
                   ("Esc", "Ende")], legende=False)
     pygame.display.flip()
@@ -178,7 +181,7 @@ def trainiere(population, mission):
 def main():
     kamera = oeffne_kamera()
     train.tastenhaken = taste_im_training
-    meldung = "Blatt hinlegen, dann Leertaste drücken."
+    meldung = ""   # Hinweis-Kasten erscheint erst, wenn es etwas zu melden gibt (wie beim Malen)
     backup_nr = -1
     population = None
     mission = 1

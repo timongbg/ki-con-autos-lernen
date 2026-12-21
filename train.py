@@ -593,7 +593,6 @@ def zeichne_uebung(lauf, lebende, gesamt):
     schreibe(f"Jetzt: {was}", (x + 26, y + 50), font, GOLD)
     schreibe("Damit sie jede Strecke können, nicht nur diese eine.", (x + 26, y + 86), font_klein, TEXT)
     schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 116), font_klein, GRAU)
-    pygame.draw.rect(kasten, KANTE, (0, 0, b, 4))
     pygame.display.flip()
 
 
