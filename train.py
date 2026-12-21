@@ -572,7 +572,7 @@ def zeichne_uebung(lauf, lebende, gesamt):
     was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
     if lauf.schmaler:
         was += " auf schmaler Straße"
-    b, h = 560, 128
+    b, h = 560, 158
     x, y = (strecke.breite - b) // 2, (strecke.hoehe - h) // 2
     kasten = pygame.Surface((b, h), pygame.SRCALPHA)
     kasten.fill((12, 12, 18, 240))
@@ -580,7 +580,8 @@ def zeichne_uebung(lauf, lebende, gesamt):
     fenster.blit(kasten, (x, y))
     schreibe("Die Autos üben kurz unsichtbar …", (x + 26, y + 16), font)
     schreibe(f"Jetzt: {was}", (x + 26, y + 50), font, GOLD)
-    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 86), font_klein, GRAU)
+    schreibe("Damit sie jede Strecke können, nicht nur diese eine.", (x + 26, y + 86), font_klein, TEXT)
+    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 116), font_klein, GRAU)
     pygame.draw.rect(kasten, KANTE, (0, 0, b, 4))
     pygame.display.flip()
 
