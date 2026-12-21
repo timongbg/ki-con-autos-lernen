@@ -29,7 +29,7 @@ MISSIONEN = {
         "fach": "Überwachtes Lernen"},
     3: {"titel": "Wo KI scheitert",
         "kurz": ["Schummle bei der Belohnung", "oder halte einem Auto", "ein Auge zu.", "Was passiert dann?"],
-        "fach": "Reward Hacking, Sensoren"},
+        "fach": "Reward Hacking, Ablation"},
 }
 
 EINFUEHRUNG = {
@@ -52,25 +52,25 @@ EINFUEHRUNG = {
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
-    2: "Das Netz (5-8-2 Neuronen) lernt per Gradientenabstieg (Backpropagation) aus deinen Beispielen",
+    2: "Netz 5-8-2, lernt per Backpropagation und Gradientenabstieg (Adam) aus deinen Beispielen",
     3: "Reward Hacking: die KI nutzt eine schlecht gewählte Belohnung aus",
 }
 
 LEKTION = {
     1: ("Eine KI kann ohne Trainingsdaten lernen.",
-        ["Sie braucht nur ein Ziel (weit kommen) und viele Versuche.",
+        ["Sie braucht keine Beispiele, nur ein Ziel und viele Versuche.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
-         "Danach fährt sie sogar Strecken, die sie nie gesehen hat."],
-        "Fachbegriff: Neuroevolution (hier NEAT), also Netze züchten statt mit Daten trainieren."),
+         "Gut trainiert fährt sie sogar Strecken, die sie nie gesehen hat."],
+        "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),
     2: ("Eine KI kann aus Beispielen lernen.",
         ["Das Lernen dauert nur Sekunden, aber jemand muss vorfahren.",
          "Sie wird nur so gut wie ihre Beispiele, meist etwas schlechter.",
          "Wo du nie warst, weiß sie nicht weiter. Mitlenken hilft genau dort."],
-        "Fachbegriffe: überwachtes Lernen, Imitationslernen. Mitlenken heißt in der Forschung DAgger."),
+        "Fachbegriffe: überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
     3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
         ["Beim Schummeln kriechen die Autos: Langsam ist am sichersten.",
-         "Das Gehirn ist so klein, dass man jedes Auge einzeln prüfen kann."],
-        "Fachbegriffe: Reward Hacking, erklärbare KI."),
+         "Bei 5 Augen sieht man, wofür das Gehirn jedes einzelne braucht."],
+        "Fachbegriffe: Reward Hacking (Specification Gaming), Ablation (erklärbare KI)."),
 }
 
 
