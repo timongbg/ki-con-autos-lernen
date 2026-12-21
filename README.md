@@ -20,7 +20,7 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 | Mission | Was man tut | Was man lernt |
 |---|---|---|
 | 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
-| 2 Mit Beispielen | selbst fahren (WASD), ein Netz macht es nach | KI lernt aus Beispielen, aber nur so gut wie die Beispiele (überwachtes Lernen) |
+| 2 Mit Beispielen | selbst fahren (WASD), die KI sortiert die Lagen (Clustering), ein Netz macht es nach | KI lernt aus Beispielen, aber nur so gut wie die Beispiele (überwachtes Lernen); Sortieren allein bringt ihr das Fahren nicht bei (unüberwachtes Lernen) |
 | 3 Wo KI scheitert | Schummel-Belohnung oder Augen zuhalten | KI lernt, was belohnt wird, nicht was gemeint ist; ein kleines Netz kann man prüfen |
 
 ```
