@@ -38,8 +38,11 @@ Die einzelnen Teile:
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
 4. **Selbst fahren (Mission 2):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
    per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. Macht die KI Fehler, lenkt man mit (Enter),
-   und die Tasten werden zu neuen Beispielen. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
-5. **Augen zuhalten (Mission 3, Wahl „Augen zuhalten“):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
+   und die Tasten werden zu neuen Beispielen. Ein blauer Ring zeigt dabei, was die KI gerade lenkt, ein gelber Punkt, was man drückt;
+   unter dem Ergebnis steht, wie weit die KI nach den vorigen Lernrunden kam. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
+5. **Erst tippen (Mission 3):** Vor Schummeln oder Augen zuhalten tippt man mit 1–3, was passieren wird. Der Tipp steht am Ende unter
+   „Das hast du gelernt“ (Methode: Predict-Observe-Explain).
+   **Augen zuhalten (Mission 3, Wahl „Augen zuhalten“):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
    Mit E beendet man eine Mission („Das hast du gelernt“). Geht man danach in Mission 1 zurück, lernt die Evolution dort weiter, wo sie aufgehört hat.
@@ -82,6 +85,7 @@ Die einzelnen Teile:
 | Gehirne lesen (dieselben 10 Netze, wie stark Lenken und Gas auf jedes Auge reagieren, gemittelt über eine Runde) | mehr Platz schräg links → lenkt nach links (10/10 Netze), mehr Platz schräg rechts → lenkt nach rechts (10/10), mehr Platz vorne → mehr Gas (8/10) |
 | Lernen aus Beispielen, programmierte Testfahrer (je 20 Läufe) | sauberer Fahrer (0 Crashs): KI schafft die Runde 10/20, schlampiger Fahrer (ca. 6 Crashs in 30 s): 9/20, Fahrer mit immer gleichem kurzen Ausrutscher (ca. 1,3 Crashs): 1/20. Die KI wird also höchstens so gut wie ihr Vorbild, meist schlechter |
 | Mitlenken (DAgger) gegen andere Verfahren, dieselben 3 Testfahrer, je 20 Läufe | ganze Runden bei 30 s Vorfahren / 60 s Vorfahren / 30 s Vorfahren + 2 × 15 s Mitlenken: sauber 10 / 16 / 20, schlampig 9 / 14 / 14, mit Ausrutscher 1 / 1 / 13 von 20. Mitlenken ist nie schlechter als gleich lang weiterfahren und hilft am meisten bei einem wiederholten Fehler (13 statt 1 von 20, Fisher-Test p < 0,001; beim sauberen Fahrer 20 statt 16, p = 0,11). Seitenwind beim Vorfahren (DART): 14 / 11 / 4; nur bei Gefahr eingreifen (HG-DAgger): 15 / 6 / 0 |
+| Nachmachen auf fremden Strecken (`messungen.py fremd`; Netz lernt 30 s Vorfahren auf track2, fährt dann track1 und 6 Teststrecken, je vorwärts und rückwärts; je Testfahrer 10 Läufe) | ganze Runden: eigene Strecke sauber 6 / schlampig 3 / Ausrutscher 0 von 10, fremde Strecken 123 / 94 / 119 von 140. Die KI aus Beispielen scheitert also nicht an fremden Strecken, sondern an Lagen, die sie nie gesehen hat |
 | Reaktionszeit beim Mitlenken (dieselben 3 Testfahrer, je 20 Läufe; beim Mitlenken reagiert der Fahrer verzögert, die Taste wird mit oder ohne Ausgleich von 4 Bildern der Lage zugeordnet) | ganze Runden von 20 nach dem Mitlenken, sauber / schlampig / mit Ausrutscher. Reaktion 2 Bilder: ohne Ausgleich 20 / 14 / 12, mit 20 / 11 / 13. 4 Bilder: ohne 11 / 11 / 8, mit **20 / 14 / 15**. 7 Bilder: ohne 0 / 4 / 5, mit **17 / 13 / 11**. 12 Bilder: ohne 1 / 2 / 1, mit 0 / 4 / 6. Zum Vergleich nur 30 s Vorfahren: 10 / 9 / 1. Im Spiel läuft Mitlenken in Zeitlupe 0,4 mit Ausgleich 4, 200 ms Reaktion sind dort etwa 5 Bilder. Ohne Ausgleich und bei zu später Korrektur hilft Mitlenken nicht. Der Testfahrer ist ein strenges Modell (er sieht nicht voraus). Ob Besucher schnell genug mitlenken, muss ein Test mit Menschen zeigen |
 | Festes Netz 5 → 2 statt NEAT (nur Gewichte werden vererbt, 10 Läufe) | erste ganze Runde nach Median 3,5 Versuchen (NEAT: 3), Rundenzeit nach 30 Versuchen 5,7 s (NEAT: 5,8 s), ebenfalls 140/140 auf neuen Strecken. Für diese Aufgabe ist das Wachsen des Netzes also nicht nötig |
 | Wartezeit in Mission 1 (10 Läufe, sichtbare Fahrt bei 60 Bildern/s) | erste ganze Runde nach Median 27 s Zuschauen (13–40 s) |
@@ -105,7 +109,7 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · Mission 1: M = Strecke malen, B = fertige Strecke · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · Mission 1: M = Strecke malen, B = fertige Strecke · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
 
 ## Tests
 
@@ -123,7 +127,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Mission 1, Taste M) |
-| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen, Mitlenken, festes Netz, Wartezeit) |
+| [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen, Mitlenken, Reaktionszeit, fremde Strecken, festes Netz, Wartezeit) |
 | [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |
 | [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
