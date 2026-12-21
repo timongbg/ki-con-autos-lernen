@@ -35,7 +35,7 @@ MISSIONEN = {
 EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
         "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
-        "Die besten bekommen Kinder, die ein bisschen anders sind.",
+        "Die besten bekommen Kinder: Gehirne gemischt, leicht verändert.",
         "Mit jedem Versuch kommen sie weiter, ohne ein einziges Beispiel.",
         "",
         "Wo sollen sie fahren?"],

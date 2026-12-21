@@ -760,8 +760,8 @@ def zeichne_streifen(titel, genom, config, best, live):
         zeilen = ["Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
                   "Schau aufs Gas: Was lernen die Autos?"]
     else:
-        zeilen = ["So lernen die Autos", "Die besten Autos bekommen Kinder mit",
-                  "leicht veränderten Gehirnen. Ähnliche", "Gehirne = eine Familie (gleiche Farbe)."]
+        zeilen = ["So lernen die Autos", "Die besten bekommen Kinder: zwei",
+                  "Gehirne gemischt, leicht verändert.", "Gleiche Farbe = ähnliche Gehirne."]
     for i, zeile in enumerate(zeilen):
         schreibe(zeile, (x0 + 2, 604 + i * 22), font_fett if i == 0 else font_klein,
                  (ROT if SCHUMMEL else GOLD) if i == 0 else (205, 207, 220))
