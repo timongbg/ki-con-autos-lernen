@@ -92,6 +92,7 @@ Die einzelnen Teile:
 | Nachmachen auf fremden Strecken (`messungen.py fremd`; Netz lernt 30 s Vorfahren auf track2, fährt dann track1 und 6 Teststrecken, je vorwärts und rückwärts; je Testfahrer 10 Läufe) | ganze Runden: eigene Strecke sauber 6 / schlampig 3 / Ausrutscher 0 von 10, fremde Strecken 123 / 94 / 119 von 140. Fremde Strecken sind für die KI aus Beispielen nicht schwerer als die eigene (track2 ist von allen die schwerste: 9 von 30 gegenüber 17 bis 30 von 30 auf jeder fremden). Was ihr fehlt, zeigt die Mitlenken-Messung: Lagen, in die der Vorfahrer nie geraten ist |
 | Reaktionszeit beim Mitlenken (dieselben 3 Testfahrer, je 20 Läufe; beim Mitlenken reagiert der Fahrer verzögert, die Taste wird mit oder ohne Ausgleich von 4 Bildern der Lage zugeordnet) | ganze Runden von 20 nach dem Mitlenken, sauber / schlampig / mit Ausrutscher. Reaktion 2 Bilder: ohne Ausgleich 20 / 14 / 12, mit 20 / 11 / 13. 4 Bilder: ohne 11 / 11 / 8, mit **20 / 14 / 15**. 7 Bilder: ohne 0 / 4 / 5, mit **17 / 13 / 11**. 12 Bilder: ohne 1 / 2 / 1, mit 0 / 4 / 6. Zum Vergleich nur 30 s Vorfahren: 10 / 9 / 1. Im Spiel läuft Mitlenken in Zeitlupe 0,4 mit Ausgleich 4, 200 ms Reaktion sind dort etwa 5 Bilder. Ohne Ausgleich und bei zu später Korrektur hilft Mitlenken nicht. Der Testfahrer ist ein strenges Modell (er sieht nicht voraus). Ob Besucher schnell genug mitlenken, muss ein Test mit Menschen zeigen |
 | Festes Netz 5 → 2 statt NEAT (nur Gewichte werden vererbt, 10 Läufe) | erste ganze Runde nach Median 3,5 Versuchen (NEAT: 3), Rundenzeit nach 30 Versuchen 5,7 s (NEAT: 5,8 s), ebenfalls 140/140 auf neuen Strecken. Für diese Aufgabe ist das Wachsen des Netzes also nicht nötig |
+| Sortieren (Clustering, `messungen.py sortieren`; k-Means mit K = 3 auf den 5 Augenwerten der 30 s Vorfahren, ohne Tasten; 3 Testfahrer, je 20 Läufe) | Die Gruppen unterscheiden sich im Lenken: Median der Spreizung (kleinstes bis größtes mittleres Lenken, Skala −1 bis 1) 0,66 / 0,94 / 0,63 (sauber / schlampig / Ausrutscher). Sie erklären aber nur 14 / 20 / 15 % der Streuung des Lenkens (eta², Median): Sortieren allein reicht nicht zum Fahren. Ein zweiter Durchlauf mit anderen Zufalls-Starts findet in 54 von 60 Läufen dieselbe Gruppierung (mindestens 95 % der Lagen gleich), in 6 Läufen eine andere (bis hinunter zu 10 % Übereinstimmung): k-Means kann in verschiedenen Lösungen enden, darum startet das Spiel 5-mal und behält die engste. K = 3 ist unsere Wahl: Der Anteil der Streuung der Augenwerte, der innerhalb der Gruppen bleibt, sinkt von K = 2 (Median 0,66 bis 0,68) über K = 3 (0,39 bis 0,44) auf K = 4 (0,27 bis 0,30) gleichmäßig, es gibt keinen scharfen Knick |
 | Wartezeit in Mission 1 (10 Läufe, sichtbare Fahrt bei 60 Bildern/s) | erste ganze Runde nach Median 27 s Zuschauen (13–40 s) |
 | Scan mit künstlichen Fotos | 3 gute Fotos richtig erkannt, 4 Fehlerfälle mit verständlicher Meldung abgelehnt |
 
@@ -138,6 +139,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`start.py`](start.py) | Programm für die Con: ein Fenster mit Scan-Bildschirm, Training und Backup-Strecken |
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
+| [`sortieren.py`](sortieren.py) | Clustering: k-Means sortiert die Lagen deiner Fahrt in drei Gruppen, ohne deine Tasten zu sehen (unüberwachtes Lernen) |
 | [`augen.py`](augen.py) | Augen zuhalten: ein fertig trainiertes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz für Mission 3 und das Menü (30 Versuche auf `track2`, schafft alle 16 Runden auf den 8 Strecken). Das Netz aus Mission 1 (`bestes_netz.pkl`) ist nach wenigen Versuchen oft noch zu schwach: nach 1, 2, 3 Versuchen 2, 10, 12 von 20 Runden mit allen Augen |
 | [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
@@ -155,7 +157,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 
 ## Stand
 
-- Fertig: geführtes Spiel mit 3 Missionen (Evolution, Nachmachen mit Mitlenken, Schummeln und Augen zuhalten), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
+- Fertig: geführtes Spiel mit 3 Missionen (Evolution, Sortieren und Nachmachen mit Mitlenken, Schummeln und Augen zuhalten), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
 - Noch offen: Test mit echtem Ausdruck und Webcam (bisher nur künstliche Fotos). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und mitlenken, ist noch nicht geprüft.
 
 ## Lizenz

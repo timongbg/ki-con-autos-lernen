@@ -591,7 +591,7 @@ def zeichne_uebung(lauf, lebende, gesamt):
     fenster.blit(kasten, (x, y))
     schreibe("Die Autos üben kurz unsichtbar …", (x + 26, y + 16), font)
     schreibe(f"Jetzt: {was}", (x + 26, y + 50), font, GOLD)
-    schreibe("Damit sie jede Strecke können, nicht nur diese eine.", (x + 26, y + 86), font_klein, TEXT)
+    schreibe("Damit sie fahren lernen, statt diese Strecke auswendig zu lernen.", (x + 26, y + 86), font_klein, TEXT)
     schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 116), font_klein, GRAU)
     pygame.display.flip()
 

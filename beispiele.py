@@ -7,9 +7,10 @@ Im Spiel: Mission 2 im Menue von start.py.
 
 Ablauf:
   1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig (sonst nach 30 s)
-  2. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
-  3. KI faehrt:      das gelernte Netz faehrt allein.  E = zurueck
-  4. Mitlenken:      Enter (oder Knopf): die KI faehrt, du lenkst 15 s lang mit, als ob du fahren wuerdest.
+  2. Sortieren:      k-Means gruppiert die Lagen ohne deine Tasten (sortieren.py, unueberwacht)
+  3. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
+  4. KI faehrt:      das gelernte Netz faehrt allein.  E = zurueck
+  5. Mitlenken:      Enter (oder Knopf): die KI faehrt, du lenkst 15 s lang mit, als ob du fahren wuerdest.
                      Deine Tasten werden neue Beispiele, genau an den Stellen, an die die KI selbst kommt.
                      Dann lernt sie neu (DAgger, Ross et al. 2011). Messung: sauberer Testfahrer 10 -> 20 von 20 Runden.
 """
@@ -35,6 +36,7 @@ ZEITLUPE_MITLENKEN = 0.4   # beim Mitlenken noch langsamer: deine Reaktion (ca. 
 AUSGLEICH = 4               # deine Taste wird der Lage von 4 Bildern (ca. 0,1 s Spielzeit) vorher zugeordnet: so lange dauert Reagieren
 ZEITLUPE = 0.6   # Selbstfahren laeuft mit 60 % der Bilder pro Sekunde, sonst ist es zu schnell zum Lenken (die KI faehrt spaeter normal)
 
+ORTE = []            # Ort (x, y) zu jedem Beispiel aus dem Vorfahren: fuer sortieren.py, gleiche Reihenfolge wie X
 _tasten = []         # Tasten, die seit dem letzten Bild gedrueckt wurden (ausser Esc, F, S)
 _alter_haken = None  # Tasten-Funktion von start.py (N, B, ...), die weiter funktionieren soll
 
@@ -222,21 +224,22 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         ziel, gas = lenken_und_gas(gedrueckt)
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
         augen = auto.messe_sensoren()
-        fahrt.append((augen, (lenkung, gas)))
+        fahrt.append((augen, (lenkung, gas), (auto.x, auto.y)))   # Ort dazu: fuer die Punkte beim Sortieren
         auto.schritt(lenkung, gas)
         spur.append((auto.x, auto.y))
         frame += 1
         if not auto.lebt:
             if not auto.runde_fertig:
                 fahrt = fahrt[:-WEG_VOR_CRASH]   # kurz vor dem Crash: schlechte Beispiele
-            for a, z in fahrt:
+            for a, z, ort in fahrt:
                 X.append(a)
                 Y.append(z)
+                ORTE.append(ort)
             neu += len(fahrt)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
         titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Die KI macht alles nach, auch Fehler.")
-        x0, b = streifen("Du fährst vor", "Schritt 1 von 4: Die KI schaut dir zu")
+        x0, b = streifen("Du fährst vor", "Schritt 1 von 5: Die KI schaut dir zu")
         rest = 1 - frame / FAHRZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * FAHRZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -258,9 +261,10 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         if frame == 1:   # Beginn einer Fahrt: Startampel
             train.startampel()
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))   # Zeitlupe: weniger Bilder pro Sekunde
-    for a, z in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
+    for a, z, ort in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
         X.append(a)
         Y.append(z)
+        ORTE.append(ort)
 
 
 FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ zum Streifen)
@@ -356,7 +360,7 @@ def mitlenken(netz, X, Y, spur, nummer):
             auto, lenkung, verlauf = Auto(train.strecke), 0.0, []
         zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
         titel_kasten(f"Lenk mit! ({nummer}. Durchgang)", "Die KI fährt. Drück nur, wenn sie falsch fährt.")
-        x0, b = streifen("Du korrigierst", "Schritt 4 von 4: Keine Taste heißt „passt so“")
+        x0, b = streifen("Du korrigierst", "Schritt 5 von 5: Keine Taste heißt „passt so“")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -385,7 +389,7 @@ def lerne(X, Y, spur):
             fehler.append(netz.lerne(Xa, Ya))
         zeichne_strecke([], spur=spur)
         titel_kasten("Die KI lernt von dir …", f"aus {len(X)} Beispielen (blau = deine Fahrt)")
-        streifen("Die KI lernt", f"Schritt 2 von 4: Lernrunde {len(fehler)} von {EPOCHEN}")
+        streifen("Die KI lernt", f"Schritt 3 von 5: Lernrunde {len(fehler)} von {EPOCHEN}")
         zeichne_kurve(fehler, 92)
         zeichne_netz(netz, 254, X[len(X) // 2], None, h=260)
         zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Sie vergleicht ihre Antwort mit deiner",
@@ -430,7 +434,7 @@ def ki_faehrt(netz, anzahl, verlauf=None):
                     break
             zeichne_strecke([(auto, GOLD if auto.runde_fertig else grafik.ART_FARBEN[0])], strahlen_von=auto)
             titel_kasten("Die KI fährt allein", f"gelernt aus {anzahl} Beispielen von dir")
-            x0, b = streifen("Die KI fährt", "Schritt 3 von 4: Hände weg, sie fährt allein")
+            x0, b = streifen("Die KI fährt", "Schritt 4 von 5: Hände weg, sie fährt allein")
             train.karte(x0, 92, b, 100, "Wie weit kommt die KI?")
             train.schreibe_rechts(f"{beste * 100:.0f} %", x0 + b - 14, 94, train.font_zahl, GOLD)
             pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 142, b - 32, 12), border_radius=6)
@@ -457,6 +461,7 @@ def spiele(namen=None):
     train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
     train.legende_an = False   # Tasten setzt jeder Schritt selbst (fahren, lernen, KI faehrt)
     ZULETZT.update(ergebnisse=[], beispiele=0)   # nicht die Zahlen des vorigen Besuchers zeigen
+    ORTE.clear()
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten und Korrekturen
         nummer = 1
@@ -467,6 +472,8 @@ def spiele(namen=None):
             # z.B. nur eine Pfeiltaste gedrueckt gehalten: jede Fahrt endet sofort im Crash, alles wird
             # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
             hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
+        import sortieren
+        sortieren.zeige(X, Y, ORTE)   # Clustering: dieselben Lagen, aber ohne deine Tasten
         korrektur = 1
         ergebnisse = ZULETZT["ergebnisse"] = []   # bestes Ergebnis der KI nach jeder Lernrunde (auch fuer die Lektion)
         while True:
