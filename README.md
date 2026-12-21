@@ -43,7 +43,7 @@ Die einzelnen Teile:
    unter dem Ergebnis steht, wie weit die KI nach den vorigen Lernrunden kam. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
 5. **Erst tippen (Mission 3):** Vor Schummeln oder Augen zuhalten tippt man mit 1–3, was passieren wird. Der Tipp steht am Ende unter
    „Das hast du gelernt“ (Methode: Predict-Observe-Explain).
-   **Augen zuhalten (Mission 3, Wahl „Augen zuhalten“):** Das beste gespeicherte Auto fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
+   **Augen zuhalten (Mission 3, Wahl „Augen zuhalten“):** Ein fertig trainiertes Auto (`referenz_netz.pkl`) fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
    (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
    dass man nachprüfen kann, was es wirklich braucht.
    Mit E beendet man eine Mission („Das hast du gelernt“). Geht man danach in Mission 1 zurück, lernt die Evolution dort weiter, wo sie aufgehört hat.
@@ -113,7 +113,17 @@ python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
-**Tasten in `start.py`:** Bedienung per Maus (Knöpfe) · 1–3 = Mission wählen · Mission 1: M = Strecke malen, B = fertige Strecke · E = Mission beenden · N = Menü (nächster Besucher) · Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren) · Mission 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf · F = Vollbild · Esc = Ende
+**Tasten in `start.py`:**
+
+- Bedienung per Maus (Knöpfe)
+- 1–3 = Mission wählen
+- Mission 1: M = Strecke malen, B = fertige Strecke
+- E = Mission beenden
+- N = Menü (nächster Besucher)
+- Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
+- Mission 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf
+- F = Vollbild
+- Esc = Ende
 
 ## Tests
 
