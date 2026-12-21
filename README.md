@@ -36,8 +36,8 @@ Die einzelnen Teile:
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
    Ohne Papier geht es auch: Mit „Strecke malen“ (Taste **M**) malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
-4. **Selbst fahren (Mission 2):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Ein kleines Netz lernt
-   per Gradientenabstieg aus diesen Beispielen, ihn nachzumachen, und fährt danach allein. Macht die KI Fehler, lenkt man mit (Enter),
+4. **Selbst fahren (Mission 2):** Der Besucher fährt die Strecke 30 Sekunden mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
+   per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Macht die KI Fehler, lenkt man mit (Enter),
    und die Tasten werden zu neuen Beispielen. Drückt man nichts, heißt das „passt so“: gespeichert wird dann, was die KI selbst tut.
    Ein blauer Ring zeigt dabei, was die KI gerade lenkt, ein gelber Punkt, was man drückt;
    unter dem Ergebnis steht, wie weit die KI nach den vorigen Lernrunden kam. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
@@ -121,7 +121,7 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - Mission 1: M = Strecke malen, B = fertige Strecke
 - E = Mission beenden
 - N = Menü (nächster Besucher)
-- Mission 2: W/A/S/D fahren, Enter oder Klick = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
+- Mission 2: W/A/S/D fahren, Enter oder Klick = sortieren lassen, Enter = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
 - Mission 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf
 - F = Vollbild
 - Esc = Ende
