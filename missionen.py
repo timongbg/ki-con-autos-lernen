@@ -36,7 +36,7 @@ EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
         "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
         "Die besten bekommen Kinder, die ein bisschen anders sind.",
-        "Versuch für Versuch kommen sie weiter. Ganz ohne Beispiele.",
+        "Mit jedem Versuch kommen sie weiter, ohne ein einziges Beispiel.",
         "",
         "Wo sollen sie fahren?"],
     2: ["Jetzt bist du der Lehrer: Du fährst 30 Sekunden mit W A S D.",
@@ -60,8 +60,8 @@ LEKTION = {
     1: ("Eine KI kann ohne Trainingsdaten lernen.",
         ["Sie braucht nur ein Ziel (weit kommen) und viele Versuche.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
-         "So lernt sie sogar Strecken, die es vorher nie gab."],
-        "Fachbegriff: Neuroevolution (hier NEAT). Netze werden nicht trainiert, sondern gezüchtet."),
+         "Danach fährt sie sogar Strecken, die sie nie gesehen hat."],
+        "Fachbegriff: Neuroevolution (hier NEAT), also Netze züchten statt mit Daten trainieren."),
     2: ("Eine KI kann aus Beispielen lernen.",
         ["Das Lernen dauert nur Sekunden, aber jemand muss vorfahren.",
          "Sie wird nur so gut wie ihre Beispiele, meist etwas schlechter.",
@@ -268,7 +268,7 @@ def menue():
         f = train.fenster
         _tafel()
         schreibe("WIE LERNT EINE KI?", (32, 34), train.font_titelseite, TEXT)
-        schreibe("Zwei Wege: ohne Daten und mit Daten. Und wo beides scheitert.", (34, 124), train.font, GRAU)
+        schreibe("Zwei Wege, wie eine KI lernt, und wo beide an Grenzen stoßen.", (34, 124), train.font, GRAU)
         for n, r in reihen.items():
             m = MISSIONEN[n]
             ueber = r.collidepoint(maus)
