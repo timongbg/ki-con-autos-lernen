@@ -14,7 +14,7 @@ import grafik
 import train
 from train import schreibe, GOLD, TEXT, GRAU
 
-K = 3                  # Gruppen: Platz links, Platz vorne, Platz rechts. Mit K = 4 teilt sich nur "vorne" nach Tempo auf.
+K = 3                  # Anzahl Gruppen: unsere Wahl. Welche Gruppen entstehen, haengt von Strecke und Fahrt ab.
 STARTS = 5             # k-Means kann in einer schlechten Gruppierung enden: mehrmals starten, die engste behalten
 MAX_SCHRITTE = 40
 UNTERSCHIED = 0.25     # so weit muessen die mittleren Lenkwerte der Gruppen auseinanderliegen (Skala -1..1), damit der Text "du drueckst je Gruppe anders" stimmt
@@ -59,20 +59,32 @@ def bestes_kmeans(X, k=K, starts=STARTS):
     return beste[1], beste[2], beste[3]
 
 
+SEITE = 0.25   # so viel mehr Platz rechts als links (oder umgekehrt) heisst: Platz-Gruppe, sonst "vorne"
+
+
+def _seite(m):
+    """Mehr Platz rechts (+1), links (-1) oder keins von beidem (0)? Aus dem Mittelpunkt einer Gruppe."""
+    unterschied = (m[3] - m[1]) + 0.5 * (m[4] - m[0])
+    return 1 if unterschied > SEITE else (-1 if unterschied < -SEITE else 0)
+
+
 def ordne(mitte, gruppe, verlauf):
-    """Gruppen von links nach rechts nummerieren (Platz links, vorne, rechts), damit die Farben immer gleich liegen.
-    Das ist nur Sortierung zur Anzeige; die Gruppen selbst hat k-Means gefunden."""
-    rang = np.argsort(np.argsort(mitte[:, 3] - mitte[:, 1]))   # rechts minus links, klein = Platz links
-    umbenennen = lambda g: rang[g]
-    neu_mitte = np.empty_like(mitte)
-    neu_mitte[rang] = mitte
-    return neu_mitte, umbenennen(gruppe), [(np.array([m[np.where(rang == j)[0][0]] for j in range(len(m))]),
-                                           umbenennen(g)) for m, g in verlauf]
+    """Gruppen immer gleich nummerieren (zuerst Platz links, dann vorne wenig, vorne viel, zuletzt Platz rechts), damit
+    die Farben bei jeder Fahrt gleich liegen. Das ist nur Sortierung zur Anzeige; die Gruppen selbst hat k-Means gefunden."""
+    reihenfolge = np.lexsort((mitte[:, 2], [_seite(m) for m in mitte]))   # erst nach Seite, dann nach Platz vorne
+    rang = np.empty(len(mitte), int)
+    rang[reihenfolge] = np.arange(len(mitte))
+    neu_mitte = mitte[reihenfolge]
+    return neu_mitte, rang[gruppe], [(m[reihenfolge], rang[g]) for m, g in verlauf]
 
 
-def gruppenname(m):
-    """Beschreibung aus dem Mittelpunkt: wo ist in dieser Gruppe am meisten Platz? Den Namen vergeben wir, nicht die KI."""
-    return "Platz: " + train.AUGEN_NAMEN[int(np.argmax(m))]
+def gruppenname(m, mittel):
+    """Beschreibung aus dem Mittelpunkt einer Gruppe. Den Namen vergeben wir, nicht die KI. mittel = Mittelwert aller
+    Lagen: "viel Platz vorne" heisst mehr als im Durchschnitt."""
+    seite = _seite(m)
+    if seite:
+        return "Mehr Platz " + ("rechts" if seite > 0 else "links")
+    return "Vorne viel Platz" if m[2] >= mittel[2] else "Vorne wenig Platz"
 
 
 def auswerten(X, Y, mitte, gruppe):
@@ -83,7 +95,7 @@ def auswerten(X, Y, mitte, gruppe):
             for j in range(len(mitte))]
 
 
-def _punkte(orte, gruppe, nur=None):
+def _punkte(orte, gruppe):
     f = train.fenster
     for (x, y), g in zip(orte, gruppe):
         pygame.draw.circle(f, FARBEN[g], (int(x), int(y)), 3)
@@ -119,7 +131,7 @@ def zeige(X, Y, orte):
             pygame.draw.circle(train.fenster, FARBEN[j], (x0 + 24, y0 + 22), 9)
             anteil = float((g_jetzt == j).mean())
             schreibe(f"Gruppe {j + 1}: {anteil * 100:.0f} % der Lagen", (x0 + 42, y0 + 11), train.font_fett, TEXT)
-            schreibe(gruppenname(m_jetzt[j]), (x0 + 42, y0 + 36), train.font_klein, GRAU)
+            schreibe(gruppenname(m_jetzt[j], Xa.mean(0)), (x0 + 42, y0 + 36), train.font_klein, GRAU)
             for i in range(5):   # so sehen die 5 Augen im Schnitt in dieser Gruppe
                 pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16 + i * 30, y0 + 60, 22, 36), border_radius=4)
                 h = int(36 * float(m_jetzt[j][i]))

@@ -187,7 +187,11 @@ def test_sortieren_findet_gruppen():
     assert (gruppe == wahr).mean() > 0.99, "drei getrennte Haufen muessen gefunden werden"
     assert np.allclose(mitte, mitten, atol=0.05)
     assert len(verlauf) >= 2 and np.array_equal(verlauf[-1][1], gruppe)
-    assert [sortieren.gruppenname(m) for m in mitte] == ["Platz: schräg links", "Platz: vorne", "Platz: schräg rechts"]
+    assert [sortieren.gruppenname(m, X.mean(0)) for m in mitte] == ["Mehr Platz links", "Vorne viel Platz", "Mehr Platz rechts"]
+    # zwei Gruppen "vorne": die mit weniger Platz vorne kommt zuerst, die Nummern bleiben bei jedem Lauf gleich
+    vorn = np.array([[0.1, 0.2, 0.3, 0.2, 0.1], [0.1, 0.2, 0.8, 0.2, 0.1], [0.1, 0.7, 0.2, 0.1, 0.1]])
+    m2, g2, _ = sortieren.ordne(vorn, np.array([0, 1, 2]), [(vorn, np.array([0, 1, 2]))])
+    assert np.allclose(m2[:, 2], [0.2, 0.3, 0.8]) and list(g2) == [1, 2, 0]
     m1, g1, _ = sortieren.bestes_kmeans(X)
     m2, g2, _ = sortieren.bestes_kmeans(X)
     assert np.array_equal(g1, g2)
