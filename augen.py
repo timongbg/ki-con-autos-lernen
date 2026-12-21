@@ -1,8 +1,13 @@
-"""Augen zuhalten: Das gespeicherte beste Auto faehrt, und du schaltest einzelne Augen (Sensoren) ab.
+"""Augen zuhalten: Ein fertig trainiertes Auto faehrt, und du schaltest einzelne Augen (Sensoren) ab.
 So sieht man live, welches Auge das Netz wirklich braucht. Das Gehirn ist klein genug, um das nachzupruefen.
 
-Start:  python augen.py            (braucht bestes_netz.pkl, entsteht bei jedem Training)
-In start.py: Taste G im Training. Dort E = zurueck.
+Es faehrt immer das feste Referenz-Netz (referenz_netz.pkl), nicht das Netz aus dem letzten Training:
+Nach 1 bis 3 Versuchen in Mission 1 schafft das gespeicherte Netz selbst mit allen Augen oft keine Runde
+(gemessen 2, 10 und 12 von 20), dann gaebe es nichts zu vergleichen. Das Referenz-Netz ist wie in
+Mission 1 trainiert (30 Versuche, Samen 1) und schafft alle 16 Runden auf den 8 Strecken im Ordner.
+
+Start:  python augen.py
+In start.py: Mission 3 im Menue. Dort E = zurueck.
 
 Tasten:  1-5 = Auge aus/an (links ... rechts),  0 = alle Augen wieder an,  E = Ende
 """
@@ -31,13 +36,17 @@ def _haken(taste):
         _alter_haken(taste)   # start.py kann hier Weiter werfen (N, B, ...)
 
 
+REFERENZ = os.path.join(train.ordner, "referenz_netz.pkl")
+
+
 def lade_netz():
-    """Bestes gespeichertes Netz laden. None, wenn es noch keins gibt."""
-    if not os.path.exists(train.DATEI):
+    """Referenz-Netz laden (siehe oben); fehlt es, das zuletzt trainierte. None, wenn es keins gibt."""
+    datei = REFERENZ if os.path.exists(REFERENZ) else train.DATEI
+    if not os.path.exists(datei):
         return None, None
     config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
                          neat.DefaultStagnation, os.path.join(train.ordner, "config-neat.txt"))
-    with open(train.DATEI, "rb") as f:
+    with open(datei, "rb") as f:
         genom = pickle.load(f)
     return genom, config
 

@@ -160,6 +160,19 @@ def test_augen_zuhalten():
     assert 0.0 <= gesehen[0][2] <= 1.0
 
 
+def test_referenz_netz_faehrt():
+    """Mission 3 und das Menue brauchen ein Netz, das mit allen Augen sicher faehrt (sonst gibt es nichts zu vergleichen)."""
+    import augen
+    genom, config = augen.lade_netz()
+    assert genom is not None
+    netz = neat.nn.FeedForwardNetwork.create(genom, config)
+    for rueck in (False, True):
+        a = Auto(Strecke("track2", rueckwaerts=rueck))
+        while a.lebt and a.frames < train.MAX_FRAMES:
+            augen.fahre(netz, a, set())
+        assert a.runde_fertig
+
+
 def blatt(mit_linie):
     """Kuenstliches Foto der Vorlage: 4 Marker, optional eine schwarze Ellipse durch den Start-Pfeil."""
     bild = np.full((V.H, V.B, 3), 255, np.uint8)

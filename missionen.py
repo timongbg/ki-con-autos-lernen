@@ -86,7 +86,7 @@ TIPP = {}   # letzter Tipp je Mission, wird in der Lektion gezeigt
 
 
 class DekoRennen:
-    """Hintergrund fuer das Menue: das beste gespeicherte Auto faehrt ein paar Runden auf der aktuellen Strecke."""
+    """Hintergrund fuer das Menue: das Referenz-Netz (augen.REFERENZ) faehrt ein paar Runden auf der aktuellen Strecke."""
 
     def __init__(self, anzahl=4, abstand=45):
         import augen   # erst hier, damit missionen.py ohne Fenster importierbar bleibt

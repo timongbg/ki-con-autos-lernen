@@ -106,7 +106,7 @@ python train.py            # nur Training auf track2 (oder: python train.py trac
 python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
-python augen.py            # Augen zuhalten mit dem gespeicherten besten Auto
+python augen.py            # Augen zuhalten mit dem festen Referenz-Netz
 python messungen.py        # alle Messungen aus der Tabelle oben, Ergebnisse als CSV in messdaten/ (ohne Fenster, dauert länger)
 python scan.py foto.jpg    # ein Foto der Vorlage scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
@@ -127,7 +127,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`start.py`](start.py) | Programm für die Con: ein Fenster mit Scan-Bildschirm, Training und Backup-Strecken |
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
-| [`augen.py`](augen.py) | Augen zuhalten: bestes Auto fährt, Sensoren lassen sich einzeln abschalten |
+| [`augen.py`](augen.py) | Augen zuhalten: ein fertig trainiertes Auto fährt, Sensoren lassen sich einzeln abschalten |
+| [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz für Mission 3 und das Menü (30 Versuche auf `track2`, schafft alle 16 Runden auf den 8 Strecken). Das Netz aus Mission 1 (`bestes_netz.pkl`) ist nach wenigen Versuchen oft noch zu schwach: nach 1, 2, 3 Versuchen 2, 10, 12 von 20 Runden mit allen Augen |
 | [`missionen.py`](missionen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Missionen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Mission 1, Taste M) |
 | [`messungen.py`](messungen.py) | Messungen aus der Tabelle „Ergebnisse“ (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen, Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit) |
