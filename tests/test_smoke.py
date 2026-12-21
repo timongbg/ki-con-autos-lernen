@@ -125,6 +125,10 @@ def test_missionen_vollstaendig():
         assert missionen.MISSIONEN[n]["titel"] and missionen.EINFUEHRUNG[n] and missionen.EINFUEHRUNG_FACH[n]
         satz, zeilen, fach = missionen.LEKTION[n]
         assert satz and zeilen and fach
+    # Tipp-Fragen vor Mission 3: zu jeder Wahl im Menue eine Frage mit drei Antworten (Tasten 1 2 3)
+    for art in ("schummeln", "augen"):
+        satz, frage, antworten = missionen.TIPP_FRAGEN[art]
+        assert satz and frage.endswith("?") and len(antworten) == 3
 
 
 def test_lernen_aus_beispielen():

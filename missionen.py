@@ -76,6 +76,17 @@ LEKTION = {
 }
 
 
+# Erst tippen, dann ausprobieren (Predict-Observe-Explain, White & Gunstone 1992; "Predict" in PRIMM):
+# Wer vorher eine Vermutung abgibt, schaut genauer hin und merkt, wenn die KI ihn ueberrascht.
+TIPP_FRAGEN = {
+    "schummeln": ("Punkte gibt es gleich nur noch fürs Nicht-Crashen.", "Was lernen die Autos dann?",
+                  ["Schneller fahren", "Ganz langsam kriechen", "Im Kreis fahren"]),
+    "augen": ("Du hältst dem besten Auto gleich ein Auge zu.", "Was passiert dann?",
+              ["Es fährt weiter wie vorher", "Es fährt etwas schlechter", "Es crasht bald"]),
+}
+TIPP = {}   # letzter Tipp je Mission, wird in der Lektion gezeigt
+
+
 class DekoRennen:
     """Hintergrund fuer das Menue: das beste gespeicherte Auto faehrt ein paar Runden auf der aktuellen Strecke."""
 
@@ -286,6 +297,34 @@ def einfuehrung(mission, hat_strecke, hat_kamera):
     return _warte(zeichne, knoepfe)
 
 
+def tipp(art):
+    """Vor dem Ausprobieren: Besucher tippt, was passieren wird. Gibt "weiter" oder "menue" (zurueck) zurueck."""
+    satz, frage, antworten = TIPP_FRAGEN[art]
+    breite = train.fenster.get_width()
+    kb, abstand = 330, 22
+    x0 = (breite - 3 * kb - 2 * abstand) // 2
+    knoepfe = [Knopf(t, pygame.K_1 + i, i, (x0 + i * (kb + abstand), 432, kb, 64), gross=True)
+               for i, t in enumerate(antworten)]
+    knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (24, 636, 190, 48)))
+
+    def zeichne(maus):
+        f = train.fenster
+        f.fill(train.HG)
+        _kopf("ERST TIPPEN, DANN AUSPROBIEREN")
+        pygame.draw.rect(f, train.KARTE, (150, 150, breite - 300, 250), border_radius=16)
+        _symbol(3, (breite // 2, 210))
+        _mittig(satz, 282, train.font, TEXT)
+        _mittig(frage, 322, train.font_gross, GOLD)
+        _mittig("Falsch tippen ist okay. Am Ende siehst du deinen Tipp nochmal.", 516, train.font_klein, GRAU)
+        train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+
+    wahl = _warte(zeichne, knoepfe)
+    if wahl == "menue":
+        return "menue"
+    TIPP[3] = antworten[wahl]
+    return "weiter"
+
+
 def lektion(mission):
     """Ende einer Mission: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
     satz, zeilen, fach = LEKTION[mission]
@@ -302,6 +341,10 @@ def lektion(mission):
         for i, z in enumerate(zeilen):
             _mittig(z, 350 + i * 38, train.font, TEXT)
         _mittig(fach, 482, train.font_klein, FACH)
+        if getippt:
+            _mittig(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", 528,
+                    train.font_klein, GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
+    getippt = TIPP.pop(mission, None)
     return _warte(zeichne, knoepfe)

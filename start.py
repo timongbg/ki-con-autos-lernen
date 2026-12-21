@@ -192,7 +192,9 @@ def main():
         elif wohin == "intro":
             wahl = missionen.einfuehrung(mission, population is not None, kamera is not None)
             danach = "beispiele" if mission == 2 else "evolution"
-            if wahl in ("schummeln", "augen"):
+            if wahl in ("schummeln", "augen") and missionen.tipp(wahl) == "menue":
+                wohin = "intro"   # Zurueck im Tipp-Bildschirm: wieder zur Erklaerung
+            elif wahl in ("schummeln", "augen"):
                 if population is None:   # noch keine Strecke: eine fertige nehmen
                     backup_nr = (backup_nr + 1) % len(BACKUPS)
                     population = neue_evolution([BACKUPS[backup_nr]])
