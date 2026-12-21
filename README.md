@@ -1,9 +1,9 @@
-# Wie lernt eine KI? Autos lernen fahren, mit und ohne Trainingsdaten
+# Wie lernt eine KI? Autos lernen fahren, mit und ohne Beispiele
 
 Exponat für die **KI-Con 2027 (11.01.2027)** · Einzelarbeit, Timon Gemberg-Wiesike, HSD
 
-Ein Rennspiel, in dem man selbst erlebt, wie eine KI lernt: einmal ohne Trainingsdaten (Mission 1), einmal mit
-Trainingsdaten (Mission 2), und wo beides scheitert (Mission 3). In Mission 1 zeichnen Besucher eine Rennstrecke
+Ein Rennspiel, in dem man selbst erlebt, wie eine KI lernt: einmal ohne Beispiele, nur aus Belohnung (Mission 1), einmal mit
+Beispielen (Mission 2), und wo beides scheitert (Mission 3). In Mission 1 zeichnen Besucher eine Rennstrecke
 (mit der Maus oder auf Papier mit Kamera-Scan), und 50 simulierte Autos lernen live, diese Strecke zu fahren.
 Niemand programmiert ihnen das Fahren ein: Die besten Autos jedes Versuchs bekommen „Kinder“ (leicht veränderte
 Kopien ihres Gehirns), und so wird jeder Versuch besser.
@@ -19,8 +19,8 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 
 | Mission | Was man tut | Was man lernt |
 |---|---|---|
-| 1 Ohne Trainingsdaten | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Daten lernen, nur mit Ziel und vielen Versuchen (Neuroevolution) |
-| 2 Mit Trainingsdaten | selbst fahren (WASD), ein Netz macht es nach | KI lernt aus Beispielen, aber nur so gut wie die Beispiele (überwachtes Lernen) |
+| 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
+| 2 Mit Beispielen | selbst fahren (WASD), ein Netz macht es nach | KI lernt aus Beispielen, aber nur so gut wie die Beispiele (überwachtes Lernen) |
 | 3 Wo KI scheitert | Schummel-Belohnung oder Augen zuhalten | KI lernt, was belohnt wird, nicht was gemeint ist; ein kleines Netz kann man prüfen |
 
 ```

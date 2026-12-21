@@ -1,7 +1,7 @@
 """Gefuehrtes Spiel fuer Besucher: "Wie lernt eine KI?" in drei Missionen.
 
-  1  Ohne Trainingsdaten:  Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
-  2  Mit Trainingsdaten:   Besucher faehrt vor, ein Netz macht ihn nach (beispiele.py)
+  1  Ohne Beispiele:      Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
+  2  Mit Beispielen:      Besucher faehrt vor, ein Netz macht ihn nach (beispiele.py)
   3  Wo KI scheitert:      Schummel-Belohnung (train.py) oder Augen zuhalten (augen.py)
 
 Jede Mission beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
@@ -21,10 +21,10 @@ from sim import Auto
 FACH = (120, 170, 255)   # Fachbegriffe: klein und blau, fuer alle, die es genauer wissen wollen
 
 MISSIONEN = {
-    1: {"titel": "Ohne Trainingsdaten",
+    1: {"titel": "Ohne Beispiele",
         "kurz": ["Du malst eine Strecke.", "50 Autos probieren aus,", "wie man fährt.", "Niemand zeigt es ihnen."],
         "fach": "Lernen aus Belohnung: Neuroevolution (NEAT)"},
-    2: {"titel": "Mit Trainingsdaten",
+    2: {"titel": "Mit Beispielen",
         "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Dann korrigierst du sie."],
         "fach": "Überwachtes Lernen"},
     3: {"titel": "Wo KI scheitert",
@@ -57,8 +57,8 @@ EINFUEHRUNG_FACH = {
 }
 
 LEKTION = {
-    1: ("Eine KI kann ohne Trainingsdaten lernen.",
-        ["Sie braucht keine Beispiele, nur ein Ziel und viele Versuche.",
+    1: ("Eine KI kann ohne Beispiele lernen.",
+        ["Sie braucht nur ein Ziel (weit kommen) und viele Versuche.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
          "Gut trainiert fährt sie sogar Strecken, die sie nie gesehen hat."],
         "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),

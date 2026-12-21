@@ -3,8 +3,8 @@
 Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 
 Ablauf (missionen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
-  Menue  -> Mission 1 "Ohne Trainingsdaten": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
-         -> Mission 2 "Mit Trainingsdaten":  selbst fahren, ein Netz macht es nach (beispiele.py)
+  Menue  -> Mission 1 "Ohne Beispiele": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
+         -> Mission 2 "Mit Beispielen":     selbst fahren, ein Netz macht es nach (beispiele.py)
          -> Mission 3 "Wo KI scheitert":     Schummel-Belohnung oder Augen zuhalten (augen.py)
   E beendet eine Mission und zeigt, was man gelernt hat; danach wieder das Menue.
   Tasten fuer den Vorfuehrer im Training: N = naechster Besucher (Menue), M = malen, B = Backup-Strecke,
