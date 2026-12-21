@@ -45,7 +45,7 @@ EINFUEHRUNG = {
         "Dann lernt ein Netz, dich nachzumachen, und fährt allein.",
         "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
         "",
-        "Tipp: Fahr sauber. Die KI lernt auch deine Fehler mit."],
+        "Tipp: Fahr sauber. Fehler, die du immer wiederholst, lernt die KI mit."],
     3: ["Eine KI lernt genau das, wofür sie Punkte bekommt.",
         "",
         "Schummeln: Punkte gibt es nur fürs Nicht-Crashen. Was lernen sie?",
