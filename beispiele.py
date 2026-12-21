@@ -322,6 +322,7 @@ def mitlenken(netz, X, Y, spur, nummer):
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     auto = Auto(train.strecke)
     lenkung, frame, neu, korrekturen = 0.0, 0, 0, 0
+    vorher_taste = False   # Korrekturen = wie oft du eingegriffen hast (Tastendruck), nicht wie viele Bilder
     verlauf = []   # die letzten Sensorwerte: deine Taste gehoert zu dem, was du vor AUSGLEICH Bildern gesehen hast
     while frame < KORREKTUR_ZEIT:
         tasten = neue_tasten()
@@ -345,14 +346,16 @@ def mitlenken(netz, X, Y, spur, nummer):
             X.append(verlauf[-1 - AUSGLEICH])
             Y.append((lenkung, gas))
             neu += 1
-            korrekturen += 1
+            if not vorher_taste:
+                korrekturen += 1
+        vorher_taste = taste
         auto.schritt(aus[0], aus[1])          # gefahren wird, was die KI will, nicht was du drueckst
         spur.append((auto.x, auto.y))
         frame += 1
         if not auto.lebt or auto.runde_fertig:
             auto, lenkung, verlauf = Auto(train.strecke), 0.0, []
         zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
-        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Die KI fährt. Drück nur, wenn sie falsch fährt.")
+        titel_kasten(f"Lenk mit! ({nummer}. Durchgang)", "Die KI fährt. Drück nur, wenn sie falsch fährt.")
         x0, b = streifen("Du korrigierst", "Schritt 4 von 4: Keine Taste heißt „passt so“")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
