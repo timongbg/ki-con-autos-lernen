@@ -258,6 +258,15 @@ def messe_beispiele(laeufe=20):
     speichere_csv("beispiele", zeilen)
 
 
+def gleiche_gruppierung(g1, g2, k=3):
+    """Wie aehnlich sind zwei Gruppierungen derselben Lagen? Anteil der Lagen, die in beiden zusammen bleiben, bei der
+    besten Zuordnung der Gruppennummern (die Nummern selbst sind beliebig)."""
+    import itertools
+    import numpy as np
+    g1, g2 = np.asarray(g1), np.asarray(g2)
+    return max(float((g1 == np.array(p)[g2]).mean()) for p in itertools.permutations(range(k)))
+
+
 def messe_sortieren(laeufe=20):
     """Clustering (sortieren.py): k-Means mit K = 3 auf den Augenwerten der 30 s Vorfahren, ohne Tasten.
     Gemessen wird, ob die Gruppen etwas mit dem zu tun haben, was der Fahrer gedrueckt hat:
@@ -298,7 +307,7 @@ def messe_sortieren(laeufe=20):
                            "anteil_gross": round(max(z["anteil"] for z in stand), 3),
                            "spreizung": round(max(l) - min(l), 3),
                            "eta2": round(float(zwischen / ((lenken - lenken.mean()) ** 2).sum()), 3),
-                           "gleiche_gruppierung": round(float((gruppe == g2).mean()), 3)})
+                           "gleiche_gruppierung": round(gleiche_gruppierung(gruppe, g2), 3)})
         teil = [z for z in zeilen if z["fahrer"] == name]
         print(f"  {name}: Spreizung (Median) {statistics.median(z['spreizung'] for z in teil):.2f}, "
               f"eta2 (Median) {statistics.median(z['eta2'] for z in teil):.2f}, "
