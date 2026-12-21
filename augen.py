@@ -63,11 +63,11 @@ def zeichne(auto, genom, config, blind, stand):
         train.male_strahlen(auto)
     farbe = GOLD if auto.runde_fertig else (grafik.ART_FARBEN[0] if auto.lebt else (95, 95, 102))
     train.male_auto(auto, farbe)
-    train.hud_titel("Augen zuhalten", "Was braucht das Auto wirklich?")
+    train.hud_titel("Drück 1 bis 5", "Ein Auge zu. Fährt das Auto noch?")
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
     schreibe("AUGEN ZUHALTEN", (x0 + 2, 4), train.font_gross)
-    schreibe("Welches Auge braucht das Gehirn?", (x0 + 4, 60), train.font_klein, GRAU)
+    schreibe("Mission 3: Was braucht das Gehirn wirklich?", (x0 + 4, 60), train.font_klein, GRAU)
     # Fortschritt dieser Fahrt
     train.karte(x0, 92, b, 96, "Diese Fahrt")
     anteil = auto.anteil()

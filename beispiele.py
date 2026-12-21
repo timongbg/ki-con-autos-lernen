@@ -234,8 +234,8 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
             neu += len(fahrt)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
-        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "A D lenken    W Gas    S Bremse")
-        x0, b = streifen("Du fährst vor", "Die KI schaut dir beim Fahren zu")
+        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Die KI macht alles nach, auch Fehler.")
+        x0, b = streifen("Du fährst vor", "Schritt 1 von 4: Die KI schaut dir zu")
         rest = 1 - frame / FAHRZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * FAHRZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -351,8 +351,8 @@ def mitlenken(netz, X, Y, spur, nummer):
         if not auto.lebt or auto.runde_fertig:
             auto, lenkung, verlauf = Auto(train.strecke), 0.0, []
         zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
-        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Das Auto fährt die KI. Drück nur, wenn sie falsch fährt.")
-        x0, b = streifen("Du korrigierst", "Die KI fährt, deine Tasten sind neue Beispiele")
+        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Die KI fährt. Drück nur, wenn sie falsch fährt.")
+        x0, b = streifen("Du korrigierst", "Schritt 4 von 4: Keine Taste heißt „passt so“")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -362,8 +362,8 @@ def mitlenken(netz, X, Y, spur, nummer):
         zeichne_netz_eingabe(augen, lenkung, gas, 200, ki_lenkung=aus[0])
         if neu >= MIN_BEISPIELE:
             zeichne_knopf("Fertig: neu lernen lassen", "oder hier klicken")
-        zeilen_unten(["Keine Taste heißt: passt so.", "Drückst du, merkt sich die KI",
-                      "deine Korrektur für genau diese Lage.", "Die hat ihr beim Vorfahren gefehlt."])
+        zeilen_unten(["Warum mitlenken?", "Die KI gerät in Lagen, die du beim",
+                      "Vorfahren nie gezeigt hast. Genau dort", "lernt sie jetzt von dir."])
         train.leiste([("A D", "mitlenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
         pygame.display.flip()
@@ -381,7 +381,7 @@ def lerne(X, Y, spur):
             fehler.append(netz.lerne(Xa, Ya))
         zeichne_strecke([], spur=spur)
         titel_kasten("Die KI lernt von dir …", f"aus {len(X)} Beispielen (blau = deine Fahrt)")
-        streifen("Die KI lernt", f"Lernrunde {len(fehler)} von {EPOCHEN}")
+        streifen("Die KI lernt", f"Schritt 2 von 4: Lernrunde {len(fehler)} von {EPOCHEN}")
         zeichne_kurve(fehler, 92)
         zeichne_netz(netz, 254, X[len(X) // 2], None, h=260)
         zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Sie vergleicht ihre Antwort mit deiner",
@@ -423,7 +423,7 @@ def ki_faehrt(netz, anzahl, verlauf=None):
                     break
             zeichne_strecke([(auto, GOLD if auto.runde_fertig else grafik.ART_FARBEN[0])], strahlen_von=auto)
             titel_kasten("Die KI fährt allein", f"gelernt aus {anzahl} Beispielen von dir")
-            x0, b = streifen("Die KI fährt", "allein, mit dem, was sie von dir gelernt hat")
+            x0, b = streifen("Die KI fährt", "Schritt 3 von 4: Hände weg, sie fährt allein")
             train.karte(x0, 92, b, 100, "Wie weit kommt die KI?")
             train.schreibe_rechts(f"{beste * 100:.0f} %", x0 + b - 14, 94, train.font_zahl, GOLD)
             pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 142, b - 32, 12), border_radius=6)
@@ -434,7 +434,7 @@ def ki_faehrt(netz, anzahl, verlauf=None):
             zeichne_netz(netz, 204, augen, aus, h=232)
             zeichne_knopf("Mitlenken: KI korrigieren", "du zeigst ihr ihre Fehler")
             zeilen_unten(["Sie wird nur so gut wie deine Beispiele.", "Wo du nie warst, weiß sie nicht weiter.",
-                          "Beim Mitlenken fährt die KI, und du", "zeigst ihr genau dort, was richtig ist."])
+                          "Fährt sie falsch? Dann lenk mit", "und zeig ihr genau dort, was richtig ist."])
             train.leiste([("Enter", "mitlenken"), ("E", "Mission beenden"), ("N", "Menü"), ("Esc", "Ende")])
             pygame.display.flip()
             train.uhr.tick(train.FPS)
