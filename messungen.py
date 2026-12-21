@@ -44,6 +44,9 @@ reaktion:  Hilft Mitlenken auch, wenn der Mitlenker langsam reagiert wie ein Men
 fremd:     Kommt die KI aus Beispielen (30 s Vorfahren auf track2) auch auf fremden Strecken klar? Je Testfahrer
            10 Laeufe, jedes Netz faehrt track1 und die 6 Teststrecken vorwaerts und rueckwaerts.
            -> messdaten/beispiele_fremd.csv
+uebung:    Braucht die Evolution die unsichtbaren Uebungsfahrten (rueckwaerts, schmaler)? Je Samen 0-9 einmal
+           mit allen 4 Fahrten und einmal nur mit der sichtbaren, 30 Versuche auf track2, dann track1 und
+           die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
 """
 import io
 import contextlib
@@ -57,7 +60,7 @@ ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
-                                                               "fremd"]
+                                                               "fremd", "uebung"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -396,6 +399,34 @@ def messe_fremd(laeufe=10):
     speichere_csv("beispiele_fremd", zeilen)
 
 
+def messe_uebung(versuche=30):
+    """Evolution mit und ohne die unsichtbaren Uebungsfahrten, getestet auf nie gesehenen Strecken."""
+    from sim import Strecke
+    namen = ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken")) if p.endswith(".png")]
+    print(f"Uebungsfahrten: Samen {SAMEN[0]}-{SAMEN[-1]}, je {versuche} Versuche, mit und ohne", flush=True)
+    zeilen = []
+    for modus in ("alle_4", "nur_sichtbar"):
+        for samen in SAMEN:
+            train.lade_strecke(["track2"])
+            if modus == "nur_sichtbar":
+                train.laeufe = [train.laeufe[0]]
+            population = neat.Population(config, seed=samen)
+            with contextlib.redirect_stdout(io.StringIO()):
+                population.run(train.bewerte, versuche)
+            netz = neat.nn.FeedForwardNetwork.create(population.best_genome, config)
+            for strecke in namen:
+                for rueck in (False, True):
+                    a = Auto(Strecke(strecke, rueckwaerts=rueck))
+                    while a.lebt and a.frames < train.MAX_FRAMES:
+                        aus = netz.activate(a.messe_sensoren())
+                        a.schritt(aus[0], aus[1])
+                    zeilen.append({"modus": modus, "samen": samen, "strecke": strecke, "rueckwaerts": int(rueck),
+                                   "runde": int(a.runde_fertig)})
+        teil = [z for z in zeilen if z["modus"] == modus]
+        print(f"  {modus}: {sum(z['runde'] for z in teil)}/{len(teil)} ganze Runden auf fremden Strecken", flush=True)
+    speichere_csv("uebungsfahrten", zeilen)
+
+
 def messe_dauer(samen_liste=range(10), hoechstens=15):
     """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Mission 1."""
     class Fertig(Exception):
@@ -543,3 +574,5 @@ if __name__ == "__main__":
         messe_reaktion()
     if "fremd" in WAHL:
         messe_fremd()
+    if "uebung" in WAHL:
+        messe_uebung()
