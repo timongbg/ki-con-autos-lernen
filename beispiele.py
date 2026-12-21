@@ -238,7 +238,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
             neu += len(fahrt)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
-        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Die KI macht alles nach, auch Fehler.")
+        titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Immer gleiche Fehler lernt die KI mit.")
         x0, b = streifen("Du fährst vor", "Schritt 1 von 5: Die KI schaut dir zu")
         rest = 1 - frame / FAHRZEIT
         train.karte(x0, 92, b, 96, "Zeit")
