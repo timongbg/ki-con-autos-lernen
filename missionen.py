@@ -8,7 +8,6 @@ Jede Mission beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gele
 Hier stehen nur die Bildschirme (Menue, Einfuehrung, Lektion); den Ablauf steuert start.py.
 Bedienung: mit der Maus klicken oder die Taste, die auf dem Knopf steht.
 """
-import math
 import sys
 
 import neat
@@ -16,7 +15,7 @@ import pygame
 
 import grafik
 import train
-from train import schreibe, GOLD, ROT, TEXT, GRAU
+from train import schreibe, GOLD, TEXT, GRAU
 from sim import Auto
 
 FACH = (120, 170, 255)   # Fachbegriffe: klein und blau, fuer alle, die es genauer wissen wollen
@@ -35,21 +34,21 @@ MISSIONEN = {
 
 EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
-        "Am Anfang ist das Gehirn zufällig: die Autos fahren gegen die Wand.",
-        "Die besten Autos bekommen Kinder, die ein bisschen anders sind.",
+        "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
+        "Die besten bekommen Kinder, die ein bisschen anders sind.",
         "Versuch für Versuch kommen sie weiter. Ganz ohne Beispiele.",
         "",
         "Wo sollen sie fahren?"],
     2: ["Jetzt bist du der Lehrer: Du fährst 30 Sekunden mit W A S D.",
-        "Jeder Moment wird ein Beispiel: was die Augen sehen und was du drückst.",
+        "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
         "Daraus lernt ein Netz, dich nachzumachen. Dann fährt es allein.",
-        "Wenn es Fehler macht: Lenk mit und zeig ihm, was richtig ist.",
+        "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
         "",
         "Tipp: Fahr sauber. Die KI lernt auch deine Fehler mit."],
     3: ["Eine KI lernt genau das, wofür sie Punkte bekommt.",
         "",
-        "Schummeln: Punkte gibt es nur noch fürs Nicht-Crashen. Was lernen die Autos?",
-        "Augen zuhalten: Schalte beim besten Auto einzelne Augen ab. Fährt es noch?"],
+        "Schummeln: Punkte gibt es nur fürs Nicht-Crashen. Was lernen sie?",
+        "Augen zuhalten: Schalte beim besten Auto Augen ab. Fährt es noch?"],
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
@@ -59,19 +58,18 @@ EINFUEHRUNG_FACH = {
 
 LEKTION = {
     1: ("Eine KI kann ohne Trainingsdaten lernen.",
-        ["Sie braucht nur ein Ziel (möglichst weit kommen) und viele Versuche.",
-         "Die Evolution behält, was funktioniert, und probiert Neues aus.",
+        ["Sie braucht nur ein Ziel (weit kommen) und viele Versuche.",
+         "Die Evolution behält, was klappt, und probiert Neues aus.",
          "So lernt sie sogar Strecken, die es vorher nie gab."],
         "Fachbegriff: Neuroevolution (hier NEAT). Netze werden nicht trainiert, sondern gezüchtet."),
     2: ("Eine KI kann aus Beispielen lernen.",
-        ["Das Lernen selbst dauert nur Sekunden, aber jemand muss vorfahren.",
-         "Sie wird nur so gut wie ihre Beispiele, meist sogar etwas schlechter.",
-         "Wo du nie gefahren bist, weiß sie nicht weiter. Mitlenken hilft genau dort."],
+        ["Das Lernen dauert nur Sekunden, aber jemand muss vorfahren.",
+         "Sie wird nur so gut wie ihre Beispiele, meist etwas schlechter.",
+         "Wo du nie warst, weiß sie nicht weiter. Mitlenken hilft genau dort."],
         "Fachbegriffe: überwachtes Lernen, Imitationslernen. Mitlenken heißt in der Forschung DAgger."),
     3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
-        ["Beim Schummeln kriechen die Autos: langsam fahren ist am sichersten.",
-         "Und weil das Gehirn so klein ist, kann man nachprüfen,",
-         "welches Auge es wirklich braucht."],
+        ["Beim Schummeln kriechen die Autos: Langsam ist am sichersten.",
+         "Das Gehirn ist so klein, dass man jedes Auge einzeln prüfen kann."],
         "Fachbegriffe: Reward Hacking, erklärbare KI."),
 }
 
@@ -96,7 +94,7 @@ class DekoRennen:
         self.netz = neat.nn.FeedForwardNetwork.create(genom, config) if genom else None
         self.autos, self.anzahl, self.abstand, self.bild = [], anzahl, abstand, 0
 
-    def zeichne(self):
+    def zeichne(self, schleier=165, rechts=False):
         f = train.fenster
         buehne = train.hintergrund.copy()
         if self.netz:
@@ -112,14 +110,18 @@ class DekoRennen:
             finally:
                 train.fenster = alt
         # Strecke fuellt das ganze Fenster (etwas vergroessert), abgedunkelt, damit die Karten gut lesbar sind
-        faktor = max(f.get_width() / buehne.get_width(), f.get_height() / buehne.get_height())
-        gross = pygame.transform.smoothscale(buehne, (int(buehne.get_width() * faktor),
-                                                      int(buehne.get_height() * faktor)))
-        f.blit(gross, ((f.get_width() - gross.get_width()) // 2, (f.get_height() - gross.get_height()) // 2))
+        if rechts:   # Menue: Strecke in Originalgroesse rechtsbuendig (scharf, nicht hochskaliert)
+            f.fill(train.HG)
+            f.blit(buehne, (f.get_width() - buehne.get_width(), 0))
+        else:
+            faktor = max(f.get_width() / buehne.get_width(), f.get_height() / buehne.get_height())
+            gross = pygame.transform.smoothscale(buehne, (int(buehne.get_width() * faktor),
+                                                          int(buehne.get_height() * faktor)))
+            f.blit(gross, ((f.get_width() - gross.get_width()) // 2, (f.get_height() - gross.get_height()) // 2))
         self.bild += 1
-        schleier = pygame.Surface(f.get_size(), pygame.SRCALPHA)
-        schleier.fill((10, 10, 16, 165))
-        f.blit(schleier, (0, 0))
+        dunkel = pygame.Surface(f.get_size(), pygame.SRCALPHA)
+        dunkel.fill((10, 10, 16, schleier))
+        f.blit(dunkel, (0, 0))
 
 
 _deko = None
@@ -135,7 +137,20 @@ def _tastenname(taste):
         taste, pygame.key.name(taste).upper())
 
 
-def _warte(zeichne, knoepfe):
+def _umbrechen(text, schrift, breite):
+    """Text in Zeilen teilen, die hoechstens `breite` Pixel breit sind."""
+    zeilen, zeile = [], ""
+    for wort in text.split():
+        probe = (zeile + " " + wort).strip()
+        if schrift.size(probe)[0] > breite and zeile:
+            zeilen.append(zeile)
+            zeile = wort
+        else:
+            zeile = probe
+    return zeilen + [zeile] if zeile else zeilen
+
+
+def _warte(zeichne, knoepfe, knoepfe_malen=True):
     """Bildschirm zeigen, bis ein Knopf geklickt oder seine Taste gedrueckt wird. Gibt dessen Wert zurueck."""
     uhr = pygame.time.Clock()
     bild = 0
@@ -156,7 +171,7 @@ def _warte(zeichne, knoepfe):
                     if k.rect.collidepoint(e.pos):
                         return k.wert
         zeichne(maus)
-        for k in knoepfe:
+        for k in knoepfe if knoepfe_malen else ():
             _male_knopf(k, k.rect.collidepoint(maus))
         if bild < 8:   # sanft einblenden statt hart umschalten
             schwarz = pygame.Surface(train.fenster.get_size(), pygame.SRCALPHA)
@@ -185,57 +200,66 @@ def _male_knopf(k, ueber):
     schreibe(k.text, (x + tb + 12, k.rect.centery - schrift.get_height() // 2), schrift, TEXT)
 
 
-def _mittig(text, y, schrift, farbe=TEXT):
-    b = schrift.size(text)[0]
-    schreibe(text, ((train.fenster.get_width() - b) // 2, y), schrift, farbe)
+TAFEL = 720   # Breite der linken Tafel; rechts davon faehrt das echte Rennen weiter
 
 
-def _kopf(titel, unterzeile=None, farbe=TEXT):
-    """Ueberschrift oben: roter Balken, grosser Titel, darunter eine Zeile."""
+def _tafel(maus=None):
+    """Hintergrund fuer alle Bildschirme ausser dem Spiel: rechts das Rennen, links eine dunkle Tafel."""
+    global _deko
+    if _deko is None:
+        _deko = DekoRennen()
     f = train.fenster
+    _deko.zeichne(schleier=40, rechts=True)
+    tafel = pygame.Surface((TAFEL, f.get_height()), pygame.SRCALPHA)
+    tafel.fill((12, 13, 19, 238))
+    f.blit(tafel, (0, 0))
     pygame.draw.rect(f, train.AKZENT, (0, 0, f.get_width(), 6))
-    _mittig(titel, 34, train.font_titelseite, farbe)
-    if unterzeile:
-        _mittig(unterzeile, 34 + train.font_titelseite.get_height() + 2, train.font, GRAU)
 
 
-def _symbol(nummer, mitte, faktor=2.2):
-    """Kleines Bild fuer jede Mission, mit den echten Autos aus dem Spiel (vergroessert)."""
-    x, y = mitte
-    k = faktor
-    if nummer == 1:   # viele Autos (eine Population), verschiedene Familien
-        for i in range(5):
-            train.male_auto_gross(x - 30 * k + i * 15 * k, y + ((i % 2) * 6 - 3) * k, -20 + i * 10,
-                                  grafik.ART_FARBEN[[0, 1, 0, 2, 3][i]], k)
-    elif nummer == 2:   # du faehrst vor (blau), die KI faehrt hinterher (orange) auf deiner Spur
-        spur = [(x - 44 * k, y + 8 * k), (x - 18 * k, y - 2 * k), (x + 12 * k, y + 3 * k), (x + 40 * k, y - 6 * k)]
-        for i in range(len(spur) - 1):
-            pygame.draw.line(train.fenster, (80, 160, 255), spur[i], spur[i + 1], 3)
-        train.male_auto_gross(x + 26 * k, y - 2 * k, -14, (80, 160, 255), k)
-        train.male_auto_gross(x - 18 * k, y - 2 * k, -8, grafik.ART_FARBEN[0], k)
-    else:   # ein Auto mit 5 Augen, eines davon zugehalten
-        fuss = (x, y + 14 * k)
-        for nr, winkel in enumerate((-90, -45, 0, 45, 90)):
-            w = math.radians(winkel - 90)
-            laenge = 28 * k if nr != 1 else 16 * k
-            ende = (fuss[0] + math.cos(w) * laenge, fuss[1] + math.sin(w) * laenge * 0.8)
-            pygame.draw.line(train.fenster, train.STRAHL if nr != 1 else (120, 60, 70), fuss, ende, 3)
-            pygame.draw.circle(train.fenster, train.STRAHL if nr != 1 else (120, 60, 70), (int(ende[0]), int(ende[1])), 4)
-        w = math.radians(-45 - 90)
-        e = (fuss[0] + math.cos(w) * 20 * k, fuss[1] + math.sin(w) * 16 * k)
-        pygame.draw.line(train.fenster, ROT, (e[0] - 9, e[1] - 9), (e[0] + 9, e[1] + 9), 5)
-        pygame.draw.line(train.fenster, ROT, (e[0] - 9, e[1] + 9), (e[0] + 9, e[1] - 9), 5)
-        train.male_auto_gross(fuss[0], fuss[1], -90, grafik.ART_FARBEN[0], k)
+def _ausgeglichen(text, schrift, breite):
+    """Umbruch mit moeglichst gleich langen Zeilen (kein einzelnes Wort allein in der letzten Zeile):
+    die schmalste Breite suchen, bei der es noch genauso viele Zeilen bleiben (wie CSS text-wrap: balance)."""
+    zeilen = _umbrechen(text, schrift, breite)
+    if len(zeilen) < 2:
+        return zeilen
+    unten, oben = breite // 2, breite
+    while unten < oben:
+        mitte = (unten + oben) // 2
+        if len(_umbrechen(text, schrift, mitte)) == len(zeilen):
+            oben = mitte
+        else:
+            unten = mitte + 1
+    return _umbrechen(text, schrift, oben)
+
+
+def _absatz(text, x, y, schrift, farbe, breite=TAFEL - 72, abstand=None):
+    """Linksbuendiger Absatz mit ausgeglichenem Umbruch. Gibt die y-Position unter dem Absatz zurueck."""
+    zeile_h = abstand or schrift.get_height() + 4
+    for z in _ausgeglichen(text, schrift, breite):
+        schreibe(z, (x, y), schrift, farbe)
+        y += zeile_h
+    return y
+
+
+def _kopfzeile(oben, titel, nummer=None):
+    """Oben links: kleine rote Zeile, darunter der Titel; mit Nummer wie in der Liste im Menue."""
+    x = 32
+    if nummer:
+        pygame.draw.rect(train.fenster, train.AKZENT, (32, 34, 64, 96), border_radius=6)
+        ziffer = train.font_gross.render(str(nummer), True, TEXT)
+        train.fenster.blit(ziffer, ziffer.get_rect(center=(64, 82)))
+        x = 116
+    schreibe(oben.upper(), (x + 2, 38), train.font_titel, (235, 70, 90))
+    schreibe(titel.upper(), (x, 58), train.font_gross, TEXT)
 
 
 def menue():
-    """Startbildschirm mit den drei Missionen. Gibt 1, 2 oder 3 zurueck."""
-    breite = train.fenster.get_width()
-    kb, kh, abstand = 400, 400, 28
-    x0 = (breite - 3 * kb - 2 * abstand) // 2
-    karten = {n: pygame.Rect(x0 + (n - 1) * (kb + abstand), 196, kb, kh) for n in MISSIONEN}
-    knoepfe = [Knopf("Los", pygame.K_1 + n - 1, n, (r.x + 24, r.bottom - 72, r.w - 48, 50), gross=True)
-               for n, r in karten.items()]
+    """Startbildschirm: links die drei Missionen als Liste (wie die Zeitentafel bei einem Rennen), rechts fahren
+    echte Autos mit einem gelernten Netz. Gibt 1, 2 oder 3 zurueck."""
+    breite = TAFEL
+    zeilen_h, abstand, y0 = 140, 14, 178
+    reihen = {n: pygame.Rect(32, y0 + (n - 1) * (zeilen_h + abstand), breite - 64, zeilen_h) for n in MISSIONEN}
+    knoepfe = [Knopf("", pygame.K_1 + n - 1, n, r) for n, r in reihen.items()]
 
     global _deko
     if _deko is None:
@@ -243,31 +267,39 @@ def menue():
 
     def zeichne(maus):
         f = train.fenster
-        _deko.zeichne()
-        _kopf("WIE LERNT EINE KI?", "Probier es selbst aus: Wähle eine Mission.")
-        for n, r in karten.items():
+        _tafel()
+        schreibe("WIE LERNT EINE KI?", (32, 34), train.font_titelseite, TEXT)
+        schreibe("Zwei Wege: ohne Daten und mit Daten. Und wo beides scheitert.", (34, 124), train.font, GRAU)
+        for n, r in reihen.items():
             m = MISSIONEN[n]
             ueber = r.collidepoint(maus)
-            karte = pygame.Surface(r.size, pygame.SRCALPHA)
-            pygame.draw.rect(karte, (34, 36, 48, 245) if ueber else (22, 24, 32, 238), karte.get_rect(), border_radius=14)
-            f.blit(karte, r.topleft)
-            pygame.draw.rect(f, train.AKZENT, (r.x, r.y, r.w, 6), border_top_left_radius=14, border_top_right_radius=14)
-            schreibe(f"0{n}", (r.x + 22, r.y + 14), train.font_gross, (235, 70, 90))
-            schreibe(m["titel"].upper(), (r.x + 96, r.y + 26), train.font_hud, TEXT)
-            _symbol(n, (r.centerx, r.y + 118), 2.0)
-            for i, z in enumerate(m["kurz"]):
-                schreibe(z, (r.x + 28, r.y + 172 + i * 28), train.font, (225, 226, 234))
-            schreibe(m["fach"], (r.x + 28, r.bottom - 106), train.font_klein, FACH)
-        _mittig("Ohne Daten oder mit Daten: zwei Wege, wie eine KI lernen kann.", 622, train.font, (210, 212, 224))
-        train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+            pygame.draw.rect(f, (36, 38, 50) if ueber else (24, 26, 35), r, border_radius=6)
+            pygame.draw.rect(f, train.AKZENT, (r.x, r.y, 64, r.h), border_top_left_radius=6, border_bottom_left_radius=6)
+            ziffer = train.font_gross.render(str(n), True, TEXT)
+            f.blit(ziffer, ziffer.get_rect(center=(r.x + 32, r.centery)))
+            if ueber:
+                pygame.draw.rect(f, GOLD, r, 2, border_radius=6)
+            x = r.x + 86
+            schreibe(m["titel"].upper(), (x, r.y + 12), train.font_hud, GOLD if ueber else TEXT)
+            for i, z in enumerate(_ausgeglichen(" ".join(m["kurz"]), train.font, r.right - x - 24)[:2]):
+                schreibe(z, (x, r.y + 50 + i * 28), train.font, (214, 216, 226))
+            schreibe(m["fach"], (x, r.y + 110), train.font_klein, FACH)
+        hinweis = "Live: Diese Autos lenkt ein Netz, das fahren gelernt hat."
+        b = train.font_klein.size(hinweis)[0] + 28
+        x = f.get_width() - b - 24
+        etikett = pygame.Surface((b, 34), pygame.SRCALPHA)
+        etikett.fill((12, 13, 19, 220))
+        f.blit(etikett, (x, 646))
+        pygame.draw.circle(f, train.AKZENT, (x + 14, 663), 5)
+        schreibe(hinweis, (x + 26, 653), train.font_klein, TEXT)
+        train.leiste([("1 2 3", "Mission wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
-    return _warte(zeichne, knoepfe)
+    return _warte(zeichne, knoepfe, knoepfe_malen=False)
 
 
 def einfuehrung(mission, hat_strecke, hat_kamera):
     """Erklaerung der Mission und Auswahl, wie es weitergeht. Gibt zurueck:
     "malen", "backup", "scan", "weiter" (letzte Strecke), "schummeln", "augen" oder "menue"."""
-    breite = train.fenster.get_width()
     if mission == 3:
         wahl = [("Schummeln", pygame.K_c, "schummeln"), ("Augen zuhalten", pygame.K_g, "augen")]
     else:
@@ -276,22 +308,21 @@ def einfuehrung(mission, hat_strecke, hat_kamera):
             wahl.append(("Papier scannen", pygame.K_SPACE, "scan"))
         if hat_strecke:
             wahl.insert(0, ("Letzte Strecke", pygame.K_RETURN, "weiter"))
-    kb, abstand = 270, 22
-    x0 = (breite - len(wahl) * kb - (len(wahl) - 1) * abstand) // 2
-    knoepfe = [Knopf(t, k, w, (x0 + i * (kb + abstand), 556, kb, 64), gross=True) for i, (t, k, w) in enumerate(wahl)]
-    knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (24, 636, 190, 48)))
+    kb, kh = (TAFEL - 64 - 14) // 2, 56
+    knoepfe = [Knopf(t, k, w, (32 + (i % 2) * (kb + 14), 500 + (i // 2) * (kh + 12), kb, kh), gross=True)
+               for i, (t, k, w) in enumerate(wahl)]
+    knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (32, 642, 170, 44)))
 
     def zeichne(maus):
-        f = train.fenster
-        f.fill(train.HG)
-        _kopf(f"MISSION {mission}: {MISSIONEN[mission]['titel'].upper()}")
-        zeilen = EINFUEHRUNG[mission]
-        hoehe = 150 + len(zeilen) * 34 + 50
-        pygame.draw.rect(f, train.KARTE, (150, 140, breite - 300, hoehe), border_radius=16)
-        _symbol(mission, (breite // 2, 196))
-        for i, z in enumerate(zeilen):
-            _mittig(z, 262 + i * 34, train.font, GOLD if z.endswith("?") else TEXT)
-        _mittig(EINFUEHRUNG_FACH[mission], 140 + hoehe - 40, train.font_klein, FACH)
+        _tafel()
+        _kopfzeile(f"Mission {mission}", MISSIONEN[mission]["titel"], mission)
+        y = 162
+        for z in EINFUEHRUNG[mission]:
+            if not z:
+                y += 14
+                continue
+            y = _absatz(z, 34, y, train.font, GOLD if z.endswith("?") else TEXT, abstand=27) + 10
+        _absatz(EINFUEHRUNG_FACH[mission], 34, max(y + 8, 440), train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)
@@ -300,22 +331,16 @@ def einfuehrung(mission, hat_strecke, hat_kamera):
 def tipp(art):
     """Vor dem Ausprobieren: Besucher tippt, was passieren wird. Gibt "weiter" oder "menue" (zurueck) zurueck."""
     satz, frage, antworten = TIPP_FRAGEN[art]
-    breite = train.fenster.get_width()
-    kb, abstand = 330, 22
-    x0 = (breite - 3 * kb - 2 * abstand) // 2
-    knoepfe = [Knopf(t, pygame.K_1 + i, i, (x0 + i * (kb + abstand), 432, kb, 64), gross=True)
+    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 290 + i * 68, TAFEL - 64, 56), gross=True)
                for i, t in enumerate(antworten)]
-    knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (24, 636, 190, 48)))
+    knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (32, 642, 170, 44)))
 
     def zeichne(maus):
-        f = train.fenster
-        f.fill(train.HG)
-        _kopf("ERST TIPPEN, DANN AUSPROBIEREN")
-        pygame.draw.rect(f, train.KARTE, (150, 150, breite - 300, 250), border_radius=16)
-        _symbol(3, (breite // 2, 210))
-        _mittig(satz, 282, train.font, TEXT)
-        _mittig(frage, 322, train.font_gross, GOLD)
-        _mittig("Falsch tippen ist okay. Am Ende siehst du deinen Tipp nochmal.", 516, train.font_klein, GRAU)
+        _tafel()
+        _kopfzeile("Mission 3: erst tippen", "Was glaubst du?", 3)
+        y = _absatz(satz, 34, 166, train.font, TEXT)
+        _absatz(frage, 34, y + 10, train.font_hud, GOLD)
+        _absatz("Falsch tippen ist okay. Am Ende siehst du deinen Tipp nochmal.", 34, 500, train.font_klein, GRAU)
         train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     wahl = _warte(zeichne, knoepfe)
@@ -328,22 +353,20 @@ def tipp(art):
 def lektion(mission):
     """Ende einer Mission: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
     satz, zeilen, fach = LEKTION[mission]
-    breite = train.fenster.get_width()
-    knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (breite // 2 - 140, 560, 280, 64), gross=True)]
+    knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 600, 280, 56), gross=True)]
 
     def zeichne(maus):
-        f = train.fenster
-        f.fill(train.HG)
-        _kopf("DAS HAST DU GELERNT", None, (235, 70, 90))
-        pygame.draw.rect(f, train.KARTE, (150, 150, breite - 300, 370), border_radius=16)
-        _mittig(satz, 172, train.font_gross, GOLD)
-        _symbol(mission, (breite // 2, 284))
-        for i, z in enumerate(zeilen):
-            _mittig(z, 350 + i * 38, train.font, TEXT)
-        _mittig(fach, 482, train.font_klein, FACH)
+        _tafel()
+        _kopfzeile(f"Mission {mission}: das hast du gelernt", MISSIONEN[mission]["titel"], mission)
+        y = _absatz(satz, 34, 160, train.font_hud, GOLD, abstand=34) + 12
+        for z in zeilen:
+            y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10
+        y = _absatz(fach, 34, y + 10, train.font_klein, FACH)
         if getippt:
-            _mittig(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", 528,
-                    train.font_klein, GOLD)
+            pygame.draw.rect(train.fenster, (36, 38, 50), (32, y + 18, TAFEL - 64, 82), border_radius=6)
+            pygame.draw.rect(train.fenster, GOLD, (32, y + 18, 5, 82))
+            _absatz(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", 50, y + 32,
+                    train.font, GOLD, breite=TAFEL - 100)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     getippt = TIPP.pop(mission, None)
