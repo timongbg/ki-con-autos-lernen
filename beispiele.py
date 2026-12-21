@@ -397,6 +397,9 @@ def lerne(X, Y, spur):
     return netz
 
 
+ZULETZT = {"ergebnisse": [], "beispiele": 0}   # fuer "Das hast du gelernt": was deine KI geschafft hat
+
+
 def ki_faehrt(netz, anzahl, verlauf=None):
     """Schritt 3: Das gelernte Netz faehrt allein, immer wieder. Enter = mitlenken, E = zurueck."""
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
@@ -453,6 +456,7 @@ def spiele(namen=None):
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
     train.legende_an = False   # Tasten setzt jeder Schritt selbst (fahren, lernen, KI faehrt)
+    ZULETZT.update(ergebnisse=[], beispiele=0)   # nicht die Zahlen des vorigen Besuchers zeigen
     try:
         X, Y, spur = [], [], []   # Beispiele sammeln sich ueber alle Fahrten und Korrekturen
         nummer = 1
@@ -464,8 +468,9 @@ def spiele(namen=None):
             # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
             hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
         korrektur = 1
-        ergebnisse = []   # bestes Ergebnis der KI nach jeder Lernrunde (sichtbar: wird sie besser oder schlechter?)
+        ergebnisse = ZULETZT["ergebnisse"] = []   # bestes Ergebnis der KI nach jeder Lernrunde (auch fuer die Lektion)
         while True:
+            ZULETZT["beispiele"] = len(X)
             netz = lerne(X, Y, spur)
             if ki_faehrt(netz, len(X), ergebnisse) == "zurueck":
                 return

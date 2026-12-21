@@ -140,7 +140,7 @@ def _tastenname(taste):
 def _umbrechen(text, schrift, breite):
     """Text in Zeilen teilen, die hoechstens `breite` Pixel breit sind."""
     zeilen, zeile = [], ""
-    for wort in text.split():
+    for wort in (w for w in text.split(" ") if w):   # nur an normalen Leerzeichen trennen ("56\u00a0%" bleibt zusammen)
         probe = (zeile + " " + wort).strip()
         if schrift.size(probe)[0] > breite and zeile:
             zeilen.append(zeile)
@@ -239,6 +239,18 @@ def _absatz(text, x, y, schrift, farbe, breite=TAFEL - 72, abstand=None):
         schreibe(z, (x, y), schrift, farbe)
         y += zeile_h
     return y
+
+
+def _kasten(text, y, farbe, rand=None):
+    """Hervorgehobener Absatz in einem dunklen Kasten mit farbigem Strich links. Hoehe passt sich dem Text an.
+    Gibt die y-Position unter dem Kasten zurueck."""
+    breite = TAFEL - 100
+    zeilen = len(_ausgeglichen(text, train.font, breite))
+    h = 28 + zeilen * 31
+    pygame.draw.rect(train.fenster, (36, 38, 50), (32, y + 18, TAFEL - 64, h), border_radius=6)
+    pygame.draw.rect(train.fenster, rand or farbe, (32, y + 18, 5, h))
+    _absatz(text, 50, y + 32, train.font, farbe, breite=breite, abstand=31)
+    return y + 18 + h
 
 
 def _kopfzeile(titel, nummer=None):
@@ -349,6 +361,32 @@ def tipp(art):
     return "weiter"
 
 
+def _prozent(x):
+    return f"{x * 100:.0f}\u00a0%"   # geschuetztes Leerzeichen: Zahl und % bleiben in einer Zeile
+
+
+def dein_ergebnis(mission):
+    """Ein Satz mit den echten Zahlen dieses Besuchers (oder None). So ist die Lektion nicht fuer alle gleich."""
+    if mission == 1 and train.verlauf:
+        versuche = len(train.verlauf)
+        zeiten = [(i + 1, z) for i, z in enumerate(train.rundenzeiten) if z is not None]
+        if not zeiten:
+            return (f"Deine Autos: {versuche} Versuche, noch keine ganze Runde (bestes Auto {_prozent(max(train.verlauf))}). "
+                    "Meist klappt die erste Runde nach etwa 3 Versuchen.")
+        rekord = min(z for _, z in zeiten)
+        return (f"Deine Autos: erste ganze Runde in Versuch {zeiten[0][0]}, nach {versuche} Versuchen "
+                f"Rekord {train.zahl(rekord)} s.")
+    if mission == 2:
+        import beispiele
+        erg = beispiele.ZULETZT["ergebnisse"]
+        if erg:
+            if len(erg) == 1:
+                return f"Deine KI kam mit {beispiele.ZULETZT['beispiele']} Beispielen {_prozent(erg[0])} weit."
+            return (f"Deine KI kam nach jeder Lernrunde so weit: {', '.join(_prozent(e) for e in erg)}. "
+                    "Dazwischen hast du mitgelenkt.")
+    return None
+
+
 def lektion(mission):
     """Ende einer Mission: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
     satz, zeilen, fach = LEKTION[mission]
@@ -361,12 +399,12 @@ def lektion(mission):
         for z in zeilen:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10
         y = _absatz(fach, 34, y + 10, train.font_klein, FACH)
+        if ergebnis:
+            y = _kasten(ergebnis, y, TEXT, rand=GOLD)
         if getippt:
-            pygame.draw.rect(train.fenster, (36, 38, 50), (32, y + 18, TAFEL - 64, 82), border_radius=6)
-            pygame.draw.rect(train.fenster, GOLD, (32, y + 18, 5, 82))
-            _absatz(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", 50, y + 32,
-                    train.font, GOLD, breite=TAFEL - 100)
+            _kasten(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", y, GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     getippt = TIPP.pop(mission, None)
+    ergebnis = dein_ergebnis(mission)
     return _warte(zeichne, knoepfe)
