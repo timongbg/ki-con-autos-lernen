@@ -528,7 +528,7 @@ def hud_unterwegs(lebende, gesamt):
     schreibe(f"{lebende}", (26, 8), font_gross if lebende < 100 else font_hud)
     breite_zahl = font_gross.size(f"{lebende}")[0]
     schreibe(f"von {gesamt} Autos", (32 + breite_zahl, 14), font_klein, (215, 216, 226))
-    schreibe("FAHREN NOCH", (32 + breite_zahl, 33), font_titel, GRAU)
+    schreibe("fahren noch", (32 + breite_zahl, 33), font_klein, GRAU)
 
 
 def meldungs_kasten(text, y=84):
