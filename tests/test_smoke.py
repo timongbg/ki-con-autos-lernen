@@ -173,6 +173,28 @@ def test_referenz_netz_faehrt():
         assert a.runde_fertig
 
 
+def test_sortieren_findet_gruppen():
+    """k-Means (sortieren.py) findet drei klar getrennte Haufen wieder, nummeriert sie von links nach rechts
+    und gibt bei gleichem Samen dieselbe Gruppierung zurueck."""
+    import numpy as np
+    import sortieren
+    zufall = np.random.default_rng(0)
+    # links viel Platz schraeg links, vorne, rechts viel Platz schraeg rechts (Spalten = 5 Augen)
+    mitten = np.array([[0.1, 0.7, 0.2, 0.1, 0.1], [0.1, 0.2, 0.7, 0.2, 0.1], [0.1, 0.1, 0.2, 0.7, 0.1]])
+    X = np.vstack([m + zufall.normal(0, 0.03, (100, 5)) for m in mitten])
+    mitte, gruppe, verlauf = sortieren.ordne(*sortieren.bestes_kmeans(X))
+    wahr = np.repeat([0, 1, 2], 100)
+    assert (gruppe == wahr).mean() > 0.99, "drei getrennte Haufen muessen gefunden werden"
+    assert np.allclose(mitte, mitten, atol=0.05)
+    assert len(verlauf) >= 2 and np.array_equal(verlauf[-1][1], gruppe)
+    assert [sortieren.gruppenname(m) for m in mitte] == ["Platz: schräg links", "Platz: vorne", "Platz: schräg rechts"]
+    m1, g1, _ = sortieren.bestes_kmeans(X)
+    m2, g2, _ = sortieren.bestes_kmeans(X)
+    assert np.array_equal(g1, g2)
+    # ein Haufen leer geworden (alle Punkte gleich): darf nicht abstuerzen
+    sortieren.bestes_kmeans(np.zeros((150, 5)))
+
+
 def blatt(mit_linie):
     """Kuenstliches Foto der Vorlage: 4 Marker, optional eine schwarze Ellipse durch den Start-Pfeil."""
     bild = np.full((V.H, V.B, 3), 255, np.uint8)

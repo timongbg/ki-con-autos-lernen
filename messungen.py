@@ -63,7 +63,7 @@ ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
-                                                               "fremd", "uebung", "faul", "frueh"]
+                                                               "fremd", "uebung", "faul", "frueh", "sortieren"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -256,6 +256,57 @@ def messe_beispiele(laeufe=20):
         print(f"  {name}: Fahrer crasht im Schnitt {statistics.mean(z['crashs_fahrer'] for z in teil):.1f}-mal in 30 s, "
               f"KI schafft die ganze Runde in {sum(z['runde'] for z in teil)} von {laeufe} Laeufen", flush=True)
     speichere_csv("beispiele", zeilen)
+
+
+def messe_sortieren(laeufe=20):
+    """Clustering (sortieren.py): k-Means mit K = 3 auf den Augenwerten der 30 s Vorfahren, ohne Tasten.
+    Gemessen wird, ob die Gruppen etwas mit dem zu tun haben, was der Fahrer gedrueckt hat:
+    spreizung = Unterschied zwischen der Gruppe mit dem kleinsten und dem groessten mittleren Lenken (-1..1),
+    eta2 = Anteil der Streuung des Lenkens, den die Gruppen erklaeren (0 = nichts, 1 = alles).
+    Dazu die Stabilitaet: findet ein zweiter Durchlauf mit anderen Zufalls-Starts dieselbe Gruppierung?"""
+    import numpy as np
+    import sortieren
+    train.lade_strecke(["track2"])
+    print(f"Sortieren (k-Means, K={sortieren.K}): {laeufe} Laeufe pro Testfahrer", flush=True)
+    zeilen = []
+    fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+    for name, verzoegerung, fehlerquote, abdriften in fahrer:
+        for lauf in range(laeufe):
+            X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften))
+            Xa = np.asarray(X, float)
+            mitte, gruppe, verlauf = sortieren.ordne(*sortieren.bestes_kmeans(Xa))
+            stand = sortieren.auswerten(Xa, Y, mitte, gruppe)
+            beste = None   # zweiter Durchlauf mit anderen Starts (Samen 100 bis 104)
+            for samen in range(100, 100 + sortieren.STARTS):
+                m2, g2, v2 = sortieren.kmeans(Xa, sortieren.K, samen)
+                summe = float(((Xa - m2[g2]) ** 2).sum())
+                if beste is None or summe < beste[0]:
+                    beste = (summe, m2, g2, v2)
+            m2, g2, _ = sortieren.ordne(beste[1], beste[2], beste[3])
+            lenken = np.asarray(Y, float)[:, 0]
+            zwischen = sum((gruppe == j).sum() * (lenken[gruppe == j].mean() - lenken.mean()) ** 2
+                           for j in range(sortieren.K) if (gruppe == j).any())
+            l = [z["lenken"] for z in stand]
+            gesamt = float(((Xa - Xa.mean(0)) ** 2).sum())
+            rest = {}   # welcher Anteil der Streuung der Augenwerte bleibt innerhalb der Gruppen (K = 2, 3, 4)?
+            for k in (2, 3, 4):
+                mk, gk, _ = sortieren.bestes_kmeans(Xa, k)
+                rest[k] = round(float(((Xa - mk[gk]) ** 2).sum()) / gesamt, 3)
+            zeilen.append({"fahrer": name, "lauf": lauf, "beispiele": len(X),
+                           "rest_k2": rest[2], "rest_k3": rest[3], "rest_k4": rest[4],
+                           "anteil_klein": round(min(z["anteil"] for z in stand), 3),
+                           "anteil_gross": round(max(z["anteil"] for z in stand), 3),
+                           "spreizung": round(max(l) - min(l), 3),
+                           "eta2": round(float(zwischen / ((lenken - lenken.mean()) ** 2).sum()), 3),
+                           "gleiche_gruppierung": round(float((gruppe == g2).mean()), 3)})
+        teil = [z for z in zeilen if z["fahrer"] == name]
+        print(f"  {name}: Spreizung (Median) {statistics.median(z['spreizung'] for z in teil):.2f}, "
+              f"eta2 (Median) {statistics.median(z['eta2'] for z in teil):.2f}, "
+              f"zweiter Durchlauf gleich (Median) {statistics.median(z['gleiche_gruppierung'] for z in teil):.2f}, "
+              f"Rest-Streuung K=2/3/4 (Median) {statistics.median(z['rest_k2'] for z in teil):.2f}/"
+              f"{statistics.median(z['rest_k3'] for z in teil):.2f}/{statistics.median(z['rest_k4'] for z in teil):.2f}, "
+              f"kleinste Gruppe im Schnitt {statistics.mean(z['anteil_klein'] for z in teil) * 100:.0f} %", flush=True)
+    speichere_csv("sortieren", zeilen)
 
 
 def lerne_netz(X, Y):
@@ -650,3 +701,5 @@ if __name__ == "__main__":
         messe_faul()
     if "frueh" in WAHL:
         messe_frueh()
+    if "sortieren" in WAHL:
+        messe_sortieren()

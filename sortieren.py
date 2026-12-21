@@ -1,0 +1,144 @@
+"""Clustering (k-Means): Die KI sortiert deine Beispiele in Gruppen, ohne deine Tasten zu sehen.
+Gegenstueck zu beispiele.lerne: dort bekommt das Netz zu jeder Lage die richtige Antwort (ueberwachtes Lernen),
+hier nur die Lagen selbst (unueberwachtes Lernen). Es gibt keine "richtige" Gruppierung zum Abgleichen;
+wie viele Gruppen es gibt (K) und wie man sie nennt, entscheidet der Mensch.
+
+k-Means (Lloyd 1982, Start nach Arthur & Vassilvitskii 2007): 1. Mittelpunkte waehlen, 2. jedes Beispiel
+zum naechsten Mittelpunkt, 3. Mittelpunkte in die Mitte ihrer Gruppe, 2 und 3 wiederholen bis nichts mehr wandert.
+Nur numpy, wie das Netz in beispiele.py.
+"""
+import numpy as np
+import pygame
+
+import grafik
+import train
+from train import schreibe, GOLD, TEXT, GRAU
+
+K = 3                  # Gruppen: Platz links, Platz vorne, Platz rechts. Mit K = 4 teilt sich nur "vorne" nach Tempo auf.
+STARTS = 5             # k-Means kann in einer schlechten Gruppierung enden: mehrmals starten, die engste behalten
+MAX_SCHRITTE = 40
+FARBEN = grafik.ART_FARBEN[:K]
+
+
+def kmeans(X, k=K, samen=0, max_schritte=MAX_SCHRITTE):
+    """Ein Lauf. Gibt (Mittelpunkte, Gruppennummer je Beispiel, Verlauf) zurueck, Verlauf = [(Mittelpunkte, Gruppen)]
+    nach jedem Schritt (fuer die Animation)."""
+    X = np.asarray(X, float)
+    zufall = np.random.default_rng(samen)
+    mitte = [X[zufall.integers(len(X))]]
+    for _ in range(k - 1):   # k-means++: neue Mittelpunkte moeglichst weit von den bisherigen
+        abstand = np.min([((X - m) ** 2).sum(1) for m in mitte], axis=0)
+        if abstand.sum() == 0:
+            mitte.append(X[zufall.integers(len(X))])
+        else:
+            mitte.append(X[zufall.choice(len(X), p=abstand / abstand.sum())])
+    mitte = np.array(mitte)
+    verlauf = []
+    gruppe = ((X[:, None] - mitte[None]) ** 2).sum(2).argmin(1)
+    verlauf.append((mitte.copy(), gruppe))
+    for _ in range(max_schritte):
+        neu = np.array([X[gruppe == j].mean(0) if (gruppe == j).any() else mitte[j] for j in range(k)])
+        gruppe = ((X[:, None] - neu[None]) ** 2).sum(2).argmin(1)
+        verlauf.append((neu.copy(), gruppe))
+        if np.allclose(neu, mitte):
+            break
+        mitte = neu
+    return mitte, gruppe, verlauf
+
+
+def bestes_kmeans(X, k=K, starts=STARTS):
+    """Mehrere Starts, behalten wird der mit der kleinsten Summe quadratischer Abstaende zu den Mittelpunkten."""
+    X = np.asarray(X, float)
+    beste = None
+    for s in range(starts):
+        mitte, gruppe, verlauf = kmeans(X, k, samen=s)
+        summe = float(((X - mitte[gruppe]) ** 2).sum())
+        if beste is None or summe < beste[0]:
+            beste = (summe, mitte, gruppe, verlauf)
+    return beste[1], beste[2], beste[3]
+
+
+def ordne(mitte, gruppe, verlauf):
+    """Gruppen von links nach rechts nummerieren (Platz links, vorne, rechts), damit die Farben immer gleich liegen.
+    Das ist nur Sortierung zur Anzeige; die Gruppen selbst hat k-Means gefunden."""
+    rang = np.argsort(np.argsort(mitte[:, 3] - mitte[:, 1]))   # rechts minus links, klein = Platz links
+    umbenennen = lambda g: rang[g]
+    neu_mitte = np.empty_like(mitte)
+    neu_mitte[rang] = mitte
+    return neu_mitte, umbenennen(gruppe), [(np.array([m[np.where(rang == j)[0][0]] for j in range(len(m))]),
+                                           umbenennen(g)) for m, g in verlauf]
+
+
+def gruppenname(m):
+    """Beschreibung aus dem Mittelpunkt: wo ist in dieser Gruppe am meisten Platz? Den Namen vergeben wir, nicht die KI."""
+    return "Platz: " + train.AUGEN_NAMEN[int(np.argmax(m))]
+
+
+def auswerten(X, Y, mitte, gruppe):
+    """Pro Gruppe: Anteil der Beispiele und was du im Schnitt gedrueckt hast (Lenken -1..1). Fuer die Anzeige."""
+    Y = np.asarray(Y, float)
+    return [{"anteil": float((gruppe == j).mean()),
+             "lenken": float(Y[gruppe == j, 0].mean()) if (gruppe == j).any() else 0.0}
+            for j in range(len(mitte))]
+
+
+def _punkte(orte, gruppe, nur=None):
+    f = train.fenster
+    for (x, y), g in zip(orte, gruppe):
+        pygame.draw.circle(f, FARBEN[g], (int(x), int(y)), 3)
+
+
+def zeige(X, Y, orte):
+    """Schritt 2: k-Means laeuft sichtbar. Danach Enter oder Klick = weiter zum Lernen mit Tasten."""
+    from beispiele import neue_tasten, streifen, titel_kasten, zeichne_strecke, zeilen_unten, zeichne_knopf, FERTIG_KNOPF
+    Xa = np.asarray(X, float)
+    mitte, gruppe, verlauf = ordne(*bestes_kmeans(Xa))
+    stand = auswerten(Xa, Y, mitte, gruppe)
+    train.klicks.clear()
+    schritt, bild = 0, 0
+    while True:
+        tasten = neue_tasten()
+        geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        train.klicks.clear()
+        fertig = schritt >= len(verlauf) - 1
+        if fertig and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt):
+            return
+        if not fertig and bild % 14 == 13:   # ca. 4 Schritte pro Sekunde
+            schritt += 1
+        bild += 1
+        m_jetzt, g_jetzt = verlauf[schritt]
+        zeichne_strecke([])
+        _punkte(orte, g_jetzt)
+        titel_kasten("Die KI sortiert deine Fahrt", f"{len(Xa)} Lagen, jeder Punkt ist eine Lage von dir")
+        x0, b = streifen("Sortieren", f"Schritt 2 von 5: Runde {schritt} von {len(verlauf) - 1}" if not fertig
+                         else "Schritt 2 von 5: Fertig sortiert")
+        for j in range(K):
+            y0 = 92 + j * 116
+            train.karte(x0, y0, b, 108)
+            pygame.draw.circle(train.fenster, FARBEN[j], (x0 + 24, y0 + 22), 9)
+            anteil = float((g_jetzt == j).mean())
+            schreibe(f"Gruppe {j + 1}: {anteil * 100:.0f} % der Lagen", (x0 + 42, y0 + 11), train.font_fett, TEXT)
+            schreibe(gruppenname(m_jetzt[j]), (x0 + 42, y0 + 36), train.font_klein, GRAU)
+            for i in range(5):   # so sehen die 5 Augen im Schnitt in dieser Gruppe
+                pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16 + i * 30, y0 + 60, 22, 36), border_radius=4)
+                h = int(36 * float(m_jetzt[j][i]))
+                pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 16 + i * 30, y0 + 96 - h, 22, h), border_radius=4)
+            if fertig:   # erst am Ende zeigen, was du in dieser Gruppe gedrueckt hast
+                zeile_x = x0 + 190
+                schreibe("Du hast gedrückt", (zeile_x, y0 + 50), train.font_klein, GRAU)
+                pygame.draw.line(train.fenster, GRAU, (zeile_x, y0 + 76), (zeile_x + 140, y0 + 76), 2)
+                pygame.draw.line(train.fenster, GRAU, (zeile_x + 70, y0 + 70), (zeile_x + 70, y0 + 82), 1)
+                schreibe("links", (zeile_x, y0 + 86), train.font_klein, GRAU)
+                train.schreibe_rechts("rechts", zeile_x + 140, y0 + 86, train.font_klein, GRAU)
+                pygame.draw.circle(train.fenster, GOLD, (int(zeile_x + 70 + 66 * stand[j]["lenken"]), y0 + 76), 7)
+        if fertig:
+            zeichne_knopf("Weiter: KI lernen lassen", "jetzt mit deinen Tasten")
+            zeilen_unten(["Die KI hat deine Tasten nie gesehen", "und doch drückst du je Gruppe anders.",
+                          "Fahren kann sie damit noch nicht:", "Dafür braucht sie deine Antworten."])
+        else:
+            zeilen_unten(["So sortiert die KI (k-Means):", "Jedes Beispiel gehört zur nächsten Mitte,",
+                          "dann rutscht jede Mitte in die Mitte", "ihrer Gruppe. Das wiederholt sie."])
+        train.leiste([("Enter", "weiter") if fertig else ("", ""), ("N", "Menü"), ("Esc", "Ende")] if fertig
+                     else [("N", "Menü"), ("Esc", "Ende")])
+        pygame.display.flip()
+        train.uhr.tick(train.FPS)

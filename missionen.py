@@ -1,7 +1,7 @@
 """Gefuehrtes Spiel fuer Besucher: "Wie lernt eine KI?" in drei Missionen.
 
   1  Ohne Beispiele:      Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
-  2  Mit Beispielen:      Besucher faehrt vor, ein Netz macht ihn nach (beispiele.py)
+  2  Mit Beispielen:      Besucher faehrt vor, die KI sortiert die Lagen (sortieren.py), ein Netz macht ihn nach (beispiele.py)
   3  Wo KI scheitert:      Schummel-Belohnung (train.py) oder Augen zuhalten (augen.py)
 
 Jede Mission beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
@@ -26,7 +26,7 @@ MISSIONEN = {
         "fach": "Lernen aus Belohnung: Neuroevolution (NEAT)"},
     2: {"titel": "Mit Beispielen",
         "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Dann korrigierst du sie."],
-        "fach": "Überwachtes Lernen"},
+        "fach": "Überwachtes Lernen, dazu Clustering"},
     3: {"titel": "Wo KI scheitert",
         "kurz": ["Schummle bei der Belohnung", "oder halte einem Auto", "ein Auge zu.", "Was passiert dann?"],
         "fach": "Reward Hacking, Ablation"},
@@ -36,12 +36,13 @@ EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
         "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
         "Die besten bekommen Kinder: Gehirne gemischt, leicht verändert.",
-        "Mit jedem Versuch kommen sie weiter, ohne ein einziges Beispiel.",
+        "Versuch um Versuch kommen sie weiter, ohne ein einziges Beispiel.",
         "",
         "Wo sollen sie fahren?"],
     2: ["Jetzt bist du der Lehrer: Du fährst 30 Sekunden mit W A S D.",
         "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
-        "Daraus lernt ein Netz, dich nachzumachen. Dann fährt es allein.",
+        "Erst sortiert die KI deine Lagen in Gruppen, ohne deine Tasten.",
+        "Dann lernt ein Netz, dich nachzumachen, und fährt allein.",
         "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
         "",
         "Tipp: Fahr sauber. Die KI lernt auch deine Fehler mit."],
@@ -52,7 +53,7 @@ EINFUEHRUNG = {
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
-    2: "Netz 5-8-2, lernt per Backpropagation und Gradientenabstieg (Adam) aus deinen Beispielen",
+    2: "Sortieren: Clustering (k-Means). Lernen: Netz 5-8-2, Backpropagation und Gradientenabstieg (Adam)",
     3: "Reward Hacking: die KI nutzt eine schlecht gewählte Belohnung aus",
 }
 
@@ -66,8 +67,9 @@ LEKTION = {
         ["In Mission 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
          "Das Lernen dauert nur Sekunden, aber jemand muss vorfahren.",
          "Sie wird nur so gut wie ihre Beispiele, meist etwas schlechter.",
-         "Wo du nie warst, weiß sie nicht weiter. Mitlenken hilft genau dort."],
-        "Fachbegriffe: überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
+         "Wo du nie warst, weiß sie nicht weiter. Mitlenken hilft genau dort.",
+         "Sortieren allein bringt ihr das Fahren nicht bei."],
+        "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
     3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
         ["Beim Schummeln kriechen die Autos: Langsam ist am sichersten.",
          "Bei 5 Augen sieht man, wofür das Gehirn jedes einzelne braucht."],
