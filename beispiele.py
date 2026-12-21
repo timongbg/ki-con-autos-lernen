@@ -130,7 +130,7 @@ def zeilen_unten(zeilen, erste_farbe=GOLD):
 
 
 def zeichne_netz(netz, y0, augen=None, aus=None, h=250):
-    """Das Netz rechts im Fenster: Augen links, 8 versteckte Knoten, Lenken und Gas rechts.
+    """Das Netz rechts im Fenster: Augen links, 8 versteckte Knoten, rechts Gas (oben) und Lenken (unten).
     Linien blau = verstaerkt, orange = hemmt, dicker = wichtiger (wie beim Gehirn in train.py)."""
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     train.karte(x0, y0, b, h, "Gehirn der KI (feste Form)")
@@ -138,6 +138,7 @@ def zeichne_netz(netz, y0, augen=None, aus=None, h=250):
     spalten = [len(SENSOR_WINKEL), VERSTECKT, 2]
     xs = [x0 + 118, x0 + 178, x0 + b - 96]
     pos = [[(xs[s], oben + (unten - oben) * (j + 0.5) / n) for j in range(n)] for s, n in enumerate(spalten)]
+    pos[2].reverse()   # Gas oben, Lenken unten: dieselbe Reihenfolge wie beim Gehirn in Mission 1 und 3
     train.gehirn_spalten(x0, y0, xs[1], xs[2])
     # Werte der Knoten fuer die Anzeige (wie aktiv ist jeder Knoten gerade?)
     versteckt = np.tanh(np.asarray(augen) @ netz.W1 + netz.b1) if augen is not None else None
