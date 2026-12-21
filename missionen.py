@@ -241,16 +241,15 @@ def _absatz(text, x, y, schrift, farbe, breite=TAFEL - 72, abstand=None):
     return y
 
 
-def _kopfzeile(oben, titel, nummer=None):
-    """Oben links: kleine rote Zeile, darunter der Titel; mit Nummer wie in der Liste im Menue."""
+def _kopfzeile(titel, nummer=None):
+    """Oben links der Titel; mit Nummer der Mission im roten Feld wie in der Liste im Menue."""
     x = 32
     if nummer:
-        pygame.draw.rect(train.fenster, train.AKZENT, (32, 34, 64, 96), border_radius=6)
+        pygame.draw.rect(train.fenster, train.AKZENT, (32, 34, 64, 80), border_radius=6)
         ziffer = train.font_gross.render(str(nummer), True, TEXT)
-        train.fenster.blit(ziffer, ziffer.get_rect(center=(64, 82)))
+        train.fenster.blit(ziffer, ziffer.get_rect(center=(64, 74)))
         x = 116
-    schreibe(oben.upper(), (x + 2, 38), train.font_titel, (235, 70, 90))
-    schreibe(titel.upper(), (x, 58), train.font_gross, TEXT)
+    schreibe(titel.upper(), (x, 44), train.font_gross, TEXT)
 
 
 def menue():
@@ -315,7 +314,7 @@ def einfuehrung(mission, hat_strecke, hat_kamera):
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile(f"Mission {mission}", MISSIONEN[mission]["titel"], mission)
+        _kopfzeile(MISSIONEN[mission]["titel"], mission)
         y = 162
         for z in EINFUEHRUNG[mission]:
             if not z:
@@ -337,7 +336,7 @@ def tipp(art):
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile("Mission 3: erst tippen", "Was glaubst du?", 3)
+        _kopfzeile("Was glaubst du?", 3)
         y = _absatz(satz, 34, 166, train.font, TEXT)
         _absatz(frage, 34, y + 10, train.font_hud, GOLD)
         _absatz("Falsch tippen ist okay. Am Ende siehst du deinen Tipp nochmal.", 34, 500, train.font_klein, GRAU)
@@ -357,7 +356,7 @@ def lektion(mission):
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile(f"Mission {mission}: das hast du gelernt", MISSIONEN[mission]["titel"], mission)
+        _kopfzeile("Das hast du gelernt", mission)
         y = _absatz(satz, 34, 160, train.font_hud, GOLD, abstand=34) + 12
         for z in zeilen:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10

@@ -266,11 +266,11 @@ def male_strahlen(auto, ziel=None):
 
 # ---------- Bausteine fuer die Anzeige (Kaesten, Tasten, Leiste) ----------
 def karte(x, y, b, h, titel=None):
-    """Kasten im Streifen rechts, optional mit kleinem Titel (Grossbuchstaben, roter Strich davor)."""
+    """Kasten im Streifen rechts, optional mit kleinem Titel (normale Schreibweise, keine Versalien:
+    Versalien-Etiketten ueber jedem Kasten wirken wie eine Vorlage)."""
     pygame.draw.rect(fenster, KARTE, (x, y, b, h), border_radius=10)
     if titel:
-        pygame.draw.rect(fenster, AKZENT, (x + 14, y + 15, 4, 16))
-        schreibe(titel.upper(), (x + 24, y + 11), font_titel, (205, 207, 220))
+        schreibe(titel, (x + 16, y + 10), font_titel, (190, 192, 206))
 
 
 def taste_kaestchen(taste, x, y, hell=True):
@@ -730,9 +730,9 @@ def zeichne_streifen(titel, genom, config, best, live):
     pygame.draw.rect(fenster, HG, (strecke.breite, 0, PANEL, strecke.hoehe))
     schreibe(titel.upper(), (x0 + 2, 4), font_gross)
     unter = "Generation " + titel.split()[-1] if titel.startswith("Versuch") else ""
-    if szene["arten"]:
-        unter += f"  ·  {szene['arten']} " + ("Familie (Art)" if szene["arten"] == 1 else "Familien (Arten)")
-    schreibe(unter.strip(" ·"), (x0 + 4, 60), font_klein, GRAU)
+    if szene["arten"] and unter:
+        unter += f" mit {szene['arten']} " + ("Familie (Art)" if szene["arten"] == 1 else "Familien (Arten)")
+    schreibe(unter, (x0 + 4, 60), font_klein, GRAU)
     # Lernkurve
     karte(x0, 92, b, 196, "Lernkurve")
     jetzt = f"{live * 100:.0f} %"
