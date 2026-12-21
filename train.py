@@ -567,8 +567,19 @@ def banner(titel, zeile, alter, farbe=GOLD):
     fenster.blit(flaeche, (x, y))
 
 
+_uebung_basis = None
+
+
 def zeichne_uebung(lauf, lebende, gesamt):
-    """Waehrend der unsichtbaren Uebungsfahrten: Hinweis-Kasten ueber das letzte Bild legen."""
+    """Waehrend der unsichtbaren Uebungsfahrten: Hinweis-Kasten ueber das letzte Bild legen. Die Strecke wird
+    abgedunkelt, damit klar ist: das Bild steht, die Zahlen oben links gehoeren zur letzten sichtbaren Fahrt."""
+    global _uebung_basis
+    if _uebung_basis is None:
+        _uebung_basis = fenster.copy()
+        dunkel = pygame.Surface((strecke.breite, strecke.hoehe), pygame.SRCALPHA)
+        dunkel.fill((8, 8, 12, 150))
+        _uebung_basis.blit(dunkel, (0, 0))
+    fenster.blit(_uebung_basis, (0, 0))
     was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
     if lauf.schmaler:
         was += " auf schmaler Straße"
@@ -644,6 +655,8 @@ def _crash_fleck(a):
 
 
 def zeichne(autos, titel, bestes, genom, config):
+    global _uebung_basis
+    _uebung_basis = None   # naechste unsichtbare Uebung friert dieses Bild neu ein
     verarbeite_tasten()
     f = szene["frame"]
     farben = szene["farben"] or [AUTO_GRUEN] * len(autos)
