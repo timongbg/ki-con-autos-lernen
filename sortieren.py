@@ -17,6 +17,7 @@ from train import schreibe, GOLD, TEXT, GRAU
 K = 3                  # Gruppen: Platz links, Platz vorne, Platz rechts. Mit K = 4 teilt sich nur "vorne" nach Tempo auf.
 STARTS = 5             # k-Means kann in einer schlechten Gruppierung enden: mehrmals starten, die engste behalten
 MAX_SCHRITTE = 40
+UNTERSCHIED = 0.25     # so weit muessen die mittleren Lenkwerte der Gruppen auseinanderliegen (Skala -1..1), damit der Text "du drueckst je Gruppe anders" stimmt
 FARBEN = grafik.ART_FARBEN[:K]
 
 
@@ -133,8 +134,13 @@ def zeige(X, Y, orte):
                 pygame.draw.circle(train.fenster, GOLD, (int(zeile_x + 70 + 66 * stand[j]["lenken"]), y0 + 76), 7)
         if fertig:
             zeichne_knopf("Weiter: KI lernen lassen", "jetzt mit deinen Tasten")
-            zeilen_unten(["Die KI hat deine Tasten nie gesehen", "und doch drückst du je Gruppe anders.",
-                          "Fahren kann sie damit noch nicht:", "Dafür braucht sie deine Antworten."])
+            lenken = [z["lenken"] for z in stand]
+            if max(lenken) - min(lenken) >= UNTERSCHIED:
+                zeilen_unten(["Die KI hat deine Tasten nie gesehen", "und doch drückst du je Gruppe anders.",
+                              "Fahren kann sie damit noch nicht:", "Dafür braucht sie deine Antworten."])
+            else:   # z. B. wer kaum lenkt: ehrlich sagen, dass die Gruppen hier nichts mit den Tasten zu tun haben
+                zeilen_unten(["Bei dir passen die Gruppen kaum", "zu deinen Tasten. Sortieren findet",
+                              "Muster in den Augen, nicht automatisch", "das, was du meinst."])
         else:
             zeilen_unten(["So sortiert die KI (k-Means):", "Jedes Beispiel gehört zur nächsten Mitte,",
                           "dann rutscht jede Mitte in die Mitte", "ihrer Gruppe. Das wiederholt sie."])
