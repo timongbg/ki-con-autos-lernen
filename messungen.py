@@ -56,13 +56,14 @@ import os
 import random
 import statistics
 import sys
+import pickle
 import tempfile
 
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
-                                                               "fremd", "uebung", "faul"]
+                                                               "fremd", "uebung", "faul", "frueh"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -597,6 +598,31 @@ def messe_gehirne(versuche=15):
     speichere_csv("gehirne", zeilen)
 
 
+def messe_frueh(versuche=(1, 2, 3)):
+    """Wie gut ist das gespeicherte Netz, wenn jemand Mission 1 schon nach wenigen Versuchen beendet?
+    Gemessen mit allen Augen auf track2 vorwaerts und rueckwaerts (Grund fuer referenz_netz.pkl in Mission 3)."""
+    import augen
+    from sim import Strecke
+    print(f"Fruehes Netz: Samen {SAMEN[0]}-{SAMEN[-1]}, nach {list(versuche)} Versuchen", flush=True)
+    zeilen = []
+    for anzahl in versuche:
+        for samen in SAMEN:
+            train.lade_strecke(["track2"])
+            with contextlib.redirect_stdout(io.StringIO()):
+                neat.Population(config, seed=100 + samen).run(train.bewerte, anzahl)
+            with open(train.DATEI, "rb") as f:
+                netz = neat.nn.FeedForwardNetwork.create(pickle.load(f), config)
+            for rueck in (False, True):
+                a = Auto(Strecke("track2", rueckwaerts=rueck))
+                while a.lebt and a.frames < train.MAX_FRAMES:
+                    augen.fahre(netz, a, set())
+                zeilen.append({"versuche": anzahl, "samen": samen, "rueckwaerts": int(rueck),
+                               "runde": int(a.runde_fertig)})
+        teil = [z for z in zeilen if z["versuche"] == anzahl]
+        print(f"  nach {anzahl} Versuch(en): {sum(z['runde'] for z in teil)}/{len(teil)} Runden", flush=True)
+    speichere_csv("frueh_gespeichert", zeilen)
+
+
 if __name__ == "__main__":
     if "lernkurve" in WAHL:
         messe_lernkurve()
@@ -622,3 +648,5 @@ if __name__ == "__main__":
         messe_uebung()
     if "faul" in WAHL:
         messe_faul()
+    if "frueh" in WAHL:
+        messe_frueh()
