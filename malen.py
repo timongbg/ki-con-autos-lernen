@@ -89,7 +89,7 @@ def _zeichne(punkte, meldung, farbe):
         schreibe(z, (x0 + 40, 130 + i * 58), train.font, TEXT)
         schreibe(klein, (x0 + 40, 156 + i * 58), train.font_klein, GRAU)
     if meldung:
-        train.karte(x0, 318, b, 120, "Hinweis")
+        train.karte(x0, 318, b, 150, "Hinweis")
         train.textblock(meldung, x0 + 16, 356, b - 32, train.font, farbe, 28, 3)
     train.leiste([("Maus links", "malen"), ("Maus rechts", "von vorn"), ("Rück", "abbrechen"), ("Esc", "Ende")],
                  legende=False)
