@@ -320,7 +320,7 @@ def mitlenken(netz, X, Y, spur, nummer):
     wie man sich rettet). Danach lernt das Netz aus allen Beispielen neu."""
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     auto = Auto(train.strecke)
-    lenkung, frame, neu = 0.0, 0, 0
+    lenkung, frame, neu, korrekturen = 0.0, 0, 0, 0
     verlauf = []   # die letzten Sensorwerte: deine Taste gehoert zu dem, was du vor AUSGLEICH Bildern gesehen hast
     while frame < KORREKTUR_ZEIT:
         tasten = neue_tasten()
@@ -329,33 +329,41 @@ def mitlenken(netz, X, Y, spur, nummer):
         if (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt) and neu >= MIN_BEISPIELE:
             break
         ziel, gas = lenken_und_gas(pygame.key.get_pressed())
+        taste = ziel != 0 or gas != GAS_NORMAL
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
         augen = auto.messe_sensoren()
         verlauf.append(augen)
-        if len(verlauf) > AUSGLEICH:
+        aus = netz.aktiviere(augen)
+        if not taste:
+            # Keine Taste heisst: "passt so". Gespeichert wird, was die KI selbst tut. Frueher galt keine Taste
+            # als "geradeaus" und machte die KI in jeder Kurve schlechter (messungen.py faul).
+            X.append(augen)
+            Y.append((float(aus[0]), float(aus[1])))
+            neu += 1
+        elif len(verlauf) > AUSGLEICH:
             X.append(verlauf[-1 - AUSGLEICH])
             Y.append((lenkung, gas))
             neu += 1
-        aus = netz.aktiviere(augen)
+            korrekturen += 1
         auto.schritt(aus[0], aus[1])          # gefahren wird, was die KI will, nicht was du drueckst
         spur.append((auto.x, auto.y))
         frame += 1
         if not auto.lebt or auto.runde_fertig:
             auto, lenkung, verlauf = Auto(train.strecke), 0.0, []
         zeichne_strecke([(auto, grafik.ART_FARBEN[0])], strahlen_von=auto)
-        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Das Auto fährt die KI, nicht du. Drück, was richtig wäre.")
+        titel_kasten(f"Lenk mit! ({nummer}. Korrektur)", "Das Auto fährt die KI. Drück nur, wenn sie falsch fährt.")
         x0, b = streifen("Du korrigierst", "Die KI fährt, deine Tasten sind neue Beispiele")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
-        schreibe(f"Neue Beispiele: {neu}", (x0 + 16, 158), train.font_fett, TEXT)
+        schreibe(f"Deine Korrekturen: {korrekturen}", (x0 + 16, 158), train.font_fett, TEXT)
         zeichne_netz_eingabe(augen, lenkung, gas, 200, ki_lenkung=aus[0])
         if neu >= MIN_BEISPIELE:
             zeichne_knopf("Fertig: neu lernen lassen", "oder hier klicken")
-        zeilen_unten(["Die KI fährt in ihre eigenen Fehler.", "Genau dort zeigst du ihr jetzt,",
-                      "was richtig wäre. Das sind die Beispiele,", "die ihr beim Vorfahren gefehlt haben."])
+        zeilen_unten(["Keine Taste heißt: passt so.", "Drückst du, merkt sich die KI",
+                      "deine Korrektur für genau diese Lage.", "Die hat ihr beim Vorfahren gefehlt."])
         train.leiste([("A D", "mitlenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
         pygame.display.flip()

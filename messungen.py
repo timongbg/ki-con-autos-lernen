@@ -44,6 +44,8 @@ reaktion:  Hilft Mitlenken auch, wenn der Mitlenker langsam reagiert wie ein Men
 fremd:     Kommt die KI aus Beispielen (30 s Vorfahren auf track2) auch auf fremden Strecken klar? Je Testfahrer
            10 Laeufe, jedes Netz faehrt track1 und die 6 Teststrecken vorwaerts und rueckwaerts.
            -> messdaten/beispiele_fremd.csv
+faul:      Mitlenken, wenn der Mitlenker nur bei deutlichen Fehlern der KI drueckt: ohne Taste = geradeaus
+           (alt) gegen ohne Taste = KI bestaetigen (neu). -> messdaten/mitlenken_faul.csv
 uebung:    Braucht die Evolution die unsichtbaren Uebungsfahrten (rueckwaerts, schmaler)? Je Samen 0-9 einmal
            mit allen 4 Fahrten und einmal nur mit der sichtbaren, 30 Versuche auf track2, dann track1 und
            die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
@@ -60,7 +62,7 @@ ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
-                                                               "fremd", "uebung"]
+                                                               "fremd", "uebung", "faul"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -272,10 +274,14 @@ def teste_netz(netz):
     return int(a.runde_fertig), round(a.anteil(), 3)
 
 
-def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30, mindest=20, ausgleich=0):
+def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30, mindest=20, ausgleich=0,
+              faul=False, bestaetigen=False):
     """Die KI faehrt, der Fahrer lenkt mit (DAgger). nur_wenn_eng: der Fahrer uebernimmt erst, wenn ein Auge
     weniger als gefahr sieht, und faehrt mindestens `mindest` Frames, bis wieder Platz ist (HG-DAgger).
     ausgleich: die Taste wird der Lage von so vielen Bildern vorher zugeordnet (wie im Spiel, beispiele.AUSGLEICH).
+    faul: der Fahrer drueckt nur, wenn die KI deutlich anders lenkt als er (Unterschied ab 0,6), sonst nichts.
+    bestaetigen: ohne Taste wird die eigene Ausgabe der KI gespeichert (wie im Spiel seit 21.12.), sonst
+    gilt keine Taste als "geradeaus, normales Gas".
     Gibt die neuen Beispiele und die Zahl der Eingriffe zurueck."""
     import beispiele as B
     X, Y, eingriffe, verlauf = [], [], 0, []
@@ -285,6 +291,10 @@ def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30
         verlauf.append(augen)
         alt = verlauf[-1 - ausgleich] if len(verlauf) > ausgleich else None
         ziel, gas_taste = fahrer(augen)    # der Fahrer schaut immer zu
+        aus = netz.aktiviere(augen)
+        if faul and abs(ziel - aus[0]) < 0.6:
+            ziel, gas_taste = 0, False
+        taste = ziel != 0 or gas_taste
         lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
         gas = 1.0 if gas_taste else B.GAS_NORMAL
         if nur_wenn_eng and not uebernommen and min(augen) < gefahr:
@@ -296,9 +306,10 @@ def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30
             if seit >= mindest and min(augen) > sicher:
                 uebernommen = False
         else:
-            if not nur_wenn_eng and alt is not None:
+            if bestaetigen and not taste:
+                X.append(augen); Y.append((float(aus[0]), float(aus[1])))
+            elif not nur_wenn_eng and alt is not None:
                 X.append(alt); Y.append((lenkung, gas))
-            aus = netz.aktiviere(augen)
             if nur_wenn_eng:
                 lenkung = float(aus[0])
             auto.schritt(aus[0], aus[1])
@@ -425,6 +436,39 @@ def messe_uebung(versuche=30):
         teil = [z for z in zeilen if z["modus"] == modus]
         print(f"  {modus}: {sum(z['runde'] for z in teil)}/{len(teil)} ganze Runden auf fremden Strecken", flush=True)
     speichere_csv("uebungsfahrten", zeilen)
+
+
+def messe_faul(laeufe=20, reaktionen=(4, 7)):
+    """Mitlenken mit einem fleissigen und einem faulen Fahrer (drueckt nur bei deutlichem Fehler der KI),
+    ohne Taste = geradeaus (Spiel bis 20.12.) gegen ohne Taste = bestaetigen (Spiel ab 21.12.). Ausgleich 4."""
+    import beispiele as B
+    train.lade_strecke(["track2"])
+    fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+    print(f"Mitlenken mit faulem Fahrer: {laeufe} Laeufe je Fall", flush=True)
+    zeilen = []
+    for faul in (True, False):
+        for name, verzoegerung, fehlerquote, abdriften in fahrer:
+            for reaktion in reaktionen:
+                for bestaetigen in (False, True):
+                    ok = 0
+                    for lauf in range(laeufe):
+                        X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf),
+                                                              abdriften))
+                        X, Y = list(X), [tuple(y) for y in Y]
+                        for _ in range(2):
+                            helfer = testfahrer(reaktion, fehlerquote, random.Random(700 + lauf), abdriften)
+                            x2, y2, _ = mitlenken(lerne_netz(X, Y), helfer, B.KORREKTUR_ZEIT, ausgleich=B.AUSGLEICH,
+                                                  faul=faul, bestaetigen=bestaetigen)
+                            X += x2
+                            Y += y2
+                        runde, anteil = teste_netz(lerne_netz(X, Y))
+                        ok += runde
+                        zeilen.append({"mensch": "faul" if faul else "fleissig", "fahrer": name,
+                                       "reaktion_frames": reaktion, "ohne_taste": "bestaetigen" if bestaetigen
+                                       else "geradeaus", "lauf": lauf, "runde": runde, "anteil": anteil})
+                    print(f"  {'faul' if faul else 'fleissig'} {name} Reaktion {reaktion} ohne Taste = "
+                          f"{'bestaetigen' if bestaetigen else 'geradeaus'}: {ok}/{laeufe}", flush=True)
+    speichere_csv("mitlenken_faul", zeilen)
 
 
 def messe_dauer(samen_liste=range(10), hoechstens=15):
@@ -576,3 +620,5 @@ if __name__ == "__main__":
         messe_fremd()
     if "uebung" in WAHL:
         messe_uebung()
+    if "faul" in WAHL:
+        messe_faul()
