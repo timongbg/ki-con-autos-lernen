@@ -41,6 +41,9 @@ reaktion:  Hilft Mitlenken auch, wenn der Mitlenker langsam reagiert wie ein Men
            korrigieren, beim Mitlenken reagiert derselbe Fahrer erst nach 4, 7, 12 oder 18 Frames
            (Spielzeit; 7 Frames = 200 ms echte Zeit in der Zeitlupe 0,6 des Spiels, 12 = 200 ms ohne
            Zeitlupe). Je Testfahrer 20 Laeufe. -> messdaten/reaktion.csv
+fremd:     Kommt die KI aus Beispielen (30 s Vorfahren auf track2) auch auf fremden Strecken klar? Je Testfahrer
+           10 Laeufe, jedes Netz faehrt track1 und die 6 Teststrecken vorwaerts und rueckwaerts.
+           -> messdaten/beispiele_fremd.csv
 """
 import io
 import contextlib
@@ -53,7 +56,8 @@ import tempfile
 ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
-                                                               "gehirne", "korrigieren", "dauer", "reaktion"]
+                                                               "gehirne", "korrigieren", "dauer", "reaktion",
+                                                               "fremd"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -363,6 +367,35 @@ def messe_reaktion(laeufe=20, reaktionen=(2, 4, 7, 12), ausgleiche=(0, 4)):
     speichere_csv("reaktion", zeilen)
 
 
+def messe_fremd(laeufe=10):
+    """Nachmachen auf fremden Strecken: Netz lernt auf track2, faehrt dann Strecken, die es nie gesehen hat."""
+    from sim import Strecke
+    namen = ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken")) if p.endswith(".png")]
+    fahrer = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+    print(f"Beispiele auf fremden Strecken: {laeufe} Laeufe pro Testfahrer, {2 * len(namen)} Fahrten je Netz", flush=True)
+    zeilen = []
+    for name, verzoegerung, fehlerquote, abdriften in fahrer:
+        for lauf in range(laeufe):
+            train.lade_strecke(["track2"])
+            X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften))
+            netz = lerne_netz(X, Y)
+            eigene, _ = teste_netz(netz)
+            for strecke in namen:
+                for rueck in (False, True):
+                    a = Auto(Strecke(strecke, rueckwaerts=rueck))
+                    while a.lebt and a.frames < train.MAX_FRAMES:
+                        aus = netz.aktiviere(a.messe_sensoren())
+                        a.schritt(aus[0], aus[1])
+                    zeilen.append({"fahrer": name, "lauf": lauf, "eigene_strecke_runde": eigene, "strecke": strecke,
+                                   "rueckwaerts": int(rueck), "runde": int(a.runde_fertig),
+                                   "anteil": round(a.anteil(), 3)})
+        teil = [z for z in zeilen if z["fahrer"] == name]
+        eigen = sum(z["eigene_strecke_runde"] for z in teil) // (2 * len(namen))
+        print(f"  {name}: eigene Strecke {eigen}/{laeufe}, fremde Strecken {sum(z['runde'] for z in teil)}/{len(teil)}",
+              flush=True)
+    speichere_csv("beispiele_fremd", zeilen)
+
+
 def messe_dauer(samen_liste=range(10), hoechstens=15):
     """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Mission 1."""
     class Fertig(Exception):
@@ -508,3 +541,5 @@ if __name__ == "__main__":
         messe_dauer()
     if "reaktion" in WAHL:
         messe_reaktion()
+    if "fremd" in WAHL:
+        messe_fremd()
