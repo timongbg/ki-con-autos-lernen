@@ -95,7 +95,7 @@ def zeichne(auto, genom, config, blind, stand):
         schreibe(name, (x0 + 52, y), train.font_klein, TEXT)
         pygame.draw.rect(f, (150, 14, 36) if aus else (40, 110, 70), (x0 + b - 74, y, 58, 21), border_radius=10)
         train.schreibe_mittig("AUS" if aus else "AN", x0 + b - 45, y + 1, train.font_fett, TEXT)
-    train.zeichne_gehirn(genom, config, auto, blind, x0=x0, y0=380, b=b, h=310)
+    train.zeichne_gehirn(genom, config, auto, blind, x0=x0, y0=380, b=b, h=310, titel="Gehirn des Autos")
     train.leiste()
     pygame.display.flip()
     train.uhr.tick(train.FPS)

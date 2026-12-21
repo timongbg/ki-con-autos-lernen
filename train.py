@@ -361,7 +361,7 @@ def _mische(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=None):
+def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=None, titel="Gehirn des besten Autos"):
     """Das Gehirn des besten Autos, live. Links die Augen, rechts Lenken und Gas.
     Linien = Verbindungen: blau = verstaerkt, orange = hemmt, dicker = staerker, heller = gerade aktiv.
     blind: Nummern der Augen (0..4), die abgeschaltet sind (augen.py): bekommen ein rotes Kreuz."""
@@ -369,7 +369,7 @@ def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=No
     y0 = 300 if y0 is None else y0
     b = PANEL - 32 if b is None else b
     h = 300 if h is None else h
-    karte(x0, y0, b, h, "Gehirn des besten Autos")
+    karte(x0, y0, b, h, titel)
     oben, unten = y0 + 64, y0 + h - 44
     eingaenge = list(config.genome_config.input_keys)
     ausgaenge = list(config.genome_config.output_keys)

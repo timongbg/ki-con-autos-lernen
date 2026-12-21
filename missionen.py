@@ -48,7 +48,7 @@ EINFUEHRUNG = {
     3: ["Eine KI lernt genau das, wofür sie Punkte bekommt.",
         "",
         "Schummeln: Punkte gibt es nur fürs Nicht-Crashen. Was lernen sie?",
-        "Augen zuhalten: Schalte beim besten Auto Augen ab. Fährt es noch?"],
+        "Augen zuhalten: Schalte Augen ab. Fährt das Auto dann noch?"],
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
@@ -79,7 +79,7 @@ LEKTION = {
 TIPP_FRAGEN = {
     "schummeln": ("Punkte gibt es gleich nur noch fürs Nicht-Crashen.", "Was lernen die Autos dann?",
                   ["Schneller fahren", "Ganz langsam kriechen", "Im Kreis fahren"]),
-    "augen": ("Du hältst dem besten Auto gleich ein Auge zu.", "Was passiert dann?",
+    "augen": ("Du hältst einem fertig trainierten Auto ein Auge zu.", "Was passiert dann?",
               ["Es fährt weiter wie vorher", "Es fährt etwas schlechter", "Es crasht bald"]),
 }
 TIPP = {}   # letzter Tipp je Mission, wird in der Lektion gezeigt
