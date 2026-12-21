@@ -121,7 +121,7 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - Mission 1: M = Strecke malen, B = fertige Strecke
 - E = Mission beenden
 - N = Menü (nächster Besucher)
-- Mission 2: W/A/S/D fahren, Enter oder Klick = sortieren lassen, Enter = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
+- Mission 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
 - Mission 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf
 - F = Vollbild
 - Esc = Ende
