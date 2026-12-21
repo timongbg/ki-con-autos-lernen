@@ -23,7 +23,7 @@ FACH = (120, 170, 255)   # Fachbegriffe: klein und blau, fuer alle, die es genau
 MISSIONEN = {
     1: {"titel": "Ohne Trainingsdaten",
         "kurz": ["Du malst eine Strecke.", "50 Autos probieren aus,", "wie man fährt.", "Niemand zeigt es ihnen."],
-        "fach": "Neuroevolution (NEAT)"},
+        "fach": "Lernen aus Belohnung: Neuroevolution (NEAT)"},
     2: {"titel": "Mit Trainingsdaten",
         "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Dann korrigierst du sie."],
         "fach": "Überwachtes Lernen"},
