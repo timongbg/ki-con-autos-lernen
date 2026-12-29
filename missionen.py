@@ -39,7 +39,7 @@ EINFUEHRUNG = {
         "Versuch um Versuch kommen sie weiter, ohne ein einziges Beispiel.",
         "",
         "Wo sollen sie fahren?"],
-    2: ["Jetzt bist du der Lehrer: Du fährst 30 Sekunden mit W A S D.",
+    2: ["Jetzt bist du der Lehrer: Du fährst bis zu 50 Sekunden mit W A S D.",
         "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
         "Erst sortiert die KI deine Lagen in Gruppen, ohne deine Tasten.",
         "Dann lernt ein Netz, dich nachzumachen, und fährt allein.",
@@ -59,15 +59,16 @@ EINFUEHRUNG_FACH = {
 
 LEKTION = {
     1: ("Eine KI kann ohne Beispiele lernen.",
-        ["Sie braucht nur ein Ziel (weit kommen) und viele Versuche.",
+        ["Sie braucht ein Ziel (weit kommen) und viele Fahrten:",
+         "200 in jedem Versuch, nämlich 50 Autos mal 4 Fahrten.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
          "Gut trainiert fährt sie sogar Strecken, die sie nie gesehen hat."],
         "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),
     2: ("Eine KI kann aus Beispielen lernen.",
         ["In Mission 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
-         "Das Lernen dauert nur Sekunden, aber jemand muss vorfahren.",
-         "Sie wird nur so gut wie ihre Beispiele, meist etwas schlechter.",
-         "Wo du nie warst, weiß sie nicht weiter. Mitlenken hilft genau dort.",
+         "Das geht in Sekunden, weil Netz und Aufgabe klein sind.",
+         "Fehler, die du immer wiederholst, lernt sie mit.",
+         "In neuen Lagen macht sie eher Fehler. Dort hilft Mitlenken.",
          "Sortieren allein bringt ihr das Fahren nicht bei."],
         "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
     3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
@@ -385,7 +386,7 @@ def dein_ergebnis(mission):
         if erg:
             if len(erg) == 1:
                 return f"Deine KI kam mit {beispiele.ZULETZT['beispiele']} Beispielen {_prozent(erg[0])} weit."
-            return (f"Deine KI kam nach jeder Lernrunde so weit: {', '.join(_prozent(e) for e in erg)}. "
+            return (f"Deine KI kam nach jedem Lernen so weit: {', '.join(_prozent(e) for e in erg)}. "
                     "Dazwischen hast du mitgelenkt.")
     return None
 

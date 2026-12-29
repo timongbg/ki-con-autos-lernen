@@ -6,13 +6,17 @@ Start:  python beispiele.py            (Strecke track2)
 Im Spiel: Mission 2 im Menue von start.py.
 
 Ablauf:
-  1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig (sonst nach 30 s)
+  1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig
+                     (sonst nach 1800 Bildern: 30 s Spielzeit, in der Zeitlupe 50 s auf der Uhr)
   2. Sortieren:      k-Means gruppiert die Lagen ohne deine Tasten (sortieren.py, unueberwacht)
   3. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
   4. KI faehrt:      das gelernte Netz faehrt allein.  E = zurueck
-  5. Mitlenken:      Enter (oder Knopf): die KI faehrt, du lenkst 15 s lang mit, als ob du fahren wuerdest.
+  5. Mitlenken:      Enter (oder Knopf): die KI faehrt, du lenkst 900 Bilder (15 s Spielzeit) lang mit, als ob du fahren wuerdest.
                      Deine Tasten werden neue Beispiele, genau an den Stellen, an die die KI selbst kommt.
                      Dann lernt sie neu (DAgger, Ross et al. 2011). Messung: sauberer Testfahrer 10 -> 20 von 20 Runden.
+
+Das Netz startet immer mit Zufallszahlen, es wird kein fertiges Netz geladen. Ohne Lernen schafft es keine Runde
+(messungen.py lerntempo).
 """
 import numpy as np
 import pygame
@@ -21,14 +25,15 @@ import train
 from train import schreibe, GOLD, GRUEN, TEXT, GRAU
 from sim import Auto, SENSOR_WINKEL
 
-FAHRZEIT = 30 * train.FPS   # so viele Frames darf man pro Runde selbst fahren (30 s)
+FAHRZEIT = 30 * train.FPS   # so viele Frames darf man selbst fahren (30 s Spielzeit; mit ZEITLUPE 50 s auf der Uhr)
 MIN_BEISPIELE = 120         # weniger als 2 s Fahrt: zu wenig zum Lernen
 WEG_VOR_CRASH = 15          # die letzten Frames vor einem Crash sind schlechte Beispiele -> weglassen
 GAS_NORMAL = -0.7           # ohne Taste: gemuetliches Tempo, ca. 2,8 px pro Frame (schneller war zu schwer)
 LENK_SCHRITT = 0.3          # Lenkung folgt der Taste weich (0.2 war zu traege, 1.0 = sofort volle 6 Grad pro Frame)
 VERSTECKT = 8               # Knoten in der versteckten Schicht: Netz 5 -> 8 -> 2
-EPOCHEN = 1500              # so oft sieht das Netz alle Beispiele
-EPOCHEN_PRO_BILD = 6        # 1500 / 6 = 250 Bilder = ca. 4 s Animation
+EPOCHEN = 1500              # so oft sieht das Netz alle Beispiele. Nicht die beste Wahl fuers Fahren: Mit etwa 100 schafft
+                            # die KI viel mehr Runden, obwohl der Fehler noch groesser ist (messungen.py lernrunden)
+EPOCHEN_PRO_BILD = 6        # 1500 / 6 = 250 Bilder = ca. 4 s Animation (das Rechnen selbst dauert nur ca. 0,2 s)
 LERNRATE = 0.03
 BLAU = (80, 160, 255)
 KORREKTUR_ZEIT = 15 * train.FPS   # so lange lenkt man beim Mitlenken mit (wie in messungen.py: 2 x 15 s)
@@ -59,8 +64,8 @@ class Netz:
     Lernt mit Gradientenabstieg (Adam): Fehler ausrechnen, Ableitung nach jedem Gewicht (Backpropagation),
     jedes Gewicht ein kleines Stueck in die Richtung drehen, in der der Fehler kleiner wird."""
 
-    def __init__(self):
-        zufall = np.random.default_rng(0)
+    def __init__(self, samen=0):
+        zufall = np.random.default_rng(samen)   # Start mit zufaelligen Gewichten: das Netz kann noch nichts, geladen wird nichts
         self.W1 = zufall.normal(0, 0.5, (len(SENSOR_WINKEL), VERSTECKT))
         self.b1 = np.zeros(VERSTECKT)
         self.W2 = zufall.normal(0, 0.5, (VERSTECKT, 2))
@@ -242,7 +247,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         x0, b = streifen("Du fährst vor", "Schritt 1 von 5: Die KI schaut dir zu")
         rest = 1 - frame / FAHRZEIT
         train.karte(x0, 92, b, 96, "Zeit")
-        train.schreibe_rechts(f"{rest * FAHRZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
+        train.schreibe_rechts(f"{rest * FAHRZEIT / (train.FPS * ZEITLUPE):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)
@@ -363,7 +368,7 @@ def mitlenken(netz, X, Y, spur, nummer):
         x0, b = streifen("Du korrigierst", "Schritt 5 von 5: Keine Taste heißt „passt so“")
         rest = 1 - frame / KORREKTUR_ZEIT
         train.karte(x0, 92, b, 96, "Zeit")
-        train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / train.FPS:.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
+        train.schreibe_rechts(f"{rest * KORREKTUR_ZEIT / (train.FPS * ZEITLUPE_MITLENKEN):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
         schreibe(f"Deine Korrekturen: {korrekturen}", (x0 + 16, 158), train.font_fett, TEXT)
@@ -392,7 +397,7 @@ def lerne(X, Y, spur):
         streifen("Die KI lernt", f"Schritt 3 von 5: Lernrunde {len(fehler)} von {EPOCHEN}")
         zeichne_kurve(fehler, 92)
         zeichne_netz(netz, 254, X[len(X) // 2], None, h=260)
-        zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Sie vergleicht ihre Antwort mit deiner",
+        zeilen_unten(["So lernt die KI (Gradientenabstieg):", "Am Anfang sind alle Zahlen zufällig.", "Sie vergleicht ihre Antwort mit deiner",
                       "und dreht jede Zahl im Netz ein kleines", "Stück so, dass der Fehler kleiner wird."])
         train.leiste([("N", "Menü"), ("Esc", "Ende")])
         pygame.display.flip()
@@ -444,8 +449,8 @@ def ki_faehrt(netz, anzahl, verlauf=None):
                      else "Erste Fahrt der KI", (x0 + 16, 162), train.font_klein, GRAU)
             zeichne_netz(netz, 204, augen, aus, h=232)
             zeichne_knopf("Mitlenken: KI korrigieren", "du zeigst ihr ihre Fehler")
-            zeilen_unten(["Sie wird nur so gut wie deine Beispiele.", "Wo du nie warst, weiß sie nicht weiter.",
-                          "Fährt sie falsch? Dann lenk mit", "und zeig ihr genau dort, was richtig ist."])
+            zeilen_unten(["Sie lernt nur aus deinen Beispielen.", "In Lagen, die du nie gezeigt hast,",
+                          "macht sie eher Fehler. Dann lenk mit", "und zeig ihr genau dort, was richtig ist."])
             train.leiste([("Enter", "mitlenken"), ("E", "Mission beenden"), ("N", "Menü"), ("Esc", "Ende")])
             pygame.display.flip()
             train.uhr.tick(train.FPS)

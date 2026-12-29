@@ -46,6 +46,15 @@ fremd:     Kommt die KI aus Beispielen (30 s Vorfahren auf track2) auch auf frem
            -> messdaten/beispiele_fremd.csv
 faul:      Mitlenken, wenn der Mitlenker nur bei deutlichen Fehlern der KI drueckt: ohne Taste = geradeaus
            (alt) gegen ohne Taste = KI bestaetigen (neu). -> messdaten/mitlenken_faul.csv
+lerntempo: Warum lernen beide KIs so schnell? Nachmachen (Mission 2, je Testfahrer 20 Laeufe): Netz ohne Training, mit
+           vertauschten Antworten, mit weniger Lernrunden, mit weniger Fahrzeit, mit anderen Startgewichten, mit
+           Vorfahren auf einer anderen Strecke (track1), und ein lineares Modell zum Vergleich. Immer gefahren auf track2.
+           Evolution (Mission 1): Wie viele von 2000 zufaelligen Netzen schaffen ohne jedes Lernen eine Runde?
+           -> messdaten/lerntempo.csv und messdaten/lerntempo_zufallsnetze.csv
+lernrunden: Wie viele Lernrunden sind gut? Andere Testfahrten und andere Startgewichte als bei lerntempo. Nach 50 bis
+           1500 Lernrunden: ganze Runden auf track2, Fehler auf den Beispielen und auf einer zweiten Fahrt, die das Netz
+           nie gesehen hat; nach 100 und 1500 zusaetzlich 7 fremde Strecken vorwaerts. -> messdaten/lernrunden.csv
+           Alle Zeiten zu Mission 2 (30 s, 15 s) sind Spielzeit: 60 Bilder = 1 s. In der Zeitlupe dauert es laenger.
 uebung:    Braucht die Evolution die unsichtbaren Uebungsfahrten (rueckwaerts, schmaler)? Je Samen 0-9 einmal
            mit allen 4 Fahrten und einmal nur mit der sichtbaren, 30 Versuche auf track2, dann track1 und
            die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
@@ -63,7 +72,8 @@ ordner = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
-                                                               "fremd", "uebung", "faul", "frueh", "sortieren"]
+                                                               "fremd", "uebung", "faul", "frueh", "sortieren",
+                                                               "lerntempo", "lernrunden"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -471,6 +481,155 @@ def messe_fremd(laeufe=10):
     speichere_csv("beispiele_fremd", zeilen)
 
 
+TESTFAHRER = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
+LERNTEMPO_RUNDEN = (0, 10, 30, 100, 300, 1000, 1500)
+
+
+class LinearesModell:
+    """Kleinste Quadrate: Lenken und Gas als gewichtete Summe der 5 Augen (12 Zahlen, kein Netz)."""
+
+    def __init__(self, X, Y):
+        self.W = np.linalg.lstsq(np.c_[X, np.ones(len(X))], Y, rcond=None)[0]
+
+    def aktiviere(self, augen):
+        return np.append(augen, 1.0) @ self.W
+
+
+def _lerntempo_lauf(auftrag):
+    """Ein Testfahrer, ein Lauf, alle Bedingungen (eigene Funktion, damit mehrere Laeufe parallel rechnen koennen)."""
+    import beispiele as B
+    (name, verzoegerung, fehlerquote, abdriften), lauf = auftrag
+    zeilen = []
+
+    def merke(bedingung, netz, n):
+        runde, anteil = teste_netz(netz)
+        zeilen.append({"fahrer": name, "lauf": lauf, "bedingung": bedingung, "beispiele": n,
+                       "runde": runde, "anteil": anteil})
+
+    def lerne(X, Y, samen=0):
+        netz = B.Netz(samen)
+        for _ in range(B.EPOCHEN):
+            netz.lerne(X, Y)
+        return netz
+
+    def fahre(strecke):
+        train.lade_strecke([strecke])
+        return sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften))[:2]
+
+    X1, Y1 = fahre("track1")
+    X, Y = fahre("track2")   # ab hier ist track2 geladen: alle Tests laufen dort
+    netz = B.Netz()
+    for e in range(max(LERNTEMPO_RUNDEN) + 1):
+        if e in LERNTEMPO_RUNDEN:
+            merke(f"lernrunden_{e}", netz, len(X))
+        netz.lerne(X, Y)
+    merke("antworten_vertauscht", lerne(X, Y[np.random.default_rng(lauf).permutation(len(Y))]), len(X))
+    for sekunden in (2, 5, 10):
+        n = sekunden * train.FPS
+        merke(f"nur_{sekunden}_s", lerne(X[:n], Y[:n]), n)
+    merke("andere_startgewichte", lerne(X, Y, samen=lauf + 1), len(X))
+    merke("startgewichte_ohne_lernen", B.Netz(lauf + 1), 0)
+    merke("vorgefahren_auf_track1", lerne(X1, Y1), len(X1))
+    merke("linear", LinearesModell(X, Y), len(X))
+    return zeilen
+
+
+def _zufallsnetze(samen):
+    """Zufaellige Netze fahren track2 einmal, ohne jedes Lernen (so entstehen die 50 Autos im ersten Versuch)."""
+    train.lade_strecke(["track2"])
+    zeilen = []
+    for nr, genom in neat.Population(config, seed=samen).population.items():
+        netz = neat.nn.FeedForwardNetwork.create(genom, config)
+        a = Auto(train.strecke)
+        while a.lebt and a.frames < train.MAX_FRAMES:
+            aus = netz.activate(a.messe_sensoren())
+            a.schritt(aus[0], aus[1])
+        zeilen.append({"samen": samen, "netz": nr, "runde": int(a.runde_fertig), "anteil": round(a.anteil(), 3)})
+    return zeilen
+
+
+def messe_lerntempo(laeufe=20, populationen=40):
+    """Warum geht das Lernen so schnell, und lernt das Netz wirklich nur aus den Beispielen?"""
+    import time
+    from multiprocessing import Pool
+    import beispiele as B
+    train.lade_strecke(["track2"])
+    X, Y, _ = sammle_beispiele(testfahrer(2, 0.02, random.Random(11)))
+    dauer = []
+    for _ in range(5):
+        start = time.perf_counter()
+        lerne_netz(X, Y)
+        dauer.append(time.perf_counter() - start)
+    print(f"Lerntempo: Netz mit {sum(p.size for p in B.Netz().teile())} Zahlen, {len(X)} Beispiele, reine Rechenzeit "
+          f"fuer {B.EPOCHEN} Lernrunden im Median {statistics.median(dauer):.2f} s", flush=True)
+    with Pool() as pool:
+        teile = pool.map(_lerntempo_lauf, [(f, lauf) for f in TESTFAHRER for lauf in range(laeufe)], chunksize=1)
+        zufall = [z for teil in pool.map(_zufallsnetze, range(100, 100 + populationen)) for z in teil]
+    zeilen = [z for teil in teile for z in teil]
+    for b in dict.fromkeys(z["bedingung"] for z in zeilen):
+        je = [[z for z in zeilen if z["bedingung"] == b and z["fahrer"] == f[0]] for f in TESTFAHRER]
+        print(f"  {b:28s} ganze Runden " + " / ".join(f"{sum(z['runde'] for z in t):2d}" for t in je)
+              + f" von {laeufe},  Median Strecke "
+              + " / ".join(f"{100 * statistics.median(z['anteil'] for z in t):3.0f} %" for t in je), flush=True)
+    print(f"  Zufallsnetze ohne Lernen: {sum(z['runde'] for z in zufall)} von {len(zufall)} schaffen eine ganze Runde, "
+          f"{sum(z['anteil'] >= 0.25 for z in zufall)} mindestens ein Viertel", flush=True)
+    speichere_csv("lerntempo", zeilen)
+    speichere_csv("lerntempo_zufallsnetze", zufall)
+
+
+def _lernrunden_lauf(auftrag):
+    import beispiele as B
+    from sim import Strecke
+    (name, verzoegerung, fehlerquote, abdriften), lauf = auftrag
+    train.lade_strecke(["track2"])
+
+    def fahre(samen):
+        return sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(samen), abdriften))[:2]
+
+    X, Y = fahre(1000 + lauf)
+    X2, Y2 = fahre(5000 + lauf)   # zweite Fahrt desselben Fahrers, nur zum Pruefen
+    fremd = [Strecke(n) for n in ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken"))
+                                               if p.endswith(".png")]]
+    netz, zeilen = B.Netz(lauf + 1), []
+    for e in range(1, 1501):
+        netz.lerne(X, Y)
+        if e not in (50, 75, 100, 150, 200, 300, 500, 1000, 1500):
+            continue
+        runden_fremd = ""
+        if e in (100, 1500):
+            runden_fremd = 0
+            for s in fremd:
+                a = Auto(s)
+                while a.lebt and a.frames < train.MAX_FRAMES:
+                    aus = netz.aktiviere(a.messe_sensoren())
+                    a.schritt(aus[0], aus[1])
+                runden_fremd += int(a.runde_fertig)
+        runde, anteil = teste_netz(netz)
+        zeilen.append({"fahrer": name, "lauf": lauf, "lernrunden": e, "runde": runde, "anteil": anteil,
+                       "fehler_beispiele": round(float(((netz.aktiviere(X) - Y) ** 2).mean()), 4),
+                       "fehler_neue_fahrt": round(float(((netz.aktiviere(X2) - Y2) ** 2).mean()), 4),
+                       "runden_fremd_von_7": runden_fremd})
+    return zeilen
+
+
+def messe_lernrunden(laeufe=20):
+    """Der Fehler sinkt immer weiter, aber faehrt die KI auch immer besser?"""
+    from multiprocessing import Pool
+    with Pool() as pool:
+        teile = pool.map(_lernrunden_lauf, [(f, lauf) for f in TESTFAHRER for lauf in range(laeufe)], chunksize=1)
+    zeilen = [z for teil in teile for z in teil]
+    print(f"Lernrunden: {laeufe} Laeufe je Testfahrer")
+    for f in TESTFAHRER:
+        for e in sorted({z["lernrunden"] for z in zeilen}):
+            t = [z for z in zeilen if z["fahrer"] == f[0] and z["lernrunden"] == e]
+            fremd = [z["runden_fremd_von_7"] for z in t if z["runden_fremd_von_7"] != ""]
+            print(f"  {f[0]:12s} {e:5d}: {sum(z['runde'] for z in t):2d} von {laeufe} Runden, Fehler "
+                  f"{statistics.mean(z['fehler_beispiele'] for z in t):.3f}, neue Fahrt "
+                  f"{statistics.mean(z['fehler_neue_fahrt'] for z in t):.3f}"
+                  + (f", fremde Strecken {sum(fremd)} von {7 * laeufe}" if fremd else ""), flush=True)
+    speichere_csv("lernrunden", zeilen)
+
+
 def messe_uebung(versuche=30):
     """Evolution mit und ohne die unsichtbaren Uebungsfahrten, getestet auf nie gesehenen Strecken."""
     from sim import Strecke
@@ -712,3 +871,7 @@ if __name__ == "__main__":
         messe_frueh()
     if "sortieren" in WAHL:
         messe_sortieren()
+    if "lerntempo" in WAHL:
+        messe_lerntempo()
+    if "lernrunden" in WAHL:
+        messe_lernrunden()
