@@ -4,23 +4,23 @@ Start:  python messungen.py              (alle Messungen)
         python messungen.py schummel     (nur eine: schummel, regler, augen, beispiele, lernkurve, gehirne,
                                           korrigieren, dauer, reaktion)
 
-schummel:  5 Laeufe: 20 Versuche normal, dann 15 im Schummel-Modus.
+schummel:  5 Laeufe: 40 Versuche normal, dann 20 im Schummel-Modus.
            Gemessen: Rundenzeit des besten Netzes (Schnitt der letzten 3 Versuche jeder Phase).
-regler:    Belohnungs-Regler: 5 Stufen (0, 25, 50, 75, 100 % Ueberleben) x 10 Samen, je 25 Versuche.
+regler:    Belohnungs-Regler: 5 Stufen (0, 25, 50, 75, 100 % Ueberleben) x 10 Samen, je 40 Versuche.
            Gemessen: Rundenzeit des besten Netzes nach jedem Versuch. Ergebnis: messdaten/regler.csv
            (aufteilen: --stufen=0,0.25,0.5 und --stufen=0.75,1)
-augen:     Augen zuhalten: 10 Netze (Samen 0-9, je 15 Versuche trainiert), jedes Auge einzeln abgeschaltet.
+augen:     Augen zuhalten: 10 Netze (Samen 0-9, je 40 Versuche trainiert), jedes Auge einzeln abgeschaltet.
            Gemessen: schafft das Netz auf track2 vorwaerts und rueckwaerts die ganze Runde? -> messdaten/augen.csv
-lernkurve: 10 unabhaengige Laeufe (Zufallssamen 0-9) mit je 30 Versuchen auf track2, genau wie im Spiel.
+lernkurve: 10 unabhaengige Laeufe (Zufallssamen 0-9) mit je 40 Versuchen auf track2, genau wie im Spiel.
            Pro Versuch gespeichert: Fortschritt, Rundenzeit, Anzahl Arten, Groesse des Netzes, gefahrene Frames.
            Danach faehrt das beste Netz jedes Laufs auf 7 Strecken, die es nie gesehen hat (je vorwaerts
            und rueckwaerts). Ergebnis: messdaten/lernkurve.csv und messdaten/verallgemeinerung.csv
            Aufteilen auf mehrere Prozesse: python messungen.py lernkurve --samen=0-4  (und --samen=5-9)
            Mit --fest: Vergleich ohne Strukturwachstum (festes Netz 5 -> 2, nur die Gewichte werden vererbt und
            veraendert, keine neuen Knoten oder Verbindungen) -> messdaten/lernkurve_fest*.csv
-dauer:     Wie lange schaut ein Besucher in Mission 1 zu, bis das erste Auto eine ganze Runde schafft?
+dauer:     Wie lange schaut ein Besucher in Station 1 zu, bis das erste Auto eine ganze Runde schafft?
            10 Samen, gezaehlt wird die sichtbare Fahrt bei 60 Bildern/s (ohne Startampel). -> messdaten/dauer.csv
-gehirne:   Kann man die Netze lesen? 10 Netze (wie bei augen: Samen 0-9, je 15 Versuche). Jedes Netz faehrt track2;
+gehirne:   Kann man die Netze lesen? 10 Netze (wie bei augen: Samen 0-9, je 40 Versuche). Jedes Netz faehrt track2;
            an jeder Stelle der Fahrt wird gemessen, wie stark Lenken und Gas auf jedes Auge reagieren
            (kleine Aenderung am Auge, Aenderung am Ausgang = Empfindlichkeit). -> messdaten/gehirne.csv
 beispiele: Lernen aus Beispielen mit programmierten Testfahrern (keine Menschen!):
@@ -46,17 +46,19 @@ fremd:     Kommt die KI aus Beispielen (30 s Vorfahren auf track2) auch auf frem
            -> messdaten/beispiele_fremd.csv
 faul:      Mitlenken, wenn der Mitlenker nur bei deutlichen Fehlern der KI drueckt: ohne Taste = geradeaus
            (alt) gegen ohne Taste = KI bestaetigen (neu). -> messdaten/mitlenken_faul.csv
-lerntempo: Warum lernen beide KIs so schnell? Nachmachen (Mission 2, je Testfahrer 20 Laeufe): Netz ohne Training, mit
+lerntempo: Warum lernen beide KIs so schnell? Nachmachen (Station 2, je Testfahrer 20 Laeufe): Netz ohne Training, mit
            vertauschten Antworten, mit weniger Lernrunden, mit weniger Fahrzeit, mit anderen Startgewichten, mit
            Vorfahren auf einer anderen Strecke (track1), und ein lineares Modell zum Vergleich. Immer gefahren auf track2.
-           Evolution (Mission 1): Wie viele von 2000 zufaelligen Netzen schaffen ohne jedes Lernen eine Runde?
+           Evolution (Station 1): Wie viele von 2000 zufaelligen Netzen schaffen ohne jedes Lernen eine Runde?
            -> messdaten/lerntempo.csv und messdaten/lerntempo_zufallsnetze.csv
 lernrunden: Wie viele Lernrunden sind gut? Andere Testfahrten und andere Startgewichte als bei lerntempo. Nach 50 bis
            1500 Lernrunden: ganze Runden auf track2, Fehler auf den Beispielen und auf einer zweiten Fahrt, die das Netz
            nie gesehen hat; nach 100 und 1500 zusaetzlich 7 fremde Strecken vorwaerts. -> messdaten/lernrunden.csv
-           Alle Zeiten zu Mission 2 (30 s, 15 s) sind Spielzeit: 60 Bilder = 1 s. In der Zeitlupe dauert es laenger.
+           Alle Zeiten zu Station 2 (30 s, 15 s) sind Spielzeit: 60 Bilder = 1 s. In der Zeitlupe dauert es laenger.
+bremse:    Station 1 wurde absichtlich langsamer eingestellt. Welche Einstellung bremst? 4 Faelle (Startwerte und
+           Mutationen je gross oder klein), je Samen ein Lauf bis zur ersten ganzen Runde. -> messdaten/bremse*.csv
 uebung:    Braucht die Evolution die unsichtbaren Uebungsfahrten (rueckwaerts, schmaler)? Je Samen 0-9 einmal
-           mit allen 4 Fahrten und einmal nur mit der sichtbaren, 30 Versuche auf track2, dann track1 und
+           mit allen 4 Fahrten und einmal nur mit der sichtbaren, 40 Versuche auf track2, dann track1 und
            die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
 """
 import io
@@ -73,7 +75,7 @@ os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
                                                                "fremd", "uebung", "faul", "frueh", "sortieren",
-                                                               "lerntempo", "lernrunden"]
+                                                               "lerntempo", "lernrunden", "bremse"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -102,7 +104,7 @@ def rundenzeit(netz):
     return a.frames / train.FPS if a.runde_fertig else None
 
 
-def messe_schummel(laeufe=5, normal=20, schummel=15):
+def messe_schummel(laeufe=5, normal=40, schummel=20):
     print(f"Schummel-Modus: {laeufe} Laeufe, {normal} Versuche normal, dann {schummel} Schummel")
     for lauf in range(laeufe):
         random.seed(lauf)
@@ -137,7 +139,7 @@ def speichere_csv(name, zeilen):
     print("gespeichert:", datei, flush=True)
 
 
-def messe_regler(versuche=25):
+def messe_regler(versuche=40):
     """Belohnungs-Regler: fuer jede Stufe (Anteil "Ueberleben" an den Punkten) 10 Laeufe von vorn.
     Gemessen: Rundenzeit des besten Netzes nach jedem Versuch (track2 vorwaerts)."""
     print(f"Belohnungs-Regler: Stufen {STUFEN}, Samen {SAMEN[0]}-{SAMEN[-1]}, je {versuche} Versuche", flush=True)
@@ -162,8 +164,8 @@ def messe_regler(versuche=25):
     speichere_csv("regler", zeilen)
 
 
-def messe_augen(versuche=15):
-    """Augen zuhalten: pro Samen ein Netz trainieren (15 Versuche), dann jedes Auge einzeln abschalten.
+def messe_augen(versuche=40):
+    """Augen zuhalten: pro Samen ein Netz trainieren (40 Versuche), dann jedes Auge einzeln abschalten.
     Gemessen: schafft das Netz auf track2 vorwaerts bzw. rueckwaerts die ganze Runde?"""
     import augen
     from sim import Strecke
@@ -355,9 +357,9 @@ def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30
     gilt keine Taste als "geradeaus, normales Gas".
     Gibt die neuen Beispiele und die Zahl der Eingriffe zurueck."""
     import beispiele as B
-    X, Y, eingriffe, verlauf = [], [], 0, []
+    X, Y, eingriffe, verlauf, ohne_taste = [], [], 0, [], []
     auto, lenkung, uebernommen, seit = Auto(train.strecke), 0.0, False, 0
-    for _ in range(frames):
+    for bild in range(frames):
         augen = auto.messe_sensoren()
         verlauf.append(augen)
         alt = verlauf[-1 - ausgleich] if len(verlauf) > ausgleich else None
@@ -378,14 +380,19 @@ def mitlenken(netz, fahrer, frames, nur_wenn_eng=False, gefahr=0.12, sicher=0.30
                 uebernommen = False
         else:
             if bestaetigen and not taste:
+                ohne_taste.append((bild, len(X)))
                 X.append(augen); Y.append((float(aus[0]), float(aus[1])))
             elif not nur_wenn_eng and alt is not None:
                 X.append(alt); Y.append((lenkung, gas))
             if nur_wenn_eng:
                 lenkung = float(aus[0])
             auto.schritt(aus[0], aus[1])
-        if not auto.lebt or auto.runde_fertig:
-            auto, lenkung, uebernommen, verlauf = Auto(train.strecke), 0.0, False, []
+        if not auto.lebt:
+            if not auto.runde_fertig:   # wie im Spiel: kurz vor einem Crash heisst keine Taste nicht "passt so"
+                for b, stelle in reversed(ohne_taste):
+                    if b > bild - B.WEG_VOR_CRASH:
+                        del X[stelle], Y[stelle]
+            auto, lenkung, uebernommen, verlauf, ohne_taste = Auto(train.strecke), 0.0, False, [], []
     return X, Y, eingriffe
 
 
@@ -630,7 +637,7 @@ def messe_lernrunden(laeufe=20):
     speichere_csv("lernrunden", zeilen)
 
 
-def messe_uebung(versuche=30):
+def messe_uebung(versuche=40):
     """Evolution mit und ohne die unsichtbaren Uebungsfahrten, getestet auf nie gesehenen Strecken."""
     from sim import Strecke
     namen = ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken")) if p.endswith(".png")]
@@ -691,8 +698,8 @@ def messe_faul(laeufe=20, reaktionen=(4, 7)):
     speichere_csv("mitlenken_faul", zeilen)
 
 
-def messe_dauer(samen_liste=range(10), hoechstens=15):
-    """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Mission 1."""
+def messe_dauer(samen_liste=range(10), hoechstens=40):
+    """Sekunden sichtbare Fahrt (60 Bilder/s) bis zur ersten ganzen Runde in Station 1."""
     class Fertig(Exception):
         pass
     zeilen = []
@@ -719,7 +726,43 @@ def messe_dauer(samen_liste=range(10), hoechstens=15):
     speichere_csv("dauer", zeilen)
 
 
-def messe_lernkurve(versuche=30):
+def messe_bremse(hoechstens=60):
+    """Was macht NEAT langsamer: kleine Startwerte, kleine Mutationen oder erst beides zusammen?"""
+    class Fertig(Exception):
+        pass
+    alt, neu = (1.0, 0.5, 0.1), (0.2, 0.2, 0.02)   # Streuung der Startwerte, Mutation, neu ausgewuerfelter Anteil
+    faelle = {"beides gross (vorher)": alt, "nur Startwerte klein": (neu[0],) + alt[1:],
+              "nur Mutationen klein": alt[:1] + neu[1:], "beides klein (jetzt)": neu}
+    g = config.genome_config
+    zeilen = []
+
+    def bewerte(genomes, cfg):
+        train.bewerte(genomes, cfg)
+        if train.rundenzeiten[-1] is not None:
+            raise Fertig
+
+    print(f"Bremse: Samen {SAMEN[0]}-{SAMEN[-1]}, Versuche bis zur ersten ganzen Runde", flush=True)
+    for name, (start, mutation, ersatz) in faelle.items():
+        for art in ("weight", "bias"):
+            setattr(g, art + "_init_stdev", start)
+            setattr(g, art + "_mutate_power", mutation)
+            setattr(g, art + "_replace_rate", ersatz)
+        werte = []
+        for samen in SAMEN:
+            train.lade_strecke(["track2"])
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    neat.Population(config, seed=samen).run(bewerte, hoechstens)
+            except Fertig:
+                pass
+            werte.append(len(train.verlauf))
+            zeilen.append({"einstellung": name, "samen": samen, "versuche": werte[-1],
+                           "geschafft": int(train.rundenzeiten[-1] is not None)})
+        print(f"  {name}: Median {statistics.median(werte)}, {min(werte)} bis {max(werte)}", flush=True)
+    speichere_csv("bremse", zeilen)
+
+
+def messe_lernkurve(versuche=40):
     """Lernkurven fuer Poster und Paper: mehrere unabhaengige Laeufe, damit man Streuung sieht."""
     import csv
     from sim import Strecke
@@ -778,7 +821,7 @@ def messe_lernkurve(versuche=30):
         print("gespeichert:", datei)
 
 
-def messe_gehirne(versuche=15):
+def messe_gehirne(versuche=40):
     """Was hat jedes Netz gelernt? Empfindlichkeit von Lenken und Gas fuer jedes Auge, gemittelt ueber eine Fahrt.
     Gleiche Netze wie bei augen (Samen 100 + samen). Positiv beim Lenken = lenkt nach rechts, wenn das Auge mehr Platz sieht."""
     print(f"Gehirne lesen: Samen {SAMEN[0]}-{SAMEN[-1]}, je {versuche} Versuche trainiert", flush=True)
@@ -817,9 +860,9 @@ def messe_gehirne(versuche=15):
     speichere_csv("gehirne", zeilen)
 
 
-def messe_frueh(versuche=(1, 2, 3)):
-    """Wie gut ist das gespeicherte Netz, wenn jemand Mission 1 schon nach wenigen Versuchen beendet?
-    Gemessen mit allen Augen auf track2 vorwaerts und rueckwaerts (Grund fuer referenz_netz.pkl in Mission 3)."""
+def messe_frueh(versuche=(5, 10, 20)):
+    """Wie gut ist das gespeicherte Netz, wenn jemand Station 1 schon nach wenigen Versuchen beendet?
+    Gemessen mit allen Augen auf track2 vorwaerts und rueckwaerts (Grund fuer referenz_netz.pkl in Station 3)."""
     import augen
     from sim import Strecke
     print(f"Fruehes Netz: Samen {SAMEN[0]}-{SAMEN[-1]}, nach {list(versuche)} Versuchen", flush=True)
@@ -873,5 +916,7 @@ if __name__ == "__main__":
         messe_sortieren()
     if "lerntempo" in WAHL:
         messe_lerntempo()
+    if "bremse" in WAHL:
+        messe_bremse()
     if "lernrunden" in WAHL:
         messe_lernrunden()

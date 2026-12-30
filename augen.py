@@ -2,12 +2,12 @@
 So sieht man live, welches Auge das Netz wirklich braucht. Das Gehirn ist klein genug, um das nachzupruefen.
 
 Es faehrt immer das feste Referenz-Netz (referenz_netz.pkl), nicht das Netz aus dem letzten Training:
-Nach 1 bis 3 Versuchen in Mission 1 schafft das gespeicherte Netz selbst mit allen Augen oft keine Runde
-(gemessen 2, 10 und 12 von 20), dann gaebe es nichts zu vergleichen. Das Referenz-Netz ist wie in
-Mission 1 trainiert (30 Versuche, Samen 1) und schafft alle 16 Runden auf den 8 Strecken im Ordner.
+Nach wenigen Versuchen in Station 1 schafft das gespeicherte Netz selbst mit allen Augen oft keine Runde
+(messungen.py frueh), dann gaebe es nichts zu vergleichen. Das Referenz-Netz ist am 21.12. mit den damaligen,
+groesseren Startgewichten und Mutationen trainiert (30 Versuche, Samen 1) und schafft alle 16 Runden auf den 8 Strecken im Ordner.
 
 Start:  python augen.py
-In start.py: Mission 3 im Menue. Dort E = zurueck.
+In start.py: Station 3 im Menue. Dort E = zurueck.
 
 Tasten:  1-5 = Auge aus/an (links ... rechts),  0 = alle Augen wieder an,  E = Ende
 """
@@ -76,7 +76,7 @@ def zeichne(auto, genom, config, blind, stand):
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
     schreibe("AUGEN ZUHALTEN", (x0 + 2, 4), train.font_gross)
-    schreibe("Mission 3: Was braucht das Gehirn wirklich?", (x0 + 4, 60), train.font_klein, GRAU)
+    schreibe("Ein zugehaltenes Auge meldet: alles frei.", (x0 + 4, 60), train.font_klein, GRAU)
     # Fortschritt dieser Fahrt
     train.karte(x0, 92, b, 96, "Diese Fahrt")
     anteil = auto.anteil()
@@ -118,7 +118,7 @@ def spiele(namen=None):
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
-    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "Mission beenden"), ("N", "Menü"),
+    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "Station beenden"), ("N", "Menü"),
                           ("Esc", "Ende")]
     train.legende_an = False
     try:
@@ -131,7 +131,7 @@ def spiele(namen=None):
             if pygame.K_e in _tasten:
                 return
             if genom is None:
-                zeichne_fehler("Noch kein Auto gelernt. Spiel erst Mission 1.")
+                zeichne_fehler("Noch kein Auto gelernt. Spiel erst Station 1.")
                 continue
             netz = neat.nn.FeedForwardNetwork.create(genom, config)
             auto, pause = Auto(train.strecke), 0

@@ -2,11 +2,11 @@
 
 Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 
-Ablauf (missionen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
-  Menue  -> Mission 1 "Ohne Beispiele": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
-         -> Mission 2 "Mit Beispielen":     selbst fahren, ein Netz macht es nach (beispiele.py)
-         -> Mission 3 "Wo KI scheitert":     Schummel-Belohnung oder Augen zuhalten (augen.py)
-  E beendet eine Mission und zeigt, was man gelernt hat; danach wieder das Menue.
+Ablauf (stationen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
+  Menue  -> Station 1 "Ohne Beispiele": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
+         -> Station 2 "Mit Beispielen":     selbst fahren, ein Netz macht es nach (beispiele.py)
+         -> Station 3 "Wo KI scheitert":     Schummel-Belohnung oder Augen zuhalten (augen.py)
+  E beendet eine Station und zeigt, was man gelernt hat; danach wieder das Menue.
   Tasten fuer den Vorfuehrer im Training: N = naechster Besucher (Menue), M = malen, B = Backup-Strecke,
   L = selbst fahren, G = Augen zuhalten, C = Schummeln, Pfeil hoch/runter = Belohnung, F = Vollbild, Esc = Ende
 """
@@ -25,7 +25,7 @@ import pygame
 import augen
 import beispiele
 import malen
-import missionen
+import stationen
 import scan
 import train
 from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU
@@ -48,7 +48,7 @@ def taste_im_training(taste):
     if taste == pygame.K_n:
         raise Weiter("menue")   # naechster Besucher faengt beim Menue an
     if taste in (pygame.K_e, pygame.K_BACKSPACE):
-        raise Weiter("lektion")   # Mission fertig: "Das hast du gelernt"
+        raise Weiter("lektion")   # Station fertig: "Das hast du gelernt"
     # Alles andere (Strecke, Modus) waehlt man im Menue, damit es nicht zu viele Tasten gibt
 
 
@@ -89,7 +89,7 @@ def scan_bildschirm(kamera, meldung):
             elif e.key == pygame.K_m:
                 return ["malen"]   # Strecke mit der Maus malen (Aufrufer startet den Mal-Bildschirm)
             elif e.key == pygame.K_BACKSPACE:
-                return ["zurueck"]   # zurueck zur Einfuehrung der Mission
+                return ["zurueck"]   # zurueck zur Einfuehrung der Station
             elif e.key == pygame.K_SPACE:
                 if foto is None:
                     meldung, farbe = "Keine Kamera gefunden. Mit B geht eine Backup-Strecke.", ROT
@@ -165,12 +165,12 @@ def neue_evolution(namen):
     return neat.Population(config)
 
 
-def trainiere(population, mission):
+def trainiere(population, station):
     """Autos lernen lassen, bis jemand E oder N drueckt.
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
-    # Belohnung aendern (C, Pfeile) gehoert zu Mission 3; in Mission 1 lernen die Autos ganz normal
-    train.REGLER_AKTIV = mission == 3
-    train.tasten_hilfe = HILFE[3 if mission == 3 else 1]
+    # Belohnung aendern (C, Pfeile) gehoert zu Station 3; in Station 1 lernen die Autos ganz normal
+    train.REGLER_AKTIV = station == 3
+    train.tasten_hilfe = HILFE[3 if station == 3 else 1]
     train.legende_an = True
     train.population = population   # fuer die Farben der Arten (Familien)
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
@@ -184,18 +184,18 @@ def main():
     meldung = ""   # Hinweis-Kasten erscheint erst, wenn es etwas zu melden gibt (wie beim Malen)
     backup_nr = -1
     population = None
-    mission = 1
-    danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Mission 2: selbst fahren)
+    station = 1
+    danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Station 2: selbst fahren)
     wohin = "menue"
     while True:
         if wohin == "menue":
-            train.SCHUMMEL = 0.0   # Schummeln gilt nur in Mission 3
-            mission = missionen.menue()
+            train.SCHUMMEL = 0.0   # Schummeln gilt nur in Station 3
+            station = stationen.menue()
             wohin = "intro"
         elif wohin == "intro":
-            wahl = missionen.einfuehrung(mission, population is not None, kamera is not None)
-            danach = "beispiele" if mission == 2 else "evolution"
-            if wahl in ("schummeln", "augen") and missionen.tipp(wahl) == "menue":
+            wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
+            danach = "beispiele" if station == 2 else "evolution"
+            if wahl in ("schummeln", "augen") and stationen.tipp(wahl) == "menue":
                 wohin = "intro"   # Zurueck im Tipp-Bildschirm: wieder zur Erklaerung
             elif wahl in ("schummeln", "augen"):
                 if population is None:   # noch keine Strecke: eine fertige nehmen
@@ -208,9 +208,11 @@ def main():
                 else:
                     wohin = "augen"
             else:
+                if wahl == "weiter" and station == 1:   # gleiche Strecke, aber wieder lauter Anfaenger-Autos:
+                    population = neue_evolution(train.namen)   # so stimmt "Versuch 1: nur Zufall" fuer jeden Besucher
                 wohin = danach if wahl == "weiter" else wahl   # malen, backup, scan oder menue
         elif wohin == "lektion":
-            missionen.lektion(mission)
+            stationen.lektion(station)
             wohin = "menue"
         elif wohin == "malen":   # Strecke mit der Maus malen; Backspace = zurueck zur Einfuehrung
             gemalt = malen.zeichne()
@@ -238,15 +240,15 @@ def main():
             # Spiel-Bildschirme: Tasten werfen Weiter (z.B. E = fertig, N = naechster Besucher)
             try:
                 if wohin == "augen":
-                    mission = 3
+                    station = 3
                     augen.spiele()
                     wohin = "lektion"
                 elif wohin == "beispiele":
-                    mission = 2
+                    station = 2
                     beispiele.spiele()
                     wohin = "lektion"
                 else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
-                    trainiere(population, mission)
+                    trainiere(population, station)
             except Weiter as w:
                 wohin = w.wohin
 

@@ -1,0 +1,116 @@
+# Entwicklung: was geändert wurde und warum
+
+Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
+„vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
+
+## 30.12.2026: Lernen langsamer und sichtbar
+
+### Station 1 (NEAT): kleinere Startgewichte und kleinere Mutationen
+
+**Problem.** Mit den alten Einstellungen fuhr das erste Auto schon nach 1 bis 6 Versuchen (Median 3) eine ganze Runde.
+4 von 2000 zufälligen Startnetzen schafften die Strecke ganz ohne Lernen. Zuschauer sahen dadurch kaum, dass gelernt wird.
+
+**Ursache.** Zwei Einstellungen wirken zusammen. Mit großen Startgewichten lenken manche Zufallsnetze schon kräftig, einige
+davon zufällig in die richtige Richtung. Mit großen Mutationen findet die Evolution von dort schnell eine brauchbare
+Lenkung. Einzeln geändert bringt das wenig (`messungen.py bremse`, je 30 Läufe, Versuche bis zur ersten ganzen Runde):
+
+| Einstellung | Median | kleinster bis größter Wert |
+|---|---|---|
+| beides groß (vorher) | 3 | 1 bis 5 |
+| nur Startwerte klein | 5 | 2 bis 8 |
+| nur Mutationen klein | 3 | 1 bis 10 |
+| beides klein (jetzt) | 8,5 | 5 bis 14 |
+
+Dass am Ende gleich eine ganze Runde klappt und nicht nur eine halbe, liegt am Aufbau: Das Netz sieht keine Orte, nur
+5 Abstände. Eine Lenkregel, die durch viele Kurven führt, führt oft auch durch die nächste.
+
+**Änderung** (`config-neat.txt`, für Gewichte und Schwellenwerte gleich):
+
+| Einstellung | vorher | jetzt |
+|---|---|---|
+| Streuung der Startwerte (`init_stdev`) | 1,0 | 0,2 |
+| Größe einer Mutation (`mutate_power`) | 0,5 | 0,2 |
+| Anteil neu ausgewürfelter Werte (`replace_rate`) | 0,1 | 0,02 |
+
+**Wirkung** (je 10 Läufe auf `track2`):
+
+| | vorher | jetzt |
+|---|---|---|
+| Zufallsnetze, die ohne Lernen eine Runde schaffen | 4 von 2000 | 0 von 2000 |
+| bestes Auto in Versuch 1 (Median) | 11 % der Strecke | 8 % der Strecke |
+| erste ganze Runde nach | 1–6 Versuchen, Median 3 | 5–11 Versuchen, Median 8,5 |
+| 7 unbekannte Strecken, vorwärts und rückwärts | 140 von 140 | 139 von 140 |
+
+**Nachteil.** Man schaut länger zu, bis die erste Runde gelingt: im Median 48 statt 27 Sekunden
+(eigene 10 Läufe, dort 5 bis 13 Versuche).
+
+**Einordnung.** Die Werte sind so gewählt, dass man das Lernen sehen kann. Schneller lernt NEAT mit den alten Werten.
+
+### Station 2 (neuronales Netz): die Autos zeigen den Zwischenstand
+
+**Problem.** Während das Netz lernte, sah man nur eine Fehlerkurve. Was der Fehler fürs Fahren bedeutet, blieb unklar.
+
+**Änderung.** Alle 10 Lernrunden fährt ein Auto mit einer Kopie des Netzes los, so wie es in diesem Moment ist
+(0, 10, 20 … 100 Lernrunden). Die Zahl am Auto nennt die Lernrunden, ein Balken zeigt, wie weit es kam.
+Es sind die echten Zwischenstände desselben Netzes, nichts davon ist nachgestellt.
+
+**Messung** (3 programmierte Testfahrer, je 20 Läufe): ohne Lernen 0 von 60 ganzen Runden, nach 10 Lernrunden 0,
+nach 30 Lernrunden 3, nach 100 Lernrunden 54.
+
+### Station 2: 100 statt 1500 Lernrunden
+
+**Grund.** Mit 100 Lernrunden fährt das Netz besser als mit 1500: 54 gegen 20 von 60 Runden, mit anderen Testfahrten und
+Startgewichten 56 gegen 16 von 60 (Fisher-Test p < 0,001). Der Fehler sinkt nach 100 Lernrunden trotzdem weiter, auch auf
+einer Fahrt, die das Netz nie gesehen hat. Den Tasten ähnlicher zu werden heißt also nicht, besser zu fahren.
+Woran das liegt, ist nicht untersucht.
+
+**Folge für das Mitlenken.** Mit 100 Lernrunden reichen 30 Sekunden Vorfahren meist schon (19 / 20 / 15 von 20), mit
+Mitlenken sind es 20 / 20 / 20. Gleich lang weiter vorfahren (60 Sekunden) bringt ebenfalls 20 / 20 / 20. Mitlenken ist also
+nicht messbar besser als mehr Vorfahren. Den großen Vorsprung des Mitlenkens gab es nur bei 1500 Lernrunden (10 / 9 / 1 ohne,
+20 / 14 / 13 mit).
+
+### Station 2: Beispiele kurz vor einem Crash der KI
+
+Drückt man beim Mitlenken nichts, wird gespeichert, was die KI selbst tut („passt so“). Kurz vor einem Crash war das aber
+falsch. Diese Beispiele fallen jetzt weg. Zusammen mit den 100 Lernrunden
+kommt der faule Testfahrer auf 120 von 120 Runden (vorher 54). Wie viel davon an den gelöschten Beispielen liegt, ist nicht
+getrennt gemessen.
+
+### Station 2: ein Beispiel beim Lernen zeigen
+
+Neben dem Netz steht ein festes Beispiel aus der eigenen Fahrt. Der Ring zeigt, wie der Besucher gelenkt hat, der Punkt, was
+das Netz antwortet. Beim Lernen wandert der Punkt zum Ring. So sieht man, was mit „Fehler“ gemeint ist.
+
+### Station 2: „Fertig“ erst nach 10 Sekunden Spielzeit
+
+Vorher ging es nach 2 Sekunden. Damit schafft das Netz nur 10 von 60 Runden, nach 10 Sekunden 53 von 60.
+
+### Station 3: Erklärung zum Schummeln berichtigt
+
+Vorher stand dort „Langsam ist am sichersten“. Das war nicht belegt. Der Grund steckt in der Belohnung: Jede Sekunde Fahrt gibt
+Punkte, im Ziel endet die Fahrt. Wer schnell ist, sammelt weniger.
+
+### Weitere Änderungen
+
+- „Fehler lernt die KI mit“ heißt jetzt „kann die KI mitlernen“. Mit 100 Lernrunden ist der Unterschied nicht mehr
+  eindeutig (15 gegen 19 von 20 Runden, Fisher-Test p = 0,18).
+- Die Farben der Arten werden nur erklärt, wenn es mehr als eine Art gibt. Meist ist es eine.
+- „Missionen“ heißen „Stationen“, `missionen.py` heißt `stationen.py`.
+- Die Erklärung neben der Strecke passt sich an: zuerst „nur Zufall“, dann warum die Autos besser werden, dann warum die
+  ganze Runde klappt.
+- „Letzte Strecke“ in Station 1 beginnt mit neuen Zufallsnetzen. Vorher fuhren schon trainierte Autos los.
+- Alle Messungen zu NEAT und zum Nachmachen sind mit den neuen Einstellungen wiederholt.
+- `referenz_netz.pkl` (Station 3 und Menü) ist unverändert. Es stammt vom 21.12. und wurde mit den alten Werten trainiert.
+
+## 29.12.2026: Lerntempo geprüft
+
+**Frage.** Lernt das Netz in Station 2 wirklich erst aus den Beispielen, oder war es vorher schon fertig?
+
+**Ergebnis.** Es startet mit Zufallszahlen, geladen wird nichts. Ohne Lernen schafft es 0 von 60 Runden, mit zufällig
+vertauschten Antworten ebenfalls 0 von 60. Ein Grund für das Tempo dürfte sein, dass es nur 66 Zahlen
+hat und in jeder Lernrunde bis zu 1800 Beispiele sieht.
+
+**Bei NEAT** besteht ein Versuch aus 200 Fahrten (50 Autos, je 4 Fahrten). Was nach wenigen Versuchen aussieht, sind
+mehrere Minuten Fahrzeit aller Autos zusammen.
+
+**Gestrichen**, weil nicht belegt: „Die KI wird höchstens so gut wie ihr Vorbild.“

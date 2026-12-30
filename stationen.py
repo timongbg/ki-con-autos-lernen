@@ -1,10 +1,10 @@
-"""Gefuehrtes Spiel fuer Besucher: "Wie lernt eine KI?" in drei Missionen.
+"""Gefuehrtes Spiel fuer Besucher: "Wie lernt eine KI?" in drei Stationen.
 
   1  Ohne Beispiele:      Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
   2  Mit Beispielen:      Besucher faehrt vor, die KI sortiert die Lagen (sortieren.py), ein Netz macht ihn nach (beispiele.py)
   3  Wo KI scheitert:      Schummel-Belohnung (train.py) oder Augen zuhalten (augen.py)
 
-Jede Mission beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
+Jede Station beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
 Hier stehen nur die Bildschirme (Menue, Einfuehrung, Lektion); den Ablauf steuert start.py.
 Bedienung: mit der Maus klicken oder die Taste, die auf dem Knopf steht.
 """
@@ -20,12 +20,12 @@ from sim import Auto
 
 FACH = (120, 170, 255)   # Fachbegriffe: klein und blau, fuer alle, die es genauer wissen wollen
 
-MISSIONEN = {
+STATIONEN = {
     1: {"titel": "Ohne Beispiele",
         "kurz": ["Du malst eine Strecke.", "50 Autos probieren aus,", "wie man fährt.", "Niemand zeigt es ihnen."],
         "fach": "Lernen aus Belohnung: Neuroevolution (NEAT)"},
     2: {"titel": "Mit Beispielen",
-        "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Dann korrigierst du sie."],
+        "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Wenn nötig, korrigierst du sie."],
         "fach": "Überwachtes Lernen, dazu Clustering"},
     3: {"titel": "Wo KI scheitert",
         "kurz": ["Schummle bei der Belohnung", "oder halte einem Auto", "ein Auge zu.", "Was passiert dann?"],
@@ -36,16 +36,17 @@ EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
         "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
         "Die besten bekommen Kinder: Gehirne gemischt, leicht verändert.",
-        "Versuch um Versuch kommen sie weiter, ohne ein einziges Beispiel.",
+        "Erst tut sich wenig, dann kommen sie weiter. Ohne Beispiel!",
         "",
         "Wo sollen sie fahren?"],
     2: ["Jetzt bist du der Lehrer: Du fährst bis zu 50 Sekunden mit W A S D.",
         "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
-        "Erst sortiert die KI deine Lagen in Gruppen, ohne deine Tasten.",
-        "Dann lernt ein Netz, dich nachzumachen, und fährt allein.",
+        "Erst sortiert die KI diese Situationen, ohne deine Tasten zu sehen.",
+        "Dann lernt ein Netz von dir. Autos zeigen, was es schon kann:",
+        "Die ersten crashen meist sofort, spätere kommen oft weiter.",
         "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
         "",
-        "Tipp: Fahr sauber. Fehler, die du immer wiederholst, lernt die KI mit."],
+        "Tipp: Fahr sauber. Die KI kann auch deine Fehler lernen."],
     3: ["Eine KI lernt genau das, wofür sie Punkte bekommt.",
         "",
         "Schummeln: Punkte gibt es nur fürs Nicht-Crashen. Was lernen sie?",
@@ -62,18 +63,20 @@ LEKTION = {
         ["Sie braucht ein Ziel (weit kommen) und viele Fahrten:",
          "200 in jedem Versuch, nämlich 50 Autos mal 4 Fahrten.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
-         "Gut trainiert fährt sie sogar Strecken, die sie nie gesehen hat."],
+         "Sie übt auch rückwärts und auf schmaler Straße.",
+         "So lernt sie eher eine Regel als eine Strecke."],
         "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),
     2: ("Eine KI kann aus Beispielen lernen.",
-        ["In Mission 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
-         "Das geht in Sekunden, weil Netz und Aufgabe klein sind.",
-         "Fehler, die du immer wiederholst, lernt sie mit.",
-         "In neuen Lagen macht sie eher Fehler. Dort hilft Mitlenken.",
+        ["In Station 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
+         "Erst rät das Netz. Beim Lernen wird es dir immer ähnlicher.",
+         "Fehler, die du immer wiederholst, kann sie mitlernen.",
+         "Neue Situationen sind schwer. Dann helfen mehr Beispiele.",
          "Sortieren allein bringt ihr das Fahren nicht bei."],
         "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
     3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
-        ["Beim Schummeln kriechen die Autos: Langsam ist am sichersten.",
-         "Bei 5 Augen sieht man, wofür das Gehirn jedes einzelne braucht."],
+        ["Beim Schummeln gibt jede Sekunde Fahrt Punkte.",
+         "Wer schnell im Ziel ist, bekommt weniger. Also kriechen sie.",
+         "Schaltet man ein Auge ab, sieht man, ob das Gehirn es braucht."],
         "Fachbegriffe: Reward Hacking (Specification Gaming), Ablation (erklärbare KI)."),
 }
 
@@ -86,14 +89,14 @@ TIPP_FRAGEN = {
     "augen": ("Du hältst einem fertig trainierten Auto ein Auge zu.", "Was passiert dann?",
               ["Es fährt weiter wie vorher", "Es fährt etwas schlechter", "Es crasht bald"]),
 }
-TIPP = {}   # letzter Tipp je Mission, wird in der Lektion gezeigt
+TIPP = {}   # letzter Tipp je Station, wird in der Lektion gezeigt
 
 
 class DekoRennen:
     """Hintergrund fuer das Menue: das Referenz-Netz (augen.REFERENZ) faehrt ein paar Runden auf der aktuellen Strecke."""
 
     def __init__(self, anzahl=4, abstand=45):
-        import augen   # erst hier, damit missionen.py ohne Fenster importierbar bleibt
+        import augen   # erst hier, damit stationen.py ohne Fenster importierbar bleibt
         genom, config = augen.lade_netz()
         self.netz = neat.nn.FeedForwardNetwork.create(genom, config) if genom else None
         self.autos, self.anzahl, self.abstand, self.bild = [], anzahl, abstand, 0
@@ -258,7 +261,7 @@ def _kasten(text, y, farbe, rand=None):
 
 
 def _kopfzeile(titel, nummer=None):
-    """Oben links der Titel; mit Nummer der Mission im roten Feld wie in der Liste im Menue."""
+    """Oben links der Titel; mit Nummer der Station im roten Feld wie in der Liste im Menue."""
     x = 32
     if nummer:
         pygame.draw.rect(train.fenster, train.AKZENT, (32, 34, 64, 80), border_radius=6)
@@ -269,11 +272,11 @@ def _kopfzeile(titel, nummer=None):
 
 
 def menue():
-    """Startbildschirm: links die drei Missionen als Liste (wie die Zeitentafel bei einem Rennen), rechts fahren
+    """Startbildschirm: links die drei Stationen als Liste (wie die Zeitentafel bei einem Rennen), rechts fahren
     echte Autos mit einem gelernten Netz. Gibt 1, 2 oder 3 zurueck."""
     breite = TAFEL
     zeilen_h, abstand, y0 = 140, 14, 178
-    reihen = {n: pygame.Rect(32, y0 + (n - 1) * (zeilen_h + abstand), breite - 64, zeilen_h) for n in MISSIONEN}
+    reihen = {n: pygame.Rect(32, y0 + (n - 1) * (zeilen_h + abstand), breite - 64, zeilen_h) for n in STATIONEN}
     knoepfe = [Knopf("", pygame.K_1 + n - 1, n, r) for n, r in reihen.items()]
 
     global _deko
@@ -284,9 +287,9 @@ def menue():
         f = train.fenster
         _tafel()
         schreibe("WIE LERNT EINE KI?", (32, 34), train.font_titelseite, TEXT)
-        schreibe("Zwei Wege, wie eine KI lernt, und wo beide an Grenzen stoßen.", (34, 124), train.font, GRAU)
+        schreibe("Zwei Wege, wie eine KI lernt, und was dabei schiefgehen kann.", (34, 124), train.font, GRAU)
         for n, r in reihen.items():
-            m = MISSIONEN[n]
+            m = STATIONEN[n]
             ueber = r.collidepoint(maus)
             pygame.draw.rect(f, (36, 38, 50) if ueber else (24, 26, 35), r, border_radius=6)
             pygame.draw.rect(f, train.AKZENT, (r.x, r.y, 64, r.h), border_top_left_radius=6, border_bottom_left_radius=6)
@@ -307,15 +310,15 @@ def menue():
         f.blit(etikett, (x, 646))
         pygame.draw.circle(f, train.AKZENT, (x + 14, 663), 5)
         schreibe(hinweis, (x + 26, 653), train.font_klein, TEXT)
-        train.leiste([("1 2 3", "Mission wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+        train.leiste([("1 2 3", "Station wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe, knoepfe_malen=False)
 
 
-def einfuehrung(mission, hat_strecke, hat_kamera):
-    """Erklaerung der Mission und Auswahl, wie es weitergeht. Gibt zurueck:
+def einfuehrung(station, hat_strecke, hat_kamera):
+    """Erklaerung der Station und Auswahl, wie es weitergeht. Gibt zurueck:
     "malen", "backup", "scan", "weiter" (letzte Strecke), "schummeln", "augen" oder "menue"."""
-    if mission == 3:
+    if station == 3:
         wahl = [("Schummeln", pygame.K_c, "schummeln"), ("Augen zuhalten", pygame.K_g, "augen")]
     else:
         wahl = [("Strecke malen", pygame.K_m, "malen"), ("Fertige Strecke", pygame.K_b, "backup")]
@@ -330,14 +333,14 @@ def einfuehrung(mission, hat_strecke, hat_kamera):
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile(MISSIONEN[mission]["titel"], mission)
+        _kopfzeile(STATIONEN[station]["titel"], station)
         y = 162
-        for z in EINFUEHRUNG[mission]:
+        for z in EINFUEHRUNG[station]:
             if not z:
                 y += 14
                 continue
             y = _absatz(z, 34, y, train.font, GOLD if z.endswith("?") else TEXT, abstand=27) + 10
-        _absatz(EINFUEHRUNG_FACH[mission], 34, max(y + 8, 440), train.font_klein, FACH)
+        _absatz(EINFUEHRUNG_FACH[station], 34, max(y + 8, 440), train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)
@@ -369,18 +372,18 @@ def _prozent(x):
     return f"{x * 100:.0f}\u00a0%"   # geschuetztes Leerzeichen: Zahl und % bleiben in einer Zeile
 
 
-def dein_ergebnis(mission):
+def dein_ergebnis(station):
     """Ein Satz mit den echten Zahlen dieses Besuchers (oder None). So ist die Lektion nicht fuer alle gleich."""
-    if mission == 1 and train.verlauf:
+    if station == 1 and train.verlauf:
         versuche = len(train.verlauf)
         zeiten = [(i + 1, z) for i, z in enumerate(train.rundenzeiten) if z is not None]
         if not zeiten:
             return (f"Deine Autos: {versuche} Versuche, noch keine ganze Runde (bestes Auto {_prozent(max(train.verlauf))}). "
-                    "Meist klappt die erste Runde nach etwa 3 Versuchen.")
+                    "Auf unserer Teststrecke klappte die erste Runde nach 5 bis 14 Versuchen.")
         rekord = min(z for _, z in zeiten)
         return (f"Deine Autos: erste ganze Runde in Versuch {zeiten[0][0]}, nach {versuche} Versuchen "
                 f"Rekord {train.zahl(rekord)} s.")
-    if mission == 2:
+    if station == 2:
         import beispiele
         erg = beispiele.ZULETZT["ergebnisse"]
         if erg:
@@ -391,14 +394,14 @@ def dein_ergebnis(mission):
     return None
 
 
-def lektion(mission):
-    """Ende einer Mission: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
-    satz, zeilen, fach = LEKTION[mission]
+def lektion(station):
+    """Ende einer Station: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
+    satz, zeilen, fach = LEKTION[station]
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 600, 280, 56), gross=True)]
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile("Das hast du gelernt", mission)
+        _kopfzeile("Das hast du gelernt", station)
         y = _absatz(satz, 34, 160, train.font_hud, GOLD, abstand=34) + 12
         for z in zeilen:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10
@@ -409,6 +412,6 @@ def lektion(mission):
             _kasten(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", y, GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
-    getippt = TIPP.pop(mission, None)
-    ergebnis = dein_ergebnis(mission)
+    getippt = TIPP.pop(station, None)
+    ergebnis = dein_ergebnis(station)
     return _warte(zeichne, knoepfe)

@@ -118,16 +118,16 @@ def test_wasd_steuerung():
     assert beispiele.lenken_und_gas(tasten(pygame.K_UP, pygame.K_LEFT)) == (-1.0, 1.0)
 
 
-def test_missionen_vollstaendig():
-    """Jede Mission hat Menue-Karte, Einfuehrung und "Das hast du gelernt"."""
-    import missionen
+def test_stationen_vollstaendig():
+    """Jede Station hat Menue-Karte, Einfuehrung und "Das hast du gelernt"."""
+    import stationen
     for n in (1, 2, 3):
-        assert missionen.MISSIONEN[n]["titel"] and missionen.EINFUEHRUNG[n] and missionen.EINFUEHRUNG_FACH[n]
-        satz, zeilen, fach = missionen.LEKTION[n]
+        assert stationen.STATIONEN[n]["titel"] and stationen.EINFUEHRUNG[n] and stationen.EINFUEHRUNG_FACH[n]
+        satz, zeilen, fach = stationen.LEKTION[n]
         assert satz and zeilen and fach
-    # Tipp-Fragen vor Mission 3: zu jeder Wahl im Menue eine Frage mit drei Antworten (Tasten 1 2 3)
+    # Tipp-Fragen vor Station 3: zu jeder Wahl im Menue eine Frage mit drei Antworten (Tasten 1 2 3)
     for art in ("schummeln", "augen"):
-        satz, frage, antworten = missionen.TIPP_FRAGEN[art]
+        satz, frage, antworten = stationen.TIPP_FRAGEN[art]
         assert satz and frage.endswith("?") and len(antworten) == 3
 
 
@@ -161,7 +161,7 @@ def test_augen_zuhalten():
 
 
 def test_referenz_netz_faehrt():
-    """Mission 3 und das Menue brauchen ein Netz, das mit allen Augen sicher faehrt (sonst gibt es nichts zu vergleichen)."""
+    """Station 3 und das Menue brauchen ein Netz, das mit allen Augen sicher faehrt (sonst gibt es nichts zu vergleichen)."""
     import augen
     genom, config = augen.lade_netz()
     assert genom is not None

@@ -18,7 +18,7 @@ HEADLESS = "--headless" in sys.argv
 VOLLBILD = "--vollbild" in sys.argv
 ZEIGEN = "--zeige" in sys.argv
 # Schummel-Modus: Punkte gibt es nur noch dafuer, wie lange ein Auto nicht crasht (Checkpoints zaehlen nicht).
-# Ergebnis: die Autos lernen Schneckentempo, weil das am sichersten ist. Zeigt: KI lernt, was belohnt wird,
+# Ergebnis: die Autos lernen Schneckentempo, denn laenger fahren gibt mehr Punkte als frueh im Ziel sein. Zeigt: KI lernt, was belohnt wird,
 # nicht was gemeint ist. Taste C schaltet um, wirkt ab dem laufenden Versuch.
 # Dazwischen gibt es einen Regler (Pfeil hoch/runter): 0 = nur Fortschritt, 1 = nur Ueberleben, dazwischen gemischt.
 SCHUMMEL = 1.0 if "--schummel" in sys.argv else 0.0   # Anteil "Ueberleben" an der Bewertung, 0..1
@@ -305,7 +305,9 @@ def _legende(rechts, y):
     """Rechts unten: was die Farben auf der Strecke bedeuten."""
     eintraege = [("autos", "Farbe = Familie (Art)"), ("fleck", "dunkler Fleck = hier gab es einen Crash"),
                  ("strahl", "helle Strahlen = Augen des besten Autos")]
-    zeilen = [eintraege[:2], eintraege[2:]]
+    if not szene["arten"] or szene["arten"] < 2:
+        eintraege = eintraege[1:]   # alle Autos eine Farbe: nichts zu erklaeren
+    zeilen = [eintraege[:-1], eintraege[-1:]]
     for z, zeile in enumerate(zeilen):
         x = rechts
         for art, text in reversed(zeile):
@@ -386,7 +388,7 @@ def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=No
     spalten = {}
     for k, sch in schicht.items():
         spalten.setdefault(sch, []).append(k)
-    links_x, rechts_x = x0 + 118, x0 + b - 96
+    links_x, rechts_x = x0 + 130, x0 + b - 96
     pos = {}
     for sch, keys in spalten.items():
         keys.sort(reverse=True)   # Eingaenge -1..-5: so steht "links" oben
@@ -418,6 +420,7 @@ def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=No
             pygame.draw.circle(fenster, (12, 12, 16), p, 10, 2)
             schreibe(AUGEN_NAMEN[nr], (x0 + 16, py - 10), font_klein, TEXT if nr not in blind else ROT)
             if nr in blind:
+                schreibe("frei!", (px + 16, py - 10), font_klein, ROT)   # das meldet ein zugehaltenes Auge ans Netz
                 pygame.draw.line(fenster, ROT, (px - 9, py - 9), (px + 9, py + 9), 4)
                 pygame.draw.line(fenster, ROT, (px - 9, py + 9), (px + 9, py - 9), 4)
         elif k in ausgaenge:
@@ -467,7 +470,7 @@ tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten rea
 REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
 klicks = []   # Mausklicks seit dem letzten Abholen (fuer Knoepfe, z.B. "Fertig" beim Selbstfahren)
-erklaerung = None    # Text unten im Streifen rechts (start.py kann ihn pro Mission setzen)
+erklaerung = None    # Text unten im Streifen rechts (start.py kann ihn pro Station setzen)
 
 
 def melde(text, sekunden=4):
@@ -583,16 +586,21 @@ def zeichne_uebung(lauf, lebende, gesamt):
     was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
     if lauf.schmaler:
         was += " auf schmaler Straße"
-    b, h = 560, 158
+    b, h = 640, 236
     x, y = (strecke.breite - b) // 2, (strecke.hoehe - h) // 2
     kasten = pygame.Surface((b, h), pygame.SRCALPHA)
     kasten.fill((12, 12, 18, 240))
     pygame.draw.rect(kasten, AKZENT, (0, 0, 7, h))
     fenster.blit(kasten, (x, y))
-    schreibe("Die Autos üben kurz unsichtbar …", (x + 26, y + 16), font)
-    schreibe(f"Jetzt: {was}", (x + 26, y + 50), font, GOLD)
-    schreibe("Damit sie fahren lernen, statt diese Strecke auswendig zu lernen.", (x + 26, y + 86), font_klein, TEXT)
-    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 116), font_klein, GRAU)
+    titel, im_ziel, weit = szene["ergebnis"]   # Ergebnis der Fahrt, die man gerade gesehen hat
+    schreibe(f"{titel}: {im_ziel} von {gesamt} Autos schaffen die Runde", (x + 26, y + 14), font, GOLD)
+    schreibe(f"Das beste Auto kam {weit * 100:.0f} % weit.", (x + 26, y + 46),
+             font_klein, TEXT)
+    pygame.draw.line(fenster, KANTE, (x + 26, y + 80), (x + b - 26, y + 80), 1)
+    schreibe("Noch 3 Fahrten, die auch zählen (unsichtbar)", (x + 26, y + 92), font)
+    schreibe(f"Jetzt: {was}", (x + 26, y + 126), font, GOLD)
+    schreibe("Damit sie nicht nur diese Strecke lernen. Danach bekommen die besten Kinder.", (x + 26, y + 162), font_klein, TEXT)
+    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 192), font_klein, GRAU)
     pygame.display.flip()
 
 
@@ -631,7 +639,7 @@ def startampel():
 
 # ---------- Ein Bild vom Training ----------
 szene = {"frame": 0, "spuren": None, "gemeldet": set(), "banner": None, "farben": None,
-         "arten": 0, "rekord": None}
+         "arten": 0, "rekord": None, "ergebnis": None}
 
 
 def neue_szene():
@@ -729,8 +737,8 @@ def zeichne_streifen(titel, genom, config, best, live):
     pygame.draw.rect(fenster, HG, (strecke.breite, 0, PANEL, strecke.hoehe))
     schreibe(titel.upper(), (x0 + 2, 4), font_gross)
     unter = "Generation " + titel.split()[-1] if titel.startswith("Versuch") else ""
-    if szene["arten"] and unter:
-        unter += f" mit {szene['arten']} " + ("Familie (Art)" if szene["arten"] == 1 else "Familien (Arten)")
+    if szene["arten"] and szene["arten"] > 1 and unter:   # meist gibt es nur eine Art, dann nichts dazu sagen
+        unter += f" mit {szene['arten']} Familien (Arten)"
     schreibe(unter, (x0 + 4, 60), font_klein, GRAU)
     # Lernkurve
     karte(x0, 92, b, 196, "Lernkurve")
@@ -757,11 +765,20 @@ def zeichne_streifen(titel, genom, config, best, live):
         zeilen = ["Gemischte Belohnung", "Pfeil hoch/runter ändert die Mischung.",
                   "Ab wann bleiben die Autos lieber", "sicher, statt die Runde zu fahren?"]
     elif SCHUMMEL:
-        zeilen = ["Was wird belohnt?", "Nur noch: möglichst lange nicht crashen.",
+        zeilen = ["Was wird belohnt?", "Nur noch: Wie lange fährt es ohne Crash?",
                   "Schau aufs Gas: Was lernen die Autos?"]
+    elif not verlauf:
+        zeilen = ["Versuch 1: nur Zufall", "Die Zahlen in jedem Gehirn sind zufällig.",
+                  "Noch hat kein Auto etwas gelernt."]
+    elif not zeiten and max(verlauf) < 0.15:   # gemessen: bis etwa Versuch 5 bleibt die Kurve flach
+        zeilen = ["Noch kommt keines weit", "Die besten bekommen Kinder: zwei Gehirne",
+                  "gemischt, dazu kleine Zufallsänderungen.", "Ab und zu ist eines davon besser."]
+    elif not zeiten:
+        zeilen = ["Warum werden sie besser?", "Nur die besten bekommen Kinder: zwei",
+                  "Gehirne gemischt, leicht verändert.", "Was hilft, bleibt erhalten."]
     else:
-        zeilen = ["So lernen die Autos", "Die besten bekommen Kinder: zwei",
-                  "Gehirne gemischt, leicht verändert.", "Gleiche Farbe = ähnliche Gehirne."]
+        zeilen = ["Warum klappt die ganze Runde?", "Das Gehirn speichert keine Strecke, nur eine",
+                  "Regel: Was tun bei welchem Abstand?", "Die hilft auch in der nächsten Kurve."]
     for i, zeile in enumerate(zeilen):
         schreibe(zeile, (x0 + 2, 604 + i * 22), font_fett if i == 0 else font_klein,
                  (ROT if SCHUMMEL else GOLD) if i == 0 else (205, 207, 220))
@@ -814,6 +831,7 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             zeichne_uebung(lauf, sum(a.lebt for a in autos), len(autos))
     if zeigen:
         sieger = max(range(len(autos)), key=lambda i: punkte(autos[i]))
+        szene["ergebnis"] = (titel, sum(a.runde_fertig for a in autos), max(a.anteil() for a in autos))
         if szene["banner"] is not None:
             # Runde geschafft: das Bild kurz stehen lassen, damit man die Einblendung lesen kann
             for _ in range(NACHLAUF):
