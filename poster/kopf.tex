@@ -1,18 +1,16 @@
 \begin{tikzpicture}[remember picture, overlay]
   \coordinate (nw) at (current page.north west);
-  \fill[tinte] (nw) rectangle ([yshift=-94mm]current page.north east);
-  \foreach \i in {0,...,52} {
-    \fill[rot] ([xshift=\i*16mm, yshift=-94mm]nw) rectangle ++(8mm,-5mm);
-    \fill[white] ([xshift=\i*16mm+8mm, yshift=-94mm]nw) rectangle ++(8mm,-5mm);
-  }
-  \node[anchor=north west,text=white,font=\cond\fontsize{132}{132}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-12mm]nw) {WIE LERNT EINE KI?};
-  \node[anchor=north west,text=white,font=\fontsize{40}{44}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-57mm]nw) {Autos lernen fahren: ohne und mit Beispielen};
-  \node[anchor=north west,text=white!75!tinte,font=\fontsize{21}{26}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-76mm]nw) {\textbf{\color{white}Timon Gemberg-Wiesike}\hspace{9mm}Fachbereich Medien, Hochschule Düsseldorf\hspace{9mm}Advances in Intelligent Systems, KI-Con 2027};
-  \input{fig/strecke.tex}
-  \begin{scope}[shift={([xshift=452mm,yshift=-6mm]nw)},x=1mm,y=1mm]
-    \draw[white!30!tinte,line width=7.5mm] plot[smooth cycle,tension=0.6] coordinates {\streckenpunkte};
-    \draw[tinte!92!white,line width=5.9mm] plot[smooth cycle,tension=0.6] coordinates {\streckenpunkte};
-    \draw[rot,line width=1.1mm] plot[smooth cycle,tension=0.6] coordinates {\streckenpunkte};
-  \end{scope}
-  \node[anchor=north east,fill=white,rounded corners=2mm,inner xsep=9mm,inner ysep=10mm] at ([xshift=-24mm,yshift=-17mm]current page.north east) {\includegraphics[width=196mm]{fig/logo_hsd_zdd.pdf}};
+  \fill[tinte] (nw) rectangle ([xshift=555mm,yshift=-100mm]nw);
+  \node[anchor=base west,text=white,font=\cond\fontsize{168}{168}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-55mm]nw) {WIE LERNT EINE KI?};
+  \node[anchor=base west,text=white,font=\fontsize{34}{40}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-73mm]nw) {Autos lernen fahren: aus Belohnung und aus Beispielen, und woran das scheitert};
+  \node[anchor=base west,text=white!80!tinte,font=\fontsize{24}{28}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-90mm]nw) {\textbf{\color{white}Timon Gemberg-Wiesike}\hspace{9mm}Fachbereich Medien, Hochschule Düsseldorf};
+  % QR 1: Profil
+  \fill[white] ([xshift=497mm,yshift=-13mm]nw) rectangle ++(50mm,-50mm);
+  \node[inner sep=0] at ([xshift=522mm,yshift=-38mm]nw) {\color{black}\qrcode[height=40mm, level=M]{https://github.com/timongbg}};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{27}{30}\selectfont,inner sep=0] at ([xshift=547mm,yshift=-76mm]nw) {Mein GitHub};
+  \node[anchor=base east,text=white!80!tinte,font=\fontsize{20}{24}\selectfont,inner sep=0] at ([xshift=547mm,yshift=-85mm]nw) {github.com/timongbg};
+  % Logos und Anlass
+  \node[anchor=north west,inner sep=0] at ([xshift=562mm,yshift=-15mm]nw) {\includegraphics[width=215mm]{fig/logo_hsd_zdd.pdf}};
+  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=562mm,yshift=-84mm]nw) {Advances in Intelligent Systems};
+  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=562mm,yshift=-94mm]nw) {KI-Con, 11.\,Januar 2027, ZDD der Hochschule Düsseldorf};
 \end{tikzpicture}

@@ -1,44 +1,39 @@
 \begin{minipage}[t][\spaltenhoehe][t]{\spalte}
-\kopf{Wie funktioniert es?}
-\vspace{7mm}
-\frei{Ansatz: fünf Augen, ein kleines Netz}
+\kopf{So lernt das Auto}
+\frei{Fünf Sensoren, ein kleines Netz}
 {\grund
-\p{5 Sensoren messen Abstand zum Rand}
-\p{Netz entscheidet: Gas und Lenken}}
+\p{5 Sensoren messen den Abstand zum Rand}
+\p{Das Netz bestimmt Gas und Lenkung}}
 \vspace{2.5mm}
 \input{fig/netz.tex}
 \vfill
 \frei{Gleiches Auto, zwei Lernwege}
 {\klein\setlength{\tabcolsep}{0pt}\arrayrulecolor{linie}\setlength{\arrayrulewidth}{1.4pt}%
-\begin{tabular}{@{}m{39mm}>{\columncolor{white}[0pt][0pt]\hspace{4mm}}m{108mm}>{\columncolor{white}[0pt][0pt]\hspace{4mm}}m{108mm}@{}}
- & \cellcolor{rot}\color{white}\cond\fontsize{34}{34}\selectfont\rule[-4.5mm]{0pt}{16mm}Ohne Beispiele & \cellcolor{tinte}\color{white}\cond\fontsize{34}{34}\selectfont\rule[-4.5mm]{0pt}{16mm}Mit Beispielen\\
-\zeile{Verfahren}{NEAT~[2,\,3]}{Nachahmen~[4]}
-\zeile{Start}{Zufallsnetze}{Zufallsnetz}
-\zeile{Lernt aus}{Punkten}{deinen Tasten}
-\zeile{Lernschritt}{Auslese und Mutation}{Fehler verkleinern}
-\zeile{Umfang}{\Wfahrten}{100 Lernrunden}
-\zeile{Nachhelfen}{Belohnung ändern}{\Wnachhelfen}
+\begin{tabular}{@{}m{43mm}m{113mm}m{99mm}@{}}
+ & \cond\color{rot}\fontsize{34}{34}\selectfont\rule[-4mm]{0pt}{13mm}Ohne Beispiele & \cond\fontsize{34}{34}\selectfont\rule[-4mm]{0pt}{13mm}Mit Beispielen\\
+\noalign{{\color{tinte}\hrule height 1mm}}
+\zeile{Lernt aus}{Belohnung (Punkte)}{deinen Tasten}
+\zeile{Start}{50 Zufallsnetze}{1 Zufallsnetz}
+\zeile{Lernschritt}{Kreuzen und Mutieren}{Fehler verkleinern}
+\zeile{Nach Crash}{nächster Versuch}{Stelle neu üben}
+\zeile{Grenze}{z.\,B. falsche Belohnung}{z.\,B. zu wenig Beispiele}
+\zeile{Verfahren}{NEAT~[4,\,5]}{Imitationslernen~[6]}
+\zeile{Fachwort}{Neuroevolution}{Überwachtes Lernen}
 \end{tabular}\par}
 \vfill
-\frei{Umsetzung}
+\frei{Das Netz sieht Abstände, keine Karte}
 {\klein
-\p{Python: pygame, NumPy, neat-python~[3]}
-\p{Strecke malen oder vom Blatt scannen}
-\p{k-Means~[11] sortiert Fahrlagen, nur Anzeige}
-}
+\p{Ungesehene Stellen gelingen oft, nicht immer}
+\p{Halbe Strecke gezeigt: \Whalb{} schaffen die ganze}}
 \vfill
-\frei{Neu daran}
-{\klein
-\p{Beide Lernwege in einem Spiel}
-\p{Bisher: nur Netz~[5] oder nur Beispiele~[6]}}
-\vfill
-\begin{tcolorbox}[enhanced,colback=white,colframe=tinte,boxrule=2.2pt,arc=0mm,left=7mm,right=5mm,top=3.5mm,bottom=3.5mm,before skip=0pt,after skip=0pt]
-\begin{minipage}[c]{0.7\linewidth}
-{\cond\fontsize{50}{50}\selectfont\color{rot}Fahr selbst vor!\par}\vspace{3mm}
-{\klein\RaggedRight Spiel hier am Stand\\QR-Code: Code und Messdaten\par}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.26\linewidth}
-\raggedleft\qrcode[height=46mm, level=M]{https://github.com/timongbg/ki-con-autos-lernen/tree/feature/ueberarbeitung}
-\end{minipage}
-\end{tcolorbox}
+% Mitmachen: das einzige rote Feld
+\noindent\begin{tikzpicture}
+  \fill[rot] (0,0) rectangle (\spalte,58mm);
+  \node[anchor=base west,text=white,font=\cond\fontsize{58}{58}\selectfont,inner sep=0] at (8mm,33mm) {Fahr selbst vor!};
+  \node[anchor=base west,text=white,font=\klein,inner sep=0] at (8mm,17mm) {Das Spiel läuft hier am Stand};
+  \fill[white] (200mm,4mm) rectangle ++(50mm,50mm);
+  \node[inner sep=0] at (225mm,29mm) {\color{black}\qrcode[height=42mm, level=M]{https://github.com/timongbg/ki-con-autos-lernen/tree/feature/ueberarbeitung}};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (195mm,31mm) {Code und};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (195mm,19mm) {Messdaten};
+\end{tikzpicture}
 \end{minipage}

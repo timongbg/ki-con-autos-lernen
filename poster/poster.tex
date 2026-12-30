@@ -1,5 +1,5 @@
 % Poster KI-Con 2027, A1 quer
-% Kompilieren: lualatex poster.tex
+% Kompilieren: lualatex poster.tex (zweimal)
 \documentclass{article}
 \usepackage[paperwidth=841mm,paperheight=594mm,margin=0mm]{geometry}
 \usepackage{fontspec}
@@ -13,11 +13,10 @@
 \usepackage{qrcode}
 \usepackage{ragged2e}
 \usepackage{array,colortbl}
-\usepackage[most]{tcolorbox}
 \usepackage[hidelinks,pdfusetitle]{hyperref}
 
 \hypersetup{
-  pdftitle={Wie lernt eine KI? Autos lernen fahren: ohne und mit Beispielen},
+  pdftitle={Wie lernt eine KI? Autos lernen fahren aus Belohnung und aus Beispielen},
   pdfauthor={Timon Gemberg-Wiesike},
   pdfsubject={Poster KI-Con 2027, Hochschule Düsseldorf},
   pdfkeywords={Neuroevolution, NEAT, Imitationslernen, KI-Bildung},
@@ -25,15 +24,21 @@
 }
 
 \input{stil.tex}
+\input{werte.tex}
 
 \begin{document}
-\input{kopf.tex}\par\nointerlineskip
-\vspace*{110mm}%
-\hspace*{24mm}%
-\input{spalte1.tex}%
-\hspace{\luecke}%
-\input{spalte2.tex}%
-\hspace{\luecke}%
-\input{spalte3.tex}\par
+\null
+\input{kopf.tex}
+% Spalten erst setzen, dann platzieren (keine verschachtelten TikZ-Bilder)
+\newsavebox{\sA}\newsavebox{\sB}\newsavebox{\sC}
+\savebox{\sA}{\input{spalte1.tex}}
+\savebox{\sB}{\input{spalte2.tex}}
+\savebox{\sC}{\input{spalte3.tex}}
+\begin{tikzpicture}[remember picture, overlay]
+  \coordinate (nw) at (current page.north west);
+  \node[anchor=north west,inner sep=0] at ([xshift=24mm,yshift=-115mm]nw) {\usebox{\sA}};
+  \node[anchor=north west,inner sep=0] at ([xshift=293mm,yshift=-115mm]nw) {\usebox{\sB}};
+  \node[anchor=north west,inner sep=0] at ([xshift=562mm,yshift=-115mm]nw) {\usebox{\sC}};
+\end{tikzpicture}
 \input{fuss.tex}
 \end{document}

@@ -1,45 +1,59 @@
-\ergebnis{Belohnung: Autos lernen die Runde}{\Werste}{Versuche bis zur Runde\par Zufallsnetze: \Wzufall}{%
+% A: Station 1
+\frei{Nach etwa \Wmedian{} Versuchen gelingt die erste Runde}
 \begin{tikzpicture}
-\begin{axis}[poster, width=147mm, height=55mm, xmin=1, xmax=40, ymin=0, ymax=1.05,
-  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%}, xlabel={Versuch}]
-  \foreach \s in {s0,s1,s2,s3,s4,s5,s6,s7,s8,s9} {
-    \addplot[rot!30!white, line width=1.4pt, forget plot] table[x=v, y=\s] {data/lernkurve.dat};}
+\begin{axis}[poster, width=234mm, height=45mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
+  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%},
+  xlabel={Versuch}, ylabel={Anteil der Strecke}]
+  \foreach \s in {0,...,29} {
+    \addplot[rot!22!white, line width=1.2pt, forget plot] table[x=v, y=s\s] {data/lernkurve.dat};}
   \addplot[hellgrau, line width=4pt] table[x=v, y=mittel] {data/lernkurve.dat};
   \addplot[rot, line width=5pt] table[x=v, y=best] {data/lernkurve.dat};
-  \node[font=\achse\bfseries,text=rot,anchor=north west] at (axis cs:12,0.97) {bestes Auto};
-  \node[font=\achse\bfseries,text=grau,anchor=north west] at (axis cs:20,0.5) {Schnitt aller 50};
+  \fill[tinte] (axis cs:9,1) circle (2.2mm);
+  \node[font=\achse\bfseries,text=tinte,anchor=south] at (axis cs:9,1.04) {Versuch \Wmedian};
+  \node[font=\achse\bfseries,text=rot,anchor=north west] at (axis cs:22,0.98) {bestes Auto};
+  \node[font=\achse\bfseries,text=grau,anchor=north west] at (axis cs:22,0.34) {Schnitt aller 50};
 \end{axis}
-\end{tikzpicture}}\vspace{1.5mm}
-\abb{3}{Median aus \Wlaeufe{} Läufen~[7], blass: einzelne. Neue Strecken: \Wfremd}
+\end{tikzpicture}\par\vspace{1.5mm}
+{\klein
+\p{Ohne Lernen: \Wzufall{} Netzen schaffen die Runde}
+\p{Auf fremden Strecken: \Wfremd{} der Runden geschafft}}
+\abb{3}{\Wlaeufe{} Läufe, erste Runde nach \Werste{} Versuchen, einer ohne Runde~[8]}
 \vfill
-\ergebnis{Falsche Belohnung: Auto schleicht}{\Wschnell\pfeil\Wlangsam}{pro Runde, wenn nur Überleben zählt~[8,\,9]}{%
+% B: Station 2
+\frei{Mit Anlauf vor dem Crash neu üben hilft}
+\setlength{\bl}{2.3mm}%
 \begin{tikzpicture}
-\begin{axis}[poster, width=152mm, height=54mm, xmin=-0.5, xmax=4.5, ymin=0, ymax=22,
-  xtick={0,1,2,3,4}, xticklabels={0\,\%,25\,\%,50\,\%,75\,\%,100\,\%}, ytick={0,10,20}, yticklabels={0\,s,10\,s,20\,s},
-  xlabel={Anteil Überleben an den Punkten}]
-  \addplot[only marks, mark=*, mark size=4pt, tinte, mark options={draw=white, line width=0.7pt}] table[x=x, y=y] {data/regler_pkt.dat};
-  \input{data/regler_med.tex}
-\end{axis}
-\end{tikzpicture}}\vspace{1.5mm}
-\abb{4}{Rundenzeit, 10 Läufe je Stufe, rot: Median}
-\vfill
-\ergebnis{Ein Auge aus: weniger ganze Runden}{20\pfeil 2}{von 20 Runden, wenn „schräg rechts“ fehlt}{%
-\setlength{\bl}{4.9mm}%
-\begin{tikzpicture}
-  \foreach \lab/\v/\i in \Kaugen {
-    \node[anchor=east,font=\achse,inner sep=0] at (-3mm,{-\i*8.2mm}) {\lab};
-    \ifnum\v=20 \def\farbe{tinte}\else\def\farbe{rot}\fi
-    \fill[\farbe] (0,{-\i*8.2mm-3mm}) rectangle ++(\v*\bl,6mm);
-    \node[anchor=west,font=\achse\bfseries,inner sep=0] at ({\v*\bl+2mm},{-\i*8.2mm}) {\v};
+  \foreach \lab/\v/\i in \Kkurve {
+    \node[anchor=west,font=\klein,inner sep=0] at (0,{-\i*11.5mm}) {\lab};
+    \ifnum\i=2 \def\farbe{rot}\def\zusatz{ von \Wgescheitert}\else\def\farbe{hellgrau}\def\zusatz{}\fi
+    \fill[\farbe] (95mm,{-\i*11.5mm-4mm}) rectangle ++(\v*\bl,8mm);
+    \node[anchor=west,font=\klein\bfseries,inner sep=0] at ({95mm+\v*\bl+2.5mm},{-\i*11.5mm}) {\v\zusatz};
   }
-\end{tikzpicture}}\vspace{1.5mm}
-\abb{5}{Ganze Runden von 20, 10 Netze, Sensor meldet immer „frei“}
+\end{tikzpicture}\par\vspace{2mm}
+\abb{4}{\Wgescheitert{} gescheiterte Netze, gleich lange geübt. Runde = 40 Wegpunkte}
 \vfill
-\ergebnis{Zu lange gelernt: Auto fährt schlechter}{\Wrundenkurz\pfeil\Wrundenlang}{von 60 Runden, nach 100 und 1500 Lernrunden}{%
-\begin{tikzpicture}
-\begin{semilogxaxis}[poster, width=152mm, height=54mm, xmin=45, xmax=1700, ymin=0, ymax=64,
-  xtick={50,100,300,1500}, xticklabels={50,100,300,1500}, minor tick style={draw=none}, ytick={0,30,60}, xlabel={Lernrunden (logarithmisch)}]
-  \addplot[rot, line width=5pt, mark=*, mark size=5pt] table[x=n, y=summe] {data/lernrunden.dat};
-\end{semilogxaxis}
-\end{tikzpicture}}\vspace{1.5mm}
-\abb{6}{Je 30~s Vorfahren, drei programmierte Testfahrer zusammen}
+% C: Station 3
+\frei{Woran die KI scheitert}
+\befund{fig/kreis.png}{Falsch belohnt}{Punkte je Meter: Autos kreisen auf einem Platz, \textbf{\Wkreis}~[9,\,10]}
+\vspace{3mm}
+\befund{fig/einseitig.png}{Nur Linkskurven geübt}{Rechtskurven: \textbf{0 von 30} Netzen. Beides geübt: \textbf{23 von 30}}
+\vspace{3mm}
+\befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt. Netz mit Ort: \textbf{0 von 30}. Mit Sensoren: \textbf{30 von 30}}
+\vspace{2mm}
+\abb{5}{Rot scheitert, Grün klappt. Gelb: Punkte je Meter, Blau: je Runde}
+\vfill
+\vspace{5mm}
+\begin{minipage}[t]{0.46\linewidth}
+\frei{Grenzen}
+{\winzig
+\p{Nur 2D, eine Hauptstrecke}
+\p{Testfahrer waren Programme}
+\p{Festes Netz hätte gereicht}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.52\linewidth}
+\frei{Offene Fragen}
+{\winzig
+\p{Warum schadet langes Lernen?}
+\p{Lernt es ebenso von Menschen?}
+\p{Verstehen Besucher mehr?}}
+\end{minipage}
