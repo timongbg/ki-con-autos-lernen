@@ -1,16 +1,17 @@
 \begin{tikzpicture}[remember picture, overlay]
   \coordinate (nw) at (current page.north west);
-  \fill[tinte] (nw) rectangle ([xshift=555mm,yshift=-100mm]nw);
+  \fill[tinte] (nw) rectangle ([xshift=551.67mm,yshift=-100mm]nw);
+  \fill[white] ([xshift=561.67mm]nw) rectangle ([yshift=-100mm]current page.north east);
   \node[anchor=base west,text=white,font=\cond\fontsize{168}{168}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-55mm]nw) {WIE LERNT EINE KI?};
   \node[anchor=base west,text=white,font=\fontsize{34}{40}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-73mm]nw) {Autos lernen fahren: aus Belohnung und aus Beispielen, und woran das scheitert};
   \node[anchor=base west,text=white!80!tinte,font=\fontsize{24}{28}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-90mm]nw) {\textbf{\color{white}Timon Gemberg-Wiesike}\hspace{9mm}Fachbereich Medien, Hochschule Düsseldorf};
   % QR 1: Profil
-  \fill[white] ([xshift=497mm,yshift=-13mm]nw) rectangle ++(50mm,-50mm);
-  \node[inner sep=0] at ([xshift=522mm,yshift=-38mm]nw) {\color{black}\qrcode[height=40mm, level=M]{https://github.com/timongbg}};
-  \node[anchor=base east,text=white,font=\bfseries\fontsize{27}{30}\selectfont,inner sep=0] at ([xshift=547mm,yshift=-76mm]nw) {Mein GitHub};
-  \node[anchor=base east,text=white!80!tinte,font=\fontsize{20}{24}\selectfont,inner sep=0] at ([xshift=547mm,yshift=-85mm]nw) {github.com/timongbg};
+  \fill[white] ([xshift=493mm,yshift=-13mm]nw) rectangle ++(50mm,-50mm);
+  \node[inner sep=0] at ([xshift=518mm,yshift=-38mm]nw) {\color{black}\qrcode[height=40mm, level=M]{https://github.com/timongbg}};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{27}{30}\selectfont,inner sep=0] at ([xshift=543mm,yshift=-76mm]nw) {Mein GitHub};
+  \node[anchor=base east,text=white!80!tinte,font=\fontsize{20}{24}\selectfont,inner sep=0] at ([xshift=543mm,yshift=-85mm]nw) {github.com/timongbg};
   % Logos und Anlass
-  \node[anchor=north west,inner sep=0] at ([xshift=562mm,yshift=-15mm]nw) {\includegraphics[width=215mm]{fig/logo_hsd_zdd.pdf}};
-  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=562mm,yshift=-84mm]nw) {Advances in Intelligent Systems};
-  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=562mm,yshift=-94mm]nw) {KI-Con, 11.\,Januar 2027, ZDD der Hochschule Düsseldorf};
+  \node[anchor=north west,inner sep=0] at ([xshift=569mm,yshift=-15mm]nw) {\includegraphics[width=215mm]{fig/logo_hsd_zdd.pdf}};
+  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=569mm,yshift=-84mm]nw) {Advances in Intelligent Systems};
+  \node[anchor=base west,text=grau,font=\winzig,inner sep=0] at ([xshift=569mm,yshift=-94mm]nw) {KI-Con, 11.\,Januar 2027, ZDD der Hochschule Düsseldorf};
 \end{tikzpicture}
