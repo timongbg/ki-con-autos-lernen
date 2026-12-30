@@ -1,7 +1,7 @@
 % A: Station 1
 \frei{Nach etwa \Wmedian{} Versuchen gelingt die erste Runde}
 \begin{tikzpicture}
-\begin{axis}[poster, width=234mm, height=45mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
+\begin{axis}[poster, width=234mm, height=40mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
   xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%},
   xlabel={Versuch}, ylabel={Anteil der Strecke}]
   \foreach \s in {0,...,29} {
@@ -15,24 +15,23 @@
 \end{axis}
 \end{tikzpicture}\par\vspace{1.5mm}
 {\klein
-\p{Ohne Lernen: \Wzufall{} Netzen schaffen die Runde}
-\p{Auf fremden Strecken: \Wfremd{} der Runden geschafft}}
+\p{Ohne Lernen: \Wzufall{} Netzen schaffen die Runde}}
 \abb{3}{\Wlaeufe{} Läufe, erste Runde nach \Werste{} Versuchen, einer ohne Runde~[8]}
-\vfill
-% B: Station 2
+\vspace{2mm}\vfill
+% B: beide Lernwege im Vergleich (messungen.md, Duell)
 \trenn
-\frei{Mit Anlauf vor dem Crash neu üben hilft}
-\setlength{\bl}{2.3mm}%
-\begin{tikzpicture}
-  \foreach \lab/\v/\i in \Kkurve {
-    \node[anchor=west,font=\klein,inner sep=0] at (0,{-\i*11.5mm}) {\lab};
-    \ifnum\i=2 \def\farbe{rot}\def\zusatz{ von \Wgescheitert}\else\def\farbe{hellgrau}\def\zusatz{}\fi
-    \fill[\farbe] (95mm,{-\i*11.5mm-4mm}) rectangle ++(\v*\bl,8mm);
-    \node[anchor=west,font=\klein\bfseries,inner sep=0] at ({95mm+\v*\bl+2.5mm},{-\i*11.5mm}) {\v\zusatz};
-  }
-\end{tikzpicture}\par\vspace{2mm}
-\abb{4}{\Wgescheitert{} gescheiterte Netze, gleich lange geübt. Runde = 40 Wegpunkte}
-\vfill
+\frei{Beispiele lernen schneller, fahren langsamer}
+{\klein\setlength{\tabcolsep}{0pt}\arrayrulecolor{linie}\setlength{\arrayrulewidth}{1.4pt}%
+\begin{tabular}{@{}m{113mm}m{71mm}m{71mm}@{}}
+ & \cond\color{rot}\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Belohnung & \cond\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Beispiele\\
+\noalign{{\color{tinte}\hrule height 1mm}}
+\vgl{Fahrzeit zum Lernen}{63 min}{30 s}
+\vgl{Runden auf geübter Strecke}{57 von 60}{59 von 60}
+\vgl{Zeit pro Runde}{7,9 s}{13,6 s}
+\vgl{Runden auf fremden Strecken}{228 von 360}{311 von 360}
+\end{tabular}\par}\vspace{2mm}
+\abb{4}{60 Paare, Mediane. Belohnung: 20 Versuche, alle 50 Autos}
+\vspace{2mm}\vfill
 % C: Station 3
 \trenn
 \frei{Woran die KI scheitert}
@@ -42,20 +41,20 @@
 \vspace{3mm}
 \befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt. Netz mit Ort: \textbf{0 von 30}. Mit Sensoren: \textbf{30 von 30}}
 \vspace{2mm}
-\abb{5}{Rot scheitert, Grün klappt. Gelb: Punkte je Meter, Blau: je Runde}
+\abb{5}{Rot scheitert, Grün klappt. Gelb: je Meter, Blau: Checkpoints}
 \vfill
 \vspace{5mm}
 \begin{minipage}[t]{0.46\linewidth}
 \frei{Grenzen}
 {\winzig
-\p{Nur 2D, eine Hauptstrecke}
+\p{Nur 2D, wenige Strecken}
 \p{Testfahrer waren Programme}
 \p{Festes Netz hätte gereicht}}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.52\linewidth}
 \frei{Offene Fragen}
 {\winzig
-\p{Warum schadet langes Lernen?}
+\p{Helfen die Spiegelbilder?}
 \p{Lernt es ebenso von Menschen?}
 \p{Verstehen Besucher mehr?}}
 \end{minipage}
