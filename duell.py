@@ -20,6 +20,7 @@ import pygame
 
 import beispiele as B
 import experimente
+import kurven
 import train
 from sim import Auto, Strecke
 from train import GOLD, GRAU, TEXT, schreibe
@@ -195,13 +196,6 @@ def _neat_bild(stand, autos, budget=0):
     return ZEITRAFFER * train.SPULEN if train.spult() else ZEITRAFFER
 
 
-def _enter():
-    tasten = B.neue_tasten()
-    klick = any(B.FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
-    train.klicks.clear()
-    return klick or pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
-
-
 def _wertung(auto):
     return f"{train.zahl(auto.frames / train.FPS)} s" if auto.runde_fertig else f"{auto.anteil() * 100:.0f} %"
 
@@ -215,15 +209,23 @@ def sieger(a, b):
     return "" if abs(a.anteil() - b.anteil()) < 0.03 else ("NEAT" if a.anteil() > b.anteil() else "Netz")
 
 
-def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False):
-    """Beide fahren gleichzeitig. Danach steht das Bild, bis jemand Enter drueckt. Gibt die beiden Autos zurueck."""
+def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
+    """Beide fahren gleichzeitig. Danach steht das Bild, bis jemand Enter drueckt. Gibt die beiden Autos zurueck.
+    ueben: Die Kurven tragen Zahlen. Wer eine tippt, bekommt statt der Autos diese Kurve zurueck (kurven.finde)."""
     paar = [experimente.Fahrer(neat_netz, train.strecke, BLAU, "NEAT"),
             experimente.Fahrer(netz.aktiviere, train.strecke, GOLD, "Netz")]
     train.klicks.clear()
     B.neue_tasten()
+    nummern = kurven.finde(train.strecke) if ueben else []
     bild = 0
     while True:
-        weiter = _enter()
+        tasten = B.neue_tasten()
+        klick = any(B.FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        train.klicks.clear()
+        weiter = klick or pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
+        kurve = kurven.gedrueckt(tasten, nummern)
+        if kurve:
+            return kurve
         fertig = all(not g.auto.lebt or g.auto.frames >= train.MAX_FRAMES for g in paar)
         if fertig and weiter:
             return [g.auto for g in paar]
@@ -236,6 +238,7 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False):
                     g.schritt()
         f = train.fenster
         f.blit(train.hintergrund, (0, 0))
+        kurven.male(nummern)
         experimente.male_fahrer(paar)
         train.hud_titel(titel, zeile)
         _panel("Duell", "Gleicher Start, gleiches Auto")
@@ -250,6 +253,9 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False):
             experimente._einblendung({"NEAT": "NEAT gewinnt", "Netz": "Dein Netz gewinnt", "": "Unentschieden"}[wer],
                                      [f"NEAT: {_wertung(a)}.  Dein Netz: {_wertung(b)}."], {"NEAT": BLAU}.get(wer, GOLD))
             B.zeichne_knopf("Weiter", knopf)
+            if nummern:
+                schreibe(f"Zahl 1 bis {len(nummern)}: deinem Netz diese Kurve zeigen", (train.strecke.breite + 22, B.FERTIG_KNOPF.bottom + 8),
+                         train.font_klein, GOLD)
             if gleich and wer == "Netz":
                 B.zeilen_unten(["Beispiele sparen Fahrzeit", "Dein Netz sah in jedem Moment, was du", "drückst. NEAT bekommt nur Punkte je Fahrt",
                                 "und braucht mehr Fahrzeit."])
@@ -278,6 +284,23 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False):
 
 # ---------- Ablauf ----------
 
+def _uebe_kurve(daten, kurve):
+    """Der Besucher faehrt eine Kurve nochmal, dann lernt sein Netz neu (alte und neue Beispiele, neue zaehlen mehr, wie in
+    Station 2). NEAT bleibt, wie es ist. Gibt False zurueck, wenn keine neuen Beispiele zustande kamen."""
+    X, Y, spur = daten["X"], daten["Y"], daten["spur"]
+    vorher, fahrten, crashs = len(spur), B.ZULETZT["fahrten"], B.ZULETZT["crashs"]
+    neu = B.uebe(kurve["start"], X, Y, spur)
+    daten["fahrten"] += B.ZULETZT["fahrten"] - fahrten
+    daten["crashs"] += B.ZULETZT["crashs"] - crashs
+    daten["bilder"] += len(spur) - vorher
+    if neu < B.MIN_BEISPIELE:
+        return False
+    daten["geuebt"] += neu
+    daten["netz"] = lerne_nachmachen(X, Y, random.SystemRandom().randrange(10 ** 6), daten["geuebt"])
+    daten["anzahl"] = len(X)
+    return True
+
+
 def spiele(neu_vorfahren=False, sekunden=120):
     """Das ganze Duell auf der aktuellen Strecke. neu_vorfahren: vorhandenes Netz nicht verwenden.
     sekunden: so lange darf man vorfahren, auf der Uhr (in der Zeitlupe vergeht im Spiel weniger Zeit). Ergebnis fuer stationen.duell_ergebnis."""
@@ -296,7 +319,8 @@ def spiele(neu_vorfahren=False, sekunden=120):
                 nummer, hinweis = nummer + 1, "Zu wenige Beispiele! Bleib auf der Straße."
             samen = random.SystemRandom().randrange(10 ** 6)
             B.ZULETZT["daten"] = {"strecke": train.strecke, "netz": lerne_nachmachen(X, Y, samen), "anzahl": len(X),
-                                          "bilder": len(spur), "fahrten": B.ZULETZT["fahrten"], "crashs": B.ZULETZT["crashs"]}
+                                          "bilder": len(spur), "fahrten": B.ZULETZT["fahrten"], "crashs": B.ZULETZT["crashs"],
+                                          "X": X, "Y": Y, "spur": spur, "geuebt": 0}
         daten = B.ZULETZT["daten"]
         netz = daten["netz"]
         train.sprung = False
@@ -314,9 +338,20 @@ def spiele(neu_vorfahren=False, sekunden=120):
         train.sprung = False
         erg["stand"] = stand
         if VERGLEICHE["rennen"]:
-            erg["rennen"] = _rennen(neat_netz, netz, f"Nach {VERSUCHE} Versuchen: Wer ist schneller?",
-                                    f"NEAT hat jetzt {_dauer(stand['bilder'])} geübt, du {_dauer(daten['bilder'])}.",
-                                    "eine Strecke, die keiner kennt" if VERGLEICHE["neue_strecke"] else "zum Ergebnis")
+            titel = f"Nach {VERSUCHE} Versuchen: Wer ist schneller?"
+            zeile = f"NEAT hat jetzt {_dauer(stand['bilder'])} geübt, du {_dauer(daten['bilder'])}."
+            weiter = "eine Strecke, die keiner kennt" if VERGLEICHE["neue_strecke"] else "zum Ergebnis"
+            while True:
+                ergebnis = _rennen(neat_netz, netz, titel, zeile, weiter, ueben=True)
+                if not isinstance(ergebnis, dict):
+                    break
+                if _uebe_kurve(daten, ergebnis):   # neues Netz: die frueheren Vergleiche galten fuer das alte
+                    netz = daten["netz"]
+                    erg.pop("gleich_viel", None)
+                    erg.pop("gleich_stand", None)
+                    titel = f"Kurve {ergebnis['nr']} geübt: Wer ist schneller?"
+                    zeile = f"Dein Netz hat jetzt {_dauer(daten['bilder'])} Fahrt von dir gesehen."
+            erg["rennen"] = ergebnis
         if VERGLEICHE["neue_strecke"]:
             namen = [n for n in NEUE_STRECKEN if n != train.strecke.name]
             name = namen[_naechste[0] % len(namen)]

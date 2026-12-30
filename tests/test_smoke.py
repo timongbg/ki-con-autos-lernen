@@ -448,8 +448,23 @@ assert stationen.lektion(2) == "beispiele"
 beispiele.neue_tasten = lambda: [pygame.K_v]
 train.sprung = True
 assert beispiele.ki_faehrt(beispiele.Netz(1), 10)[0] == "vorfahren"
+beispiele.neue_tasten = lambda: [pygame.K_3]
+assert beispiele.ki_faehrt(beispiele.Netz(1), 10)[0] == "ueben" and beispiele.WUNSCH[0] is not None
 """
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     ordner = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, "-c", code], cwd=ordner, env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr[-2000:]
+
+
+def test_kurven():
+    """Kurven sind in Fahrtrichtung nummeriert, und die getippte Zahl waehlt genau diese Kurve."""
+    import kurven
+    import pygame
+    for name, anzahl in (("track2", 7), ("teststrecken/t2_normal", 4)):
+        k = kurven.finde(Strecke(name))
+        assert [x["nr"] for x in k] == list(range(1, anzahl + 1))
+        assert [x["erster"] for x in k] == sorted(x["erster"] for x in k)
+        assert all(0 <= x["start"] <= x["erster"] for x in k)
+    assert kurven.gedrueckt([pygame.K_3], k)["nr"] == 3
+    assert kurven.gedrueckt([pygame.K_9, pygame.K_a], k) is None

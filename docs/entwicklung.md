@@ -3,6 +3,17 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Kurven mit Nummern
+
+**Problem.** Eine Kurve üben ging nur über das Anklicken eines Startpunkts. Besucher sahen nicht, welche Kurve gemeint ist, und im Duell ging es gar nicht.
+
+**Änderung.** `kurven.py` findet die Kurven aus den 40 Streckenpunkten (Knick je Punkt ab 10 Grad in eine Richtung, zusammen ab 60 Grad; eigene
+Schwellen) und nummeriert sie ab dem Start. Zahl tippen = diese Kurve neu üben, in Station 2 (nach der Fahrt der KI) und im Duell (nach dem
+Rennen nach 20 Versuchen). Gestartet wird 4 Punkte vor der Kurve, wie beim Vorschlag nach einem Crash. Im Duell lernt nur das eigene Netz neu; die
+Vergleiche mit dem alten Netz fallen dann aus der Tabelle.
+
+**Grenze.** Ob das Üben hilft, ist nicht garantiert (Messung in Station 2: nur 8 bis 11 von 23 gescheiterten Netzen kamen danach ins Ziel).
+
 ## 31.12.2026: Duell mit gleicher Fahrzeit
 
 **Problem.** NEAT übte im Duell im Median 63 Minuten (alle Autos zusammen), der Vorfahrende 30 Sekunden. Der Vergleich zeigte deshalb nur NEAT

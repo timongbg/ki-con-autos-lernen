@@ -24,6 +24,8 @@ import random
 
 import numpy as np
 import pygame
+
+import kurven
 import grafik
 import train
 from train import schreibe, GOLD, GRUEN, TEXT, GRAU
@@ -303,6 +305,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die K
 
 FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ zum Streifen)
 NEU_KNOPF = pygame.Rect(16, 514, 328, 42)
+WUNSCH = [None]   # getippte Kurvenzahl aus ki_faehrt: dort gleich ueben, ohne die Stelle erst zu waehlen
 
 
 def zeichne_fertig_knopf(genug):
@@ -393,9 +396,13 @@ def _kreuz(x, y, farbe):
 def waehle_start(ende):
     """Die Strecke anklicken: Wo soll es losgehen? Gibt die Nummer des Startpunkts zurueck, oder None fuer zurueck."""
     nr = vorschlag(train.strecke, ende)
+    nummern = kurven.finde(train.strecke)
     train.klicks.clear()
     while True:
         tasten = neue_tasten()
+        gewaehlt = kurven.gedrueckt(tasten, nummern)
+        if gewaehlt:
+            nr = gewaehlt["start"]
         if pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten:
             return nr
         if pygame.K_BACKSPACE in tasten or pygame.K_e in tasten:
@@ -420,10 +427,11 @@ def waehle_start(ende):
             train.male_auto_bei(a.x, a.y, a.winkel, BLAU, 120)
         if not ende.runde_fertig:
             _kreuz(ende.x, ende.y, (240, 80, 70))
+        kurven.male(nummern, next((k["nr"] for k in nummern if k["start"] == nr), None))
         a = auto_ab(train.strecke, nr)
         pygame.draw.circle(train.fenster, GOLD, (int(a.x), int(a.y)), 30, 3)
         train.male_auto(a, BLAU)
-        titel_kasten("Wo willst du starten?", "Klick auf die Straße. Oder schieb mit A und D.")
+        titel_kasten("Wo willst du starten?", "Kurvenzahl tippen, auf die Straße klicken oder A und D.")
         x0, b = streifen("Kurve üben", "Schritt 5 von 5: Zeig ihr eine Stelle nochmal")
         train.karte(x0, 92, b, 220, "So geht's")
         zeilen = ["Such dir eine Stelle aus.", "Fahr ab dort bis zu "
@@ -436,7 +444,7 @@ def waehle_start(ende):
             schreibe("Hier ist die KI rausgeflogen.", (x0 + 16, 362), train.font_klein, TEXT)
             schreibe("Vorschlag: kurz davor starten.", (x0 + 16, 386), train.font_klein, TEXT)
         zeichne_knopf("Ab hier fahren", "oder hier klicken")
-        train.leiste([("Klick", "Stelle wählen"), ("A D", "verschieben"), ("Enter", "losfahren"), ("Rück", "zurück"),
+        train.leiste([("1-9", "Kurve"), ("Klick", "Stelle wählen"), ("A D", "verschieben"), ("Enter", "losfahren"), ("Rück", "zurück"),
                       ("N", "Menü"), ("Esc", "Ende")], legende=False)
         pygame.display.flip()
         train.uhr.tick(train.FPS)
@@ -660,8 +668,15 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
     verlauf = verlauf if verlauf is not None else []
     vorher = verlauf[-3:]   # Ergebnisse der frueheren Lernrunden
     auto, geist = Auto(train.strecke), Auto(train.strecke) if altes else None
+    nummern = kurven.finde(train.strecke)
+    WUNSCH[0] = None
     while True:
         tasten = neue_tasten()
+        gewaehlt = kurven.gedrueckt(tasten, nummern)
+        if gewaehlt:   # Zahl getippt: genau diese Kurve neu ueben
+            verlauf.append(beste)
+            WUNSCH[0] = gewaehlt["start"]
+            return "ueben", auto
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
         neu_geklickt = any(NEU_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
         train.klicks.clear()
@@ -692,6 +707,7 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
         zeichne_strecke([], strahlen_von=auto)
         if geist:
             train.male_auto(geist, (190, 192, 200), 130)
+        kurven.male(nummern)
         train.male_auto(auto, GOLD if auto.runde_fertig else grafik.ART_FARBEN[0])
         if fertig and not auto.runde_fertig:
             _kreuz(auto.x, auto.y, (240, 80, 70))
@@ -729,6 +745,8 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
             pygame.draw.rect(train.fenster, GOLD if ueber else train.KANTE, r, 2, border_radius=10)
             breite = train.taste_kaestchen("V", r.x + 16, r.y + 9)
             schreibe("Neu vorfahren, Zeit wählen", (r.x + 28 + breite, r.y + 11), train.font_klein, TEXT)
+            if nummern:
+                schreibe(f"Zahl 1 bis {len(nummern)} tippen: diese Kurve neu üben", (r.x + 6, r.bottom + 6), train.font_klein, GOLD)
         train.leiste(([("K", "Kurve üben") if auto.runde_fertig else ("Enter", "Kurve üben"), ("R", "nochmal ansehen")]
                       if fertig else []) + [("E", "Station beenden"), ("N", "Menü"), ("Esc", "Ende")])
         if not fertig:
@@ -768,13 +786,14 @@ def spiele(namen=None, sekunden=120):
             ZULETZT["beispiele"] = len(X)
             altes, netz = netz, lerne(X, Y, spur, geuebt)
             ZULETZT["daten"] = {"strecke": train.strecke, "netz": netz, "anzahl": len(X), "bilder": len(spur),
-                                "fahrten": ZULETZT["fahrten"], "crashs": ZULETZT["crashs"]}
+                                "fahrten": ZULETZT["fahrten"], "crashs": ZULETZT["crashs"], "X": X, "Y": Y, "spur": spur, "geuebt": geuebt}
             wahl, ende = ki_faehrt(netz, len(X), ergebnisse, altes)
             if wahl != "ueben":
                 return wahl
             neu = 0
             while neu < MIN_BEISPIELE:
-                nr = waehle_start(ende)
+                nr = WUNSCH[0] if WUNSCH[0] is not None else waehle_start(ende)
+                WUNSCH[0] = None
                 if nr is None:   # zurueck: die Fahrt der KI nochmal zeigen
                     ergebnisse.pop()
                     wahl, ende = ki_faehrt(netz, len(X), ergebnisse, altes)
