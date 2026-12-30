@@ -1,37 +1,35 @@
 \begin{minipage}[t][\spaltenhoehe][t]{\spalte}
-\kopf{Worum geht es?}
-\vspace{7mm}
+\kopf{Ziel und Idee}
 {\grund
 \frei{Problem}
 \p{Viele nutzen KI, wenige verstehen sie}
-\p{Große Netze: kaum durchschaubar}
-\p{Rat der Forschung: KI selbst ausprobieren~[1]}}
+\p{Große Netze sind kaum durchschaubar}
+\p{Die Forschung rät: selbst ausprobieren~[1]}
+\p{Lernwerkzeuge zeigen oft nur Beispiele~[2,\,3]}}
 \vfill
-\begin{tcolorbox}[enhanced,colback=rot,colframe=rot,boxrule=0pt,arc=0mm,left=7mm,right=7mm,top=5mm,bottom=6mm,before skip=0pt,after skip=0pt]
-\color{white}{\bfseries\klein Forschungsfrage\par}\vspace{1.5mm}
-{\cond\fontsize{43}{45}\selectfont\RaggedRight Wie lernt KI aus Belohnung,\\wie aus Beispielen?\\Und woran scheitert sie?\par}
-\end{tcolorbox}
-\vfill
-\frei{Idee: ein Spiel, drei Stationen}
-\vspace{1mm}
+\frei{Idee: ein Spiel mit drei Stationen}
 \station{1}{Ohne Beispiele}{50 Autos probieren, die besten vererben}
-\vspace{4mm}
-\station{2}{Mit Beispielen}{Du fährst vor, das Netz ahmt dich nach}
-\vspace{4mm}
-\station{3}{Wo KI scheitert}{Vier Experimente: tippen, zusehen, verstehen}
+\vspace{3mm}
+\station{2}{Mit Beispielen}{Du fährst vor, das Netz macht es nach}
+\vspace{3mm}
+\station{3}{Wo KI scheitert}{Vier Experimente zum Tippen und Zusehen}
 \vfill
-\begin{minipage}[t]{0.488\linewidth}
-\includegraphics[width=\linewidth]{fig/versuch1.png}\par\vspace{2mm}
-\abb{1a}{Versuch 1: reiner Zufall}
+\begin{minipage}[t]{85mm}
+\includegraphics[width=85mm,height=104mm]{fig/versuch1.png}\par\vspace{2mm}
+\abb{1a}{50 Zufallsnetze}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.488\linewidth}
-\includegraphics[width=\linewidth]{fig/versuch11.png}\par\vspace{2mm}
-\abb{1b}{Versuch 11: Runde geschafft}
+\begin{minipage}[t]{162mm}
+\includegraphics[width=162mm,height=104mm]{fig/versuch11.png}\par\vspace{2mm}
+\abb{1b}{In diesem Lauf: Runde in Versuch 11}
 \end{minipage}\par
 \vfill
-\frei{Neu daran}
+\frei{Besonderheit}
 {\klein
-\p{Beide Lernwege in einem Spiel, bisher einzeln~[2,\,3]}}
+\p{Belohnung und Beispiele am selben Auto vergleichen}}
 \vfill
-{\fontsize{11.5}{13.6}\selectfont\color{grau}\input{quellen.tex}}
+\frei{Umsetzung}
+{\klein
+\p{Python mit pygame, NumPy, neat-python~[5]}
+\p{Strecke malen oder vom Blatt scannen}
+\p{k-Means~[7] sortiert Fahrdaten, nur zur Anzeige}}
 \end{minipage}

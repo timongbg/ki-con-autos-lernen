@@ -1,42 +1,58 @@
-\ergebnis{Belohnung: Autos lernen die Runde}{\Werste}{Versuche, im Median~\Wmedian\par Ohne Lernen: \Wzufall\par Fremde Strecken: \Wfremd}{%
+% A: Station 1
+\frei{Nach etwa \Wmedian{} Versuchen gelingt die erste Runde}
 \begin{tikzpicture}
-\begin{axis}[poster, width=147mm, height=57mm, xmin=1, xmax=40, ymin=0, ymax=1.05,
-  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%}, xlabel={Versuch}]
+\begin{axis}[poster, width=234mm, height=48mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
+  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%},
+  xlabel={Versuch}, ylabel={Anteil der Strecke}]
   \foreach \s in {0,...,29} {
-    \addplot[rot!22!creme, line width=1.2pt, forget plot] table[x=v, y=s\s] {data/lernkurve.dat};}
+    \addplot[rot!22!white, line width=1.2pt, forget plot] table[x=v, y=s\s] {data/lernkurve.dat};}
   \addplot[hellgrau, line width=4pt] table[x=v, y=mittel] {data/lernkurve.dat};
   \addplot[rot, line width=5pt] table[x=v, y=best] {data/lernkurve.dat};
+  \fill[tinte] (axis cs:9,1) circle (2.2mm);
+  \node[font=\achse\bfseries,text=tinte,anchor=south] at (axis cs:9,1.04) {Versuch \Wmedian};
   \node[font=\achse\bfseries,text=rot,anchor=north west] at (axis cs:22,0.98) {bestes Auto};
   \node[font=\achse\bfseries,text=grau,anchor=north west] at (axis cs:22,0.34) {Schnitt aller 50};
 \end{axis}
-\end{tikzpicture}}\vspace{1.5mm}
-\abb{3}{Median aus \Wlaeufe{} Läufen~[8], blass: einzelne. Einer schafft es nicht}
+\end{tikzpicture}\par\vspace{1.5mm}
+{\klein
+\p{Ohne Lernen: \Wzufall{} Netzen schaffen die Runde}
+\p{Auf fremden Strecken: \Wfremd{} der Runden geschafft}}
+\abb{3}{\Wlaeufe{} Läufe, erste Runde nach \Werste{} Versuchen, einer ohne Runde~[8]}
 \vfill
-\ergebnis{Kurz vor dem Crash neu üben hilft}{\Wab\pfeil\Wnach}{von \Wgescheitert{} gescheiterten Netzen schaffen dann die Runde}{%
-\begin{minipage}[c]{68mm}\includegraphics[width=\linewidth,trim=0 0 0 0,height=43mm,keepaspectratio]{fig/stelle.png}\end{minipage}\hspace{6mm}%
-\begin{minipage}[c]{84mm}%
-\setlength{\bl}{1.36mm}%
+% B: Station 2
+\frei{Mit Anlauf vor dem Crash neu üben hilft}
+\setlength{\bl}{2.3mm}%
 \begin{tikzpicture}
   \foreach \lab/\v/\i in \Kkurve {
-    \node[anchor=base west,font=\achse,inner sep=0] at (0,{-\i*18.5mm}) {\lab};
-    \ifnum\i=2 \def\farbe{rot}\else\def\farbe{hellgrau}\fi
-    \fill[\farbe] (0,{-\i*18.5mm-3mm}) rectangle ++(\v*\bl,-7mm);
-    \node[anchor=west,font=\achse\bfseries,inner sep=0] at ({\v*\bl+2mm},{-\i*18.5mm-6.5mm}) {\v};
+    \node[anchor=west,font=\klein,inner sep=0] at (0,{-\i*11.5mm}) {\lab};
+    \ifnum\i=2 \def\farbe{rot}\def\zusatz{ von \Wgescheitert}\else\def\farbe{hellgrau}\def\zusatz{}\fi
+    \fill[\farbe] (95mm,{-\i*11.5mm-4mm}) rectangle ++(\v*\bl,8mm);
+    \node[anchor=west,font=\klein\bfseries,inner sep=0] at ({95mm+\v*\bl+2.5mm},{-\i*11.5mm}) {\v\zusatz};
   }
-\end{tikzpicture}\end{minipage}}\vspace{1.5mm}
-\abb{4}{Kreuz: Crash, Kreis: neuer Start. 40 Punkte pro Runde, gleiche Übezeit}
+\end{tikzpicture}\par\vspace{2mm}
+\abb{4}{\Wgescheitert{} gescheiterte Netze, gleich lange geübt. Runde = 40 Wegpunkte}
 \vfill
-\setlength{\links}{132mm}%
-\ergebnis{Falsche Belohnung: Autos fahren im Kreis}{\Wkreis}{Trainings enden so, wenn jeder Meter Punkte bringt~[9,\,10]}{%
-\includegraphics[width=\linewidth]{fig/kreis.png}}\vspace{1.5mm}
-\abb{5}{Gelb: Punkte pro Meter. Blau: für die Runde. Kreisfläche extra}
+% C: Station 3
+\frei{Woran die KI scheitert}
+\befund{fig/kreis.png}{Falsch belohnt}{Punkte je Meter: Autos kreisen auf einem Platz, \textbf{\Wkreis}~[9,\,10]}
+\vspace{3mm}
+\befund{fig/einseitig.png}{Nur Linkskurven geübt}{Rechtskurven: \textbf{0 von 30} Netzen. Beides geübt: \textbf{23 von 30}}
+\vspace{3mm}
+\befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt. Netz mit Ort: \textbf{0 von 30}. Mit Sensoren: \textbf{30 von 30}}
+\vspace{2mm}
+\abb{5}{Rot scheitert, Grün klappt. Gelb: Punkte je Meter, Blau: je Runde}
 \vfill
-\linieoben\vspace{2.5mm}
-\newcommand{\haelfte}[4]{\begin{minipage}[t]{0.485\linewidth}%
-  {\cond\fontsize{36}{38}\selectfont #1\par}\vspace{1.5mm}
-  \includegraphics[width=\linewidth]{#2}\par\vspace{2.5mm}
-  \begin{minipage}[c]{56mm}{\cond\color{rot}\fontsize{54}{54}\selectfont #3}\end{minipage}%
-  \begin{minipage}[c]{\dimexpr\linewidth-56mm}\winzig\RaggedRight #4\end{minipage}\end{minipage}}%
-\haelfte{Nur links geübt}{fig/einseitig.png}{\Weinseitig}{von 30 rechtsherum, wenn beides geübt}\hfill
-\haelfte{Strecke auswendig gelernt}{fig/auswendig.png}{\Wauswendig}{von 30 auf verlegter Straße, mit Augen}\par\vspace{2mm}
-\abb{6}{Rot scheitert, Grün fährt weiter. Abb.~5 und 6: vorher trainierte Netze}
+\begin{minipage}[t]{0.46\linewidth}
+\frei{Grenzen}
+{\winzig
+\p{Nur 2D, eine Hauptstrecke}
+\p{Testfahrer waren Programme}
+\p{Festes Netz hätte gereicht}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.52\linewidth}
+\frei{Offene Fragen}
+{\winzig
+\p{Warum schadet langes Lernen?}
+\p{Lernt es ebenso von Menschen?}
+\p{Verstehen Besucher mehr?}}
+\end{minipage}
