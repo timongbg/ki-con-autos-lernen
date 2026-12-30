@@ -1,41 +1,27 @@
 \begin{minipage}[t][\spaltenhoehe][t]{\spalte}
 \kopf{Worum geht es?}
-\vspace{6mm}
-{\grund\RaggedRight
+\vspace{7mm}
+{\grund
 \frei{Problem}
-Viele nutzen KI, aber kaum jemand hat gesehen, wie sie lernt. Ihre Netze sind zu groß, um hineinzuschauen. Long und Magerko~[1] beschreiben, was Laien über KI wissen sollten, und raten zu Demos zum Mitmachen.\par}
-\vspace{6mm}
-\begin{tcolorbox}[enhanced,colback=rotzart,colframe=rot,boxrule=1.4pt,arc=0mm,left=5mm,right=5mm,top=4mm,bottom=4.5mm,before skip=0pt,after skip=0pt]
-{\bfseries\klein\color{rot}Forschungsfrage\par}\vspace{2mm}
-{\cond\fontsize{36}{39}\selectfont\RaggedRight Wie lernt eine KI aus Belohnung, wie aus Beispielen, und woran scheitert sie dabei?\par}
+\p{Viele nutzen KI, wenige verstehen sie}
+\p{Große Netze: kaum durchschaubar}
+\p{Rat der Forschung: KI selbst ausprobieren~[1]}}
+\vfill
+\begin{tcolorbox}[enhanced,colback=rot,colframe=rot,boxrule=0pt,arc=0mm,left=7mm,right=7mm,top=5mm,bottom=6mm,before skip=0pt,after skip=0pt]
+\color{white}{\bfseries\klein Forschungsfrage\par}\vspace{1.5mm}
+{\cond\fontsize{43}{45}\selectfont\RaggedRight Wie lernt KI aus Belohnung,\\wie aus Beispielen?\\Und woran scheitert sie?\par}
 \end{tcolorbox}
-\vspace{6mm}
-{\grund\RaggedRight
-\frei{Idee: ein Spiel mit drei Stationen}
-Du malst eine Rennstrecke und siehst zu, wie Autos darauf fahren lernen. Alle Autos haben dieselben fünf Sensoren.\par
+\vfill
+\frei{Idee: ein Spiel, drei Stationen}
+\vspace{1mm}
+\station{1}{Ohne Beispiele}{50 Autos probieren, die besten vererben}
 \vspace{4mm}
-\station{1}{\textbf{Ohne Beispiele.} 50 Autos probieren, die besten vererben ihr Netz.}
-\vspace{2mm}
-\station{2}{\textbf{Mit Beispielen.} Du fährst vor, ein Netz ahmt dich nach.}
-\vspace{2mm}
-\station{3}{\textbf{Wo KI scheitert.} Belohnung ändern oder ein Auge ausschalten.}\par}
+\station{2}{Mit Beispielen}{Du fährst vor, das Netz ahmt nach}
+\vspace{4mm}
+\station{3}{Wo KI scheitert}{Belohnung ändern oder ein Auge ausschalten}
 \vfill
-{\centering\includegraphics[width=\linewidth]{fig/spiel.png}\par}\par\vspace{2mm}
-\abb{1}{Station 1, Versuch 11: die erste ganze Runde. Rechts die Lernkurve.}
+\includegraphics[width=\linewidth,trim=0 50 0 0,clip]{\Wbild}\par\vspace{2mm}
+\abb{1}{\WbildText}
 \vfill
-{\winzig\color{grau}\RaggedRight\textbf{Was es schon gibt:} TensorFlow Playground~[5] zeigt ein Netz beim Lernen, Teachable Machine~[6] trainiert ein Modell mit eigenen Beispielen. Hier stehen beide Lernwege in einem Spiel.\par}
-\vspace{5mm}
-{\fontsize{13}{16}\selectfont\color{grau}
-\q{1}{D.~Long, B.~Magerko: What is AI Literacy? Competencies and Design Considerations. CHI 2020.}
-\q{2}{K.\,O.~Stanley, R.~Miikkulainen: Evolving Neural Networks through Augmenting Topologies. Evol.\ Comput.\ 10(2), 2002.}
-\q{3}{neat-python, github.com/CodeReclaimers/neat-python.}
-\q{4}{D.\,A.~Pomerleau: ALVINN: An Autonomous Land Vehicle in a Neural Network. NIPS 1988.}
-\q{5}{D.~Smilkov et al.: Direct-Manipulation Visualization of Deep Networks. arXiv:1708.03788, 2017.}
-\q{6}{M.~Carney et al.: Teachable Machine: Approachable Web-Based Tool for Exploring Machine Learning Classification. CHI EA 2020.}
-\q{7}{P.~Henderson et al.: Deep Reinforcement Learning that Matters. AAAI 2018.}
-\q{8}{D.~Amodei et al.: Concrete Problems in AI Safety. arXiv:1606.06565, 2016.}
-\q{9}{V.~Krakovna et al.: Specification Gaming: the Flip Side of AI Ingenuity. DeepMind Blog, 2020.}
-\q{10}{S.~Ross, G.~Gordon, D.~Bagnell: A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning. AISTATS 2011.}
-\q{11}{S.\,P.~Lloyd: Least Squares Quantization in PCM. IEEE Trans.\ Inf.\ Theory 28(2), 1982.}
-}
+{\fontsize{11.5}{13.6}\selectfont\color{grau}\input{quellen.tex}}
 \end{minipage}

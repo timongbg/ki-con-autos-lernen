@@ -16,15 +16,16 @@
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\newcommand{\grund}{\fontsize{23}{30}\selectfont}
-\newcommand{\klein}{\fontsize{21}{27}\selectfont}
-\newcommand{\winzig}{\fontsize{18}{22.5}\selectfont}
+\newcommand{\grund}{\fontsize{30}{37}\selectfont}
+\newcommand{\klein}{\fontsize{27}{32}\selectfont}
+\newcommand{\winzig}{\fontsize{21}{25.5}\selectfont}
+\newcommand{\achse}{\fontsize{22}{26}\selectfont}
 \hyphenpenalty=10000\exhyphenpenalty=10000\emergencystretch=2em
 \pgfplotsset{
   poster/.style={
     axis lines=left, axis line style={linie, line width=1.2pt},
-    tick style={draw=none}, tick label style={font=\winzig, text=grau},
-    label style={font=\winzig, text=grau}, ymajorgrids=true,
+    tick style={draw=none}, tick label style={font=\achse, text=grau},
+    label style={font=\achse, text=grau}, ymajorgrids=true,
     grid style={linie, line width=0.8pt}, clip=false,
     /pgf/number format/assume math mode=true,
   },
@@ -33,31 +34,32 @@
 \newlength{\spalte}\setlength{\spalte}{255mm}
 \newlength{\luecke}\setlength{\luecke}{14mm}
 \newlength{\spaltenhoehe}\setlength{\spaltenhoehe}{456mm}
+\newlength{\bl}
 \newcommand{\kopf}[1]{%
   \begin{tikzpicture}
-    \fill[tinte] (0,0) rectangle (\spalte,19mm);
-    \fill[rot] (0,0) rectangle (5mm,19mm);
-    \node[anchor=base west,text=white,font=\cond\fontsize{40}{40}\selectfont,inner sep=0] at (11mm,5.2mm) {#1};
+    \path (0,0) rectangle (\spalte,20mm);
+    \fill[tinte] (0,0) -- (\spalte-18mm,0) -- (\spalte-10mm,20mm) -- (0,20mm) -- cycle;
+    \fill[rot] (\spalte-15mm,0) -- (\spalte-8mm,0) -- (\spalte,20mm) -- (\spalte-7mm,20mm) -- cycle;
+    \node[anchor=base west,text=white,font=\cond\fontsize{48}{48}\selectfont,inner sep=0] at (7mm,4.6mm) {#1};
   \end{tikzpicture}\par}
-\tcbset{kasten/.style={enhanced,colback=white,colframe=linie,boxrule=1pt,arc=0mm,
-  left=5mm,right=5mm,top=3mm,bottom=4mm,before skip=0pt,after skip=0pt,
-  fontupper=\grund\RaggedRight, fonttitle=\cond\fontsize{30}{32}\selectfont\raggedright,
-  coltitle=tinte, colbacktitle=white, titlerule=0pt, toptitle=3mm, bottomtitle=0mm}}
-\newtcolorbox{kasten}[2][]{kasten,title={#2},#1}
-\newcommand{\abb}[2]{{\winzig\color{grau}{\bfseries\color{rot}Abb.~#1}\hspace{1.5mm}#2\par}}
-\newcommand{\zahl}[1]{\tikz[baseline=(z.base)]\node[circle,fill=rot,text=white,inner sep=0,minimum size=9mm,font=\cond\fontsize{22}{22}\selectfont] (z) {#1};}
-\newcommand{\station}[2]{\noindent\begin{minipage}[t]{11.5mm}\zahl{#1}\end{minipage}\begin{minipage}[t]{\dimexpr\linewidth-12mm\relax}\RaggedRight #2\strut\end{minipage}\par}
-\newcommand{\kennzahl}[2]{%
-  \begin{tcolorbox}[enhanced,colback=white,colframe=linie,boxrule=1pt,arc=1.5mm,left=1.5mm,right=1.5mm,top=2mm,bottom=2mm,
-    height=34mm,valign=center,halign=center,before skip=0pt,after skip=0pt]
-    {\cond\color{rot}\fontsize{46}{46}\selectfont #1\par}\vspace{1mm}{\winzig\color{grau}#2\par}
-  \end{tcolorbox}}
-\newlength{\bl}
-% Zahlen
-\newcommand{\Kerste}{3}
-\newcommand{\Kfremd}{140/140}
-\def\Kaugen{keins (alle an)/20/0, links/6/1, schräg links/4/2, vorne/6/3, schräg rechts/2/4, rechts/13/5}
-\newcommand{\q}[2]{\noindent\makebox[10mm][l]{[#1]}\parbox[t]{\dimexpr\linewidth-10mm}{\RaggedRight #2\strut}\par\vspace{0.6mm}}
-\newcommand{\frei}[1]{{\cond\fontsize{30}{32}\selectfont #1\par}\vspace{2.5mm}}
-\newlength{\ab}\setlength{\ab}{6mm}
-\newcommand{\p}[1]{\noindent{\color{rot}\rule[0.25em]{3mm}{3mm}}\hspace{3mm}\parbox[t]{\dimexpr\linewidth-7mm}{\RaggedRight #1\strut}\par}
+\newcommand{\frei}[1]{{\cond\fontsize{38}{40}\selectfont #1\par}\vspace{3mm}}
+\newcommand{\p}[1]{\noindent{\color{rot}\rule[0.2em]{3.6mm}{3.6mm}}\hspace{4mm}\parbox[t]{\dimexpr\linewidth-8mm}{\RaggedRight #1\strut}\par\vspace{1.2mm}}
+\newcommand{\abb}[2]{{\winzig\color{grau}\RaggedRight{\bfseries\color{rot}Abb.~#1}\hspace{1.5mm}#2\par}}
+\newcommand{\q}[2]{\noindent\makebox[9mm][l]{[#1]}\parbox[t]{\dimexpr\linewidth-9mm}{\RaggedRight #2\strut}\par}
+\newcommand{\linieoben}{\noindent\begin{tikzpicture}\fill[tinte] (0,0) rectangle (\linewidth,0.8mm);\end{tikzpicture}\par}
+% Startnummer, schräg wie die Schilder im Spiel
+\newcommand{\nummer}[1]{\begin{tikzpicture}[baseline=(z.base)]
+  \fill[rot] (0,0) -- (13mm,0) -- (17mm,17mm) -- (4mm,17mm) -- cycle;
+  \node[text=white,inner sep=0,font=\cond\fontsize{42}{42}\selectfont] (z) at (8.5mm,8.5mm) {#1};\end{tikzpicture}}
+\newcommand{\station}[3]{\noindent\begin{minipage}[c]{23mm}\nummer{#1}\end{minipage}\begin{minipage}[c]{\dimexpr\linewidth-23mm}%
+  \RaggedRight{\cond\fontsize{34}{35}\selectfont #2\par}{\klein #3\par}\end{minipage}\par}
+\newcommand{\zeile}[3]{{\winzig\color{grau}#1} & \rule[-3.6mm]{0pt}{12.6mm}#2 & \rule[-3.6mm]{0pt}{12.6mm}#3\\ \hline}
+\newcommand{\pfeil}{\hspace{2.5mm}\tikz[baseline=-5.6mm]{\fill (0,-0.9mm) rectangle (6mm,0.9mm); \fill (5.5mm,-3.2mm) -- (11mm,0) -- (5.5mm,3.2mm) -- cycle;}\hspace{2.5mm}}
+% Ergebnis: {Titel}{grosse Zahl}{Zusatz}{Diagramm}
+\newcommand{\ergline}{\gdef\ergline{\linieoben\vspace{2.5mm}}}
+\newcommand{\ergebnis}[4]{%
+  \ergline
+  {\cond\fontsize{36}{38}\selectfont #1\par}\vspace{1mm}
+  \noindent\begin{minipage}[c]{92mm}\RaggedRight{\cond\color{rot}\fontsize{62}{62}\selectfont #2\par}\vspace{1.5mm}{\winzig #3\par}\end{minipage}\hfill
+  \begin{minipage}[c]{160mm}\raggedleft #4\end{minipage}\par}
+\input{werte.tex}
