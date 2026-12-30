@@ -1,6 +1,6 @@
 """Station 2 mit einem Testfahrer, der eher wie ein Mensch faehrt (ohne Fenster, kein echter Mensch!).
 
-Start:  python messung_mensch.py [lernziel] [fahrzeit] [runden] [ueben] [duell]   (ohne Angabe: alle)
+Start:  python messung_mensch.py [lernziel] [fahrzeit] [runden] [ueben] [duell] [fair]   (ohne Angabe: alle)
 
 Die Testfahrer in messungen.py lenken direkt nach den 5 Augen. Dann kann das Netz sie leicht nachahmen, denn es sieht
 genau dasselbe. Ein Mensch schaut dagegen auf die Strasse voraus, schaetzt ungenau, drueckt Tasten nur an oder aus und
@@ -15,6 +15,8 @@ runden:    Wie viele Lernrunden? 0 bis 1500, jetziges Lernen.
 ueben:     Netz scheitert: 5 oder 10 s nachueben, 4 Punkte vor dem Crash oder ab Start. Frueheres und jetziges Lernen.
 duell:     Wie geht das Duell (duell.py) im Schnitt aus? Je Lauf ein NEAT-Training mit 20 Versuchen und ein Netz aus 30 s
            Vorfahren. Dann eine Runde auf der geuebten Strecke und auf 6 fremden (teststrecken/).
+fair:      Duell bei gleicher Fahrzeit: NEAT uebt nur, bis alle Autos zusammen so lange gefahren sind wie der Testfahrer
+           (30 s bis 3 min auf der Uhr, dazu 10 min). Dann eine Runde des besten Netzes bis dahin gegen das Netz aus Beispielen.
 Gemessen wird immer: Schafft das Netz die ganze Runde? Ergebnis: messdaten/mensch_*.csv
 """
 import csv
@@ -238,6 +240,63 @@ def messe_duell(laeufe=4):
           f"Crashs beim Vorfahren {median(x['crashs_vorfahren'] for x in eigene)}", flush=True)
 
 
+FAIR_SEKUNDEN = (30, 60, 120, 180, 600)      # auf der Uhr, in der Zeitlupe des Spiels
+
+
+def _fair_lauf(auftrag):
+    import duell
+    name, weise, lauf, nr = auftrag
+    strecke = Strecke(name)
+    alle = fahre(strecke, Mensch(strecke, random.Random(lauf), **FAHRWEISEN[weise]), round(FAIR_SEKUNDEN[-1] * 60 * B.ZEITLUPE))
+    ergebnisse = []
+    for sekunden in FAIR_SEKUNDEN:
+        rest = round(sekunden * 60 * B.ZEITLUPE)
+        budget, fahrten = rest, []
+        for bilder, crash in alle:       # dieselbe Fahrt, frueher abgebrochen
+            if rest <= 0:
+                break
+            fahrten.append((bilder[:rest], crash and len(bilder) <= rest))
+            rest -= len(bilder)
+        netz = lerne([(fahrten, 1)], lauf + 1, **JETZT)
+
+        class Halt(Exception):
+            pass
+
+        def pause(neat_netz, stand):
+            raise Halt(neat_netz, stand)
+        try:
+            duell.lerne_neat(strecke, versuche=200, samen=nr, pause_nach=budget, pause=pause)
+        except Halt as h:
+            neat_netz, stand = h.args
+        a, b = duell.fahre_beide(neat_netz, netz, strecke)
+        ergebnisse.append({"gelernt_auf": name.split("/")[-1], "fahrweise": weise, "lauf": lauf, "sekunden_uhr": sekunden,
+                           "fahrzeit_s": round(budget / 60, 1), "sieger": duell.sieger(a, b) or "gleich",
+                           "neat_fahrten": stand["fahrten"], "neat_runde": int(a.runde_fertig), "neat_anteil": round(a.anteil(), 3),
+                           "vorfahren_fahrten": len(fahrten), "netz_runde": int(b.runde_fertig), "netz_anteil": round(b.anteil(), 3),
+                           "netz_zeit_s": round(b.frames / 60, 2) if b.runde_fertig else ""})
+    return ergebnisse
+
+
+def messe_fair(laeufe=4):
+    from multiprocessing import get_context
+    from statistics import median
+    auftraege = [(s, f, lauf) for s in STRECKEN for f in FAHRWEISEN for lauf in range(laeufe)]
+    auftraege = [(*a, nr) for nr, a in enumerate(auftraege)]
+    with get_context("spawn").Pool() as pool:
+        z = [x for teil in pool.map(_fair_lauf, auftraege, chunksize=1) for x in teil]
+    with open("messdaten/mensch_fair.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, z[0].keys())
+        w.writeheader()
+        w.writerows(z)
+    for s in FAIR_SEKUNDEN:
+        t = [x for x in z if x["sekunden_uhr"] == s]
+        print(f"fair: {s} s Uhr: Netz {sum(x['netz_runde'] for x in t)}/{len(t)} Runden, Median "
+              f"{median(x['netz_zeit_s'] for x in t if x['netz_runde'])} s, {median(x['vorfahren_fahrten'] for x in t)} Fahrten | "
+              f"NEAT {sum(x['neat_runde'] for x in t)}/{len(t)} Runden, Median {median(x['neat_anteil'] for x in t):.0%} der Strecke, "
+              f"{median(x['neat_fahrten'] for x in t)} Fahrten | Sieger Netz {sum(x['sieger'] == 'Netz' for x in t)}, "
+              f"NEAT {sum(x['sieger'] == 'NEAT' for x in t)}", flush=True)
+
+
 def messe(was, laeufe=20):
     from multiprocessing import get_context
     auftraege = [(was, s, f, lauf) for s in STRECKEN for f in FAHRWEISEN for lauf in range(laeufe)]
@@ -255,5 +314,5 @@ def messe(was, laeufe=20):
 
 
 if __name__ == "__main__":
-    for was in WAHL or ("lernziel", "fahrzeit", "runden", "ueben", "duell"):
-        messe_duell() if was == "duell" else messe(was)
+    for was in WAHL or ("lernziel", "fahrzeit", "runden", "ueben", "duell", "fair"):
+        {"duell": messe_duell, "fair": messe_fair}.get(was, lambda: messe(was))()

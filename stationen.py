@@ -60,9 +60,9 @@ EINFUEHRUNG = {
         "Einseitig geübt: In den Beispielen fehlt etwas.",
         "Auswendig gelernt: Die Strecke ändert sich."],
     4: ["Gleiches Auto, gleiche Strecke, zwei Lernwege.",
-        "NEAT (Station 1) probiert aus: 20 Versuche mit je 50 Autos.",
+        "NEAT (Station 1) probiert aus, ohne Beispiele.",
         "Dein Netz (Station 2) macht nach: Es lernt nur aus deiner Fahrt.",
-        "Danach vergleichen wir die beiden.",
+        "Erst üben beide gleich lang, dann darf NEAT viel länger üben.",
         "",
         "Wo sollen sie fahren?"],
 }
@@ -494,34 +494,60 @@ def aufloesung(art):
     return _warte(zeichne, knoepfe)
 
 
-def duell_ergebnis(erg):
-    """Nach dem Duell: eine Tabelle je Vergleich. Gibt "menue" oder "vorfahren" (nochmal) zurueck."""
+def fahrzeit_wahl():
+    """Vor dem Duell: Wie lange willst du vorfahren? Gibt die Sekunden zurueck oder "intro" (zurueck)."""
     import duell
-    from experimente import BLAU
-    bloecke = duell.zeilen(erg)
+    texte = {30: "30 Sekunden", 60: "1 Minute", 120: "2 Minuten", 180: "3 Minuten"}
+    knoepfe = [Knopf(texte[s] + (" (Enter)" if s == 120 else ""), pygame.K_1 + i, s, (32 + (i % 2) * 335, 400 + (i // 2) * 72, 321, 58), gross=True)
+               for i, s in enumerate(duell.VORFAHREN)]
+    unsichtbar = Knopf("", pygame.K_RETURN, 120, (0, 0, 0, 0))
+    zurueck = Knopf("Zurück", pygame.K_BACKSPACE, "intro", (32, 642, 170, 44))
+
+    def zeichne(maus):
+        _tafel()
+        _kopfzeile("Wie lange übst du?", 4)
+        y = 162
+        for z in ("Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
+                  "NEAT darf zuerst genauso lange üben wie du: Die Fahrzeit all seiner Autos zählt zusammen.",
+                  "Danach übt NEAT viel länger. So siehst du, was mehr Übung bringt."):
+            y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 12
+        schreibe("Du fährst in Zeitlupe: 2 Minuten sind im Spiel 1,2 Minuten.", (34, 338), train.font_klein, GRAU)
+        schreibe("Mit genug Beispielen kannst du früher aufhören.", (34, 362), train.font_klein, GRAU)
+        for k in knoepfe + [zurueck]:
+            _male_knopf(k, k.rect.collidepoint(maus))
+        train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+
+    return _warte(zeichne, knoepfe + [unsichtbar, zurueck], knoepfe_malen=False)
+
+
+def duell_ergebnis(erg):
+    """Nach dem Duell: eine Tabelle, ein Satz je Rennen. Gibt "menue" oder "vorfahren" (nochmal) zurueck."""
+    import duell
+    spalten, zeilen, saetze = duell.tabelle(erg)
+    gedreht = all(n in erg for n in ("gleich_viel", "rennen")) and (
+        duell.sieger(*erg["gleich_viel"]), duell.sieger(*erg["rennen"])) == ("Netz", "NEAT")
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 630, 280, 52), gross=True),
                Knopf("Nochmal, neu vorfahren", pygame.K_r, "vorfahren", (326, 630, 362, 52), gross=True)]
 
     def zeichne(maus):
         _tafel()
         _kopfzeile("Ergebnis", 4)
-        s1, s2, y = 520, TAFEL - 34, 118
-        train.schreibe_rechts("NEAT", s1, y, train.font_hud, BLAU)
-        train.schreibe_rechts("Dein Netz", s2, y, train.font_hud, GOLD)
-        y += 38
-        for titel, werte, satz in bloecke:
-            schreibe(titel, (34, y), train.font, GOLD)
-            y += 30
-            for name, a, b in werte:
-                pygame.draw.line(train.fenster, (44, 46, 60), (34, y + 25), (s2, y + 25))
-                schreibe(name, (34, y + 1), train.font_klein, (214, 216, 226))
-                train.schreibe_rechts(str(a), s1, y, train.font_fett, TEXT)
-                train.schreibe_rechts(str(b), s2, y, train.font_fett, TEXT)
-                y += 27
-            y = _absatz(satz, 34, y + 3, train.font_klein, TEXT) + 10
-        if duell.VERGLEICHE["aufwand"]:
-            _kasten("NEAT brauchte keine Beispiele, aber viele Crashs. Dein Netz brauchte wenig Fahrzeit, aber deine Beispiele.",
-                    y - 12, TEXT, rand=GOLD)
+        rechts = [TAFEL - 34 - 140 * i for i in range(len(spalten))][::-1]
+        y = 134
+        for (name, farbe), x in zip(spalten, rechts):
+            train.schreibe_rechts(name, x, y, train.font, farbe)
+        y += 40
+        for frage, werte in zeilen:
+            schreibe(frage, (34, y + 3), train.font_klein, (214, 216, 226))
+            for w, x in zip(werte, rechts):
+                train.schreibe_rechts(str(w), x, y, train.font, TEXT)
+            pygame.draw.line(train.fenster, (44, 46, 60), (34, y + 34), (TAFEL - 34, y + 32))
+            y += 38
+        y += 12
+        for z in saetze:
+            y = _absatz(z, 34, y, train.font, GOLD, abstand=27) + 6
+        if gedreht:
+            _kasten("Hier reichte mit Beispielen wenig Fahrzeit. NEAT brauchte viel mehr, fuhr am Ende aber besser.", y, TEXT, rand=GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)

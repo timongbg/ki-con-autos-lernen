@@ -218,6 +218,26 @@ NEAT fährt schneller, denn schnelle Runden geben mehr Punkte. Das andere Netz w
 fremden Strecken kommt es öfter an. Warum, ist nicht getrennt gemessen: Es fährt langsamer und lernt auch aus gespiegelten Beispielen.
 Die erste ganze Runde schafft NEAT hier im Median in Versuch 8, in 3 von 60 Trainings gar nicht.
 
+### Bei gleicher Fahrzeit (`messung_mensch.py fair`)
+
+Im Duell oben hat NEAT rund 120-mal so viel Fahrzeit wie der Vorfahrende. Hier übt NEAT nur, bis alle seine Autos zusammen so lange gefahren
+sind wie der Testfahrer. Dann fährt sein bestes Netz bis dahin gegen das Netz aus Beispielen. 60 Paare, drei Strecken, fünf Fahrweisen.
+Die Uhrzeit läuft in Zeitlupe: 2 Minuten sind 72 Sekunden im Spiel. 10 Minuten gibt es im Spiel nicht zur Auswahl.
+
+| Vorfahren (Uhr) | Netz: ganze Runden | Netz: Rundenzeit (Median) | Fahrten beim Vorfahren | NEAT: ganze Runden | NEAT: Strecke (Median) | NEAT: beendete Fahrten |
+|---|---|---|---|---|---|---|
+| 30 s | 56 von 60 | 13,8 s | 9 | 0 von 60 | 8 % | 50 |
+| 1 min | 57 von 60 | 13,7 s | 17 | 0 von 60 | 8 % | 90 |
+| 2 min | 59 von 60 | 13,7 s | 34 | 0 von 60 | 11 % | 150 |
+| 3 min | 59 von 60 | 13,7 s | 50 | 0 von 60 | 14 % | 200 |
+| 10 min | 59 von 60 | 13,6 s | 170 | 20 von 60 | 53 % | 341 |
+
+Bis 3 Minuten kommt das Netz aus Beispielen in allen 240 Rennen weiter. Längeres Vorfahren macht es nicht schneller.
+
+Verglichen wird die Fahrzeit, nicht die Zahl der Fahrten: Eine Fahrt kann nach einer Sekunde enden oder eine ganze Runde dauern. 20 Fahrten
+wären für NEAT nicht einmal ein Versuch mit 50 Autos. Gleich ist damit nur die Fahrzeit, nicht die Information: Das Netz
+bekommt zu jedem Bild eine Antwort und sieht jedes Beispiel in 200 Lernrunden, NEAT bekommt eine Punktzahl je Fahrt.
+
 ## Station 3: Wo KI scheitert
 
 Alle vier Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `station3_erzeugen.py`). Rohdaten:

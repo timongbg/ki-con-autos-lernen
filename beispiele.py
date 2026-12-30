@@ -242,13 +242,15 @@ def merke(fahrt, crash, X, Y):
     return ende
 
 
-def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die KI schaut dir zu"):
-    """Schritt 1: Besucher faehrt mit den Pfeiltasten. Jedes Bild wird ein Beispiel (Augen -> Lenken, Gas)."""
+def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die KI schaut dir zu",
+                 zeit=FAHRZEIT):
+    """Schritt 1: Besucher faehrt mit den Pfeiltasten. Jedes Bild wird ein Beispiel (Augen -> Lenken, Gas).
+    zeit: so viele Bilder darf man hoechstens fahren."""
     auto = Auto(train.strecke)
     lenkung, frame = 0.0, 0
     fahrt = []   # Beispiele dieser Fahrt seit dem letzten Start (fuer WEG_VOR_CRASH)
     crashs, fahrten = 0, 1
-    while frame < FAHRZEIT:
+    while frame < zeit:
         tasten = neue_tasten()
         enter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
@@ -273,9 +275,9 @@ def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die K
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
         titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Die KI kann auch deine Fehler lernen.")
         x0, b = streifen("Du fährst vor", schritt)
-        rest = 1 - frame / FAHRZEIT
+        rest = 1 - frame / zeit
         train.karte(x0, 92, b, 96, "Zeit")
-        train.schreibe_rechts(f"{rest * FAHRZEIT / (train.FPS * ZEITLUPE):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
+        train.schreibe_rechts(f"{rest * zeit / (train.FPS * ZEITLUPE):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)

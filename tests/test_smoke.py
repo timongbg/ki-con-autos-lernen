@@ -403,12 +403,22 @@ def test_duell():
     b.runde_fertig = True
     assert duell.sieger(a, b) == "Netz"
     erg = {"stand": stand, "daten": {"bilder": 60, "fahrten": 1, "crashs": 0, "anzahl": 60}, "rennen": (a, b), "neue_strecke": (b, a)}
-    assert len(duell.zeilen(erg)) == 3 and duell.aktiv()
+    spalten, zeilen, saetze = duell.tabelle(erg)
+    assert len(spalten) == 2 and len(zeilen) == 5 and len(saetze) == 2 and duell.aktiv()
+    # Pause bei gleicher Fahrzeit: einmal, mit dem Stand von genau diesem Moment, und das Training laeuft danach gleich weiter
+    pausen = []
+    _, stand2 = duell.lerne_neat(s, versuche=2, samen=1, pause_nach=600, pause=lambda n, st: pausen.append((n, st)))
+    assert len(pausen) == 1 and 600 <= pausen[0][1]["bilder"] < 650 and len(pausen[0][0]([1.0] * 5)) == 2
+    assert stand2["beste"] == stand["beste"] and stand2["bilder"] == stand["bilder"]
+    erg.update(gleich_stand=pausen[0][1], gleich_viel=(b, a))
+    spalten, zeilen, saetze = duell.tabelle(erg)
+    assert len(spalten) == 3 and all(len(w) == 3 for _, w in zeilen) and len(saetze) == 3
+    del erg["gleich_stand"], erg["gleich_viel"]
     merken = dict(duell.VERGLEICHE)
     duell.VERGLEICHE.update(aufwand=False)
     del erg["rennen"]
-    assert len(duell.zeilen(erg)) == 1
-    duell.VERGLEICHE.update(rennen=False, neue_strecke=False)
+    assert len(duell.tabelle(erg)[1]) == 1
+    duell.VERGLEICHE.update(gleich_viel=False, rennen=False, neue_strecke=False)
     assert not duell.aktiv()
     duell.VERGLEICHE.update(merken)
 

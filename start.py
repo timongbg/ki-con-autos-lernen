@@ -287,6 +287,9 @@ def main():
                 wohin = "experiment"
         elif wohin == "duell_ergebnis":
             wohin = stationen.duell_ergebnis(ergebnis)
+        elif wohin == "vorfahren" or (wohin == "duell" and not duell.netz_vorhanden()):
+            sekunden = stationen.fahrzeit_wahl()
+            wohin = "intro" if sekunden == "intro" else "duell_neu"
         elif wohin == "wuerfeln":
             population = neue_evolution(train.namen)
             wohin = "evolution"
@@ -326,8 +329,11 @@ def main():
                     augen.spiele()
                     stationen.gesehen.add("selbst")   # danach fuehrt Enter weiter statt nochmal hierher
                     wohin = "aufloesung"
-                elif wohin in ("duell", "vorfahren"):   # vorfahren: Duell, aber mit einer neuen Fahrt von dir
-                    ergebnis = duell.spiele(neu_vorfahren=wohin == "vorfahren")
+                elif wohin == "duell":   # mit dem Netz aus Station 2
+                    ergebnis = duell.spiele()
+                    wohin = "duell_ergebnis"
+                elif wohin == "duell_neu":   # erst selbst vorfahren
+                    ergebnis = duell.spiele(neu_vorfahren=True, sekunden=sekunden)
                     wohin = "duell_ergebnis"
                 elif wohin == "beispiele":
                     station = 2

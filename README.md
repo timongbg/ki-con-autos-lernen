@@ -32,7 +32,7 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 | 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
 | 2 Mit Beispielen | selbst fahren (WASD), die KI sortiert die Lagen (Clustering), ein Netz macht es nach | KI lernt aus Beispielen und kann dabei auch Fehler übernehmen (überwachtes Lernen); Sortieren allein bringt ihr das Fahren nicht bei (unüberwachtes Lernen) |
 | 3 Wo KI scheitert | vier kurze Experimente: tippen, zusehen, Auflösung | KI lernt, was belohnt wird, nicht was gemeint ist; ohne passende Beispiele oder Sensoren scheitert sie |
-| 4 Duell | NEAT (Station 1) und das Netz aus der eigenen Fahrt (Station 2) lernen dieselbe Strecke und treten gegeneinander an | Zwei Lernwege kosten Verschiedenes: viele Crashs oder gute Beispiele |
+| 4 Duell | NEAT (Station 1) und das Netz aus der eigenen Fahrt (Station 2) lernen dieselbe Strecke und treten gegeneinander an, erst mit gleicher Fahrzeit (30 s bis 3 min wählbar), dann nach viel mehr Übung für NEAT | Mit Beispielen reicht wenig Fahrzeit; ohne Beispiele braucht es viel mehr, dafür zählt das Tempo |
 
 ```
 Menü  ->  Station (Erklärung -> Spiel)  ->  E = „Das hast du gelernt“  ->  Menü   (N = nächster Besucher)
@@ -154,7 +154,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`sortieren.py`](sortieren.py) | Clustering: k-Means sortiert die Lagen deiner Fahrt in drei Gruppen, ohne deine Tasten zu sehen (unüberwachtes Lernen) |
 | [`experimente.py`](experimente.py) | die vier Experimente von Station 3 |
 | [`station3/`](station3) | Strecken und gespeicherte Netze dafür, erzeugt mit [`station3_erzeugen.py`](station3_erzeugen.py) |
-| [`duell.py`](duell.py) | Duell: NEAT gegen das Netz aus der eigenen Fahrt, drei abschaltbare Vergleiche |
+| [`duell.py`](duell.py) | Duell: NEAT gegen das Netz aus der eigenen Fahrt, erst bei gleicher Fahrzeit, dann nach 20 Versuchen und auf einer neuen Strecke |
 | [`augen.py`](augen.py) | Augen zuhalten: ein fertig trainiertes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz, das im Menü fährt (trainiert am 21.12. mit den damaligen NEAT-Werten, schafft alle 16 Runden auf den 8 Strecken) |
 | [`stationen.py`](stationen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Stationen |
