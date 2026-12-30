@@ -3,6 +3,28 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 30.12.2026: Scan ohne Vorlage
+
+**Problem.** Der Scan brauchte die gedruckte Vorlage mit vier Markern. Mit einer Laptop-Kamera wurden sie nicht erkannt, und eine
+Zeichnung auf normalem Papier ging gar nicht.
+
+**Lösung.** Zuerst wird die Linie direkt im Kamerabild gesucht: Linien-Filter in 16 Richtungen, dann die größte geschlossene Linie, auf
+deren beiden Seiten dasselbe helle Papier liegt. Den Blattrand braucht es dafür nicht. Das ist wichtig, weil ein weißes Blatt vor
+einer weißen Wand kaum einen Rand hat und Finger ihn verdecken. Ist die Linie zu blass, wird das Blatt gesucht und gerade gerückt.
+Die Strichstücke werden dann zu einem Ring verbunden (kurze, glatte Lücken zuerst, danach 2-opt). Gerade Falten von Rand zu Rand
+werden vorher entfernt. Die Vorlage mit Markern geht weiter.
+
+**Geprüft** mit nachgestellten Kamerabildern aus einem Foto einer echten Zeichnung:
+
+| Stift | Bedingungen | erkannt |
+|---|---|---|
+| dunkel | 1280×720, gehalten, 5 Wandfarben, je 6 Lagen | 30 von 30 |
+| dunkel | gespiegelt, dunkel, unscharf, 640×480 | 6 von 6 |
+| blasser Bleistift | Originalfoto, Full HD, 1280×720 quer | 4 von 4 |
+| blasser Bleistift | klein im Bild, dunkel oder 640×480 | 0 von 4 |
+
+Die nicht erkannten Bilder geben eine Fehlermeldung und keine falsche Strecke. Mit einer echten Laptop-Kamera ist es noch nicht geprüft.
+
 ## 30.12.2026: Lernen langsamer und sichtbar
 
 ### Station 1 (NEAT): kleinere Startgewichte und kleinere Mutationen

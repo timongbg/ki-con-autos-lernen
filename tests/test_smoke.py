@@ -227,6 +227,41 @@ def test_scan_leeres_blatt():
     raise AssertionError("leeres Blatt haette einen ScanFehler geben muessen")
 
 
+def freies_blatt(art, wand):
+    """Kuenstliches Kamerabild: ein weisses Blatt ohne Marker, schraeg vor eine Wand gehalten."""
+    bild = np.full((720, 1280, 3), wand, np.uint8)
+    rand = np.int32([(290, 130), (1010, 100), (1040, 610), (260, 630)])
+    cv2.fillPoly(bild, [rand], (232, 234, 236))
+    w = np.linspace(0, 2 * np.pi, 200, endpoint=False)
+    if art == "acht":
+        linie = np.stack([650 + 250 * np.sin(w), 365 + 150 * np.sin(2 * w)], axis=1)
+    else:
+        r = 150 + 35 * np.cos(3 * w)
+        linie = np.stack([650 + 1.6 * r * np.cos(w), 365 + r * np.sin(w)], axis=1)
+    if art == "offen":
+        linie = linie[:140]
+    if art != "leer":
+        cv2.polylines(bild, [linie.astype(np.int32).reshape(-1, 1, 2)], art != "offen", (50, 40, 35), 5, cv2.LINE_AA)
+    rauschen = np.random.default_rng(0).normal(0, 4, bild.shape)
+    return np.clip(cv2.GaussianBlur(bild, (0, 0), 1) + rauschen, 0, 255).astype(np.uint8)
+
+
+def test_scan_freies_blatt():
+    name = os.path.join(tempfile.mkdtemp(), "besucher")
+    for wand in ((60, 60, 70), (215, 218, 220)):          # dunkle und helle Wand
+        for foto in (freies_blatt("rund", wand), cv2.flip(freies_blatt("rund", wand), 1)):
+            info = {}
+            scan.scanne(foto, name, info)
+            s = Strecke(name)
+            assert len(s.checkpoints) > 10 and s.ist_strasse(*s.start) and info["linie"] is not None
+        for art in ("leer", "offen", "acht"):
+            try:
+                scan.scanne(freies_blatt(art, wand), name)
+            except scan.ScanFehler:
+                continue
+            raise AssertionError(f"{art}: haette einen ScanFehler geben muessen")
+
+
 if __name__ == "__main__":
     tests = [t for n, t in sorted(globals().items()) if n.startswith("test_")]
     for t in tests:

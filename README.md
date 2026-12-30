@@ -62,6 +62,10 @@ Die einzelnen Teile:
 |---|---|
 | ![Vorlage](docs/vorlage.png) | ![Scan](docs/scan_beispiel.png) |
 
+**Scannen ohne Vorlage:** Jedes helle Blatt geht. Mit dunklem Stift eine geschlossene Linie ohne Kreuzung zeichnen, das Blatt
+quer vor die Kamera halten und warten, bis die Strecke grün nachgezogen wird. Dann Leertaste. Blasser Bleistift klappt nur bei gutem
+Licht und wenn das Blatt das Bild fast ausfüllt.
+
 *Das Scan-Beispiel stammt von einem künstlich erzeugten Testfoto (schräg, mit Schatten und Rauschen).*
 
 ## Wie die Autos lernen
@@ -109,7 +113,7 @@ python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
 python augen.py            # Augen zuhalten mit dem festen Referenz-Netz
 python messungen.py        # alle Messungen, Ergebnisse als CSV in messdaten/ (ohne Fenster, dauert länger)
-python scan.py foto.jpg    # ein Foto der Vorlage scannen
+python scan.py foto.jpg    # ein Foto einer Zeichnung scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
 
@@ -148,7 +152,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`docs/`](docs) | [Messungen im Detail](docs/messungen.md), [Protokoll der Änderungen](docs/entwicklung.md), Bilder |
 | [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |
 | [`sim.py`](sim.py) | Simulation: Strecke als Pixelmaske, Auto mit Sensoren, Checkpoints, Fitness |
-| [`scan.py`](scan.py) | Kamera-Scan: Marker, Entzerrung, Linie, Mittellinie, Straße |
+| [`scan.py`](scan.py) | Kamera-Scan: Vorlage mit Markern oder freies Blatt, Linie, Mittellinie, Straße |
 | [`make_vorlage.py`](make_vorlage.py) | Zeichenvorlage A4 mit ArUco-Markern |
 | [`make_track.py`](make_track.py) | erzeugt die Teststrecken `track1` und `track2` |
 | [`teststrecken/`](teststrecken) | 6 unbekannte Strecken für den Overfitting-Test |

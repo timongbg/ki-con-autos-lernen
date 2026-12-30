@@ -13,6 +13,9 @@ Ablauf (stationen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
 import glob
 import os
 import sys
+import tempfile
+import threading
+import time
 import traceback
 
 ordner = os.path.dirname(os.path.abspath(__file__))
@@ -57,6 +60,7 @@ def oeffne_kamera():
     cam = cv2.VideoCapture(0, cv2.CAP_DSHOW)
     if not cam.isOpened():
         return None
+    cam.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))   # sonst schaffen viele Kameras Full HD nur ruckelnd
     cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
     cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
     return cam
@@ -69,66 +73,106 @@ def beenden(kamera):
     sys.exit()
 
 
+class Sucher(threading.Thread):
+    """Sucht im Hintergrund staendig nach einer Strecke im Kamerabild, damit das Live-Bild fluessig bleibt."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.foto, self.laeuft = None, True
+        self.info, self.fehler = {}, ""       # was im letzten geprueften Bild zu sehen war
+        self.treffer, self.zeit = None, 0.0   # letztes Foto, aus dem eine Strecke wurde
+
+    def run(self):
+        probe = os.path.join(tempfile.mkdtemp(), "live")
+        while self.laeuft:
+            foto, self.foto = self.foto, None
+            if foto is None:
+                time.sleep(0.02)
+                continue
+            info, fehler = {}, ""
+            try:
+                scan.scanne(foto, probe, info)
+                self.treffer, self.zeit = (foto, info), time.time()
+            except scan.ScanFehler as f:
+                fehler = str(f)
+            except Exception:                 # ein kaputtes Bild darf die Suche nicht beenden
+                traceback.print_exc()
+            self.info, self.fehler = info, fehler
+
+
 def scan_bildschirm(kamera, meldung):
-    """Zeigt die Kamera und wartet auf Leertaste (scannen) oder B (Backup).
+    """Zeigt die Kamera wie einen Spiegel und sucht dabei laufend die Strecke. Leertaste = erkannte Strecke nehmen.
     Gibt die Streckennamen zurueck, auf denen trainiert werden soll."""
     fenster, uhr = train.fenster, pygame.time.Clock()
-    foto = None
-    farbe = TEXT
-    marker, bild_nr = {}, 0
-    while True:
-        for e in pygame.event.get():
-            if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
-                beenden(kamera)
-            if e.type != pygame.KEYDOWN:
-                continue
-            if e.key == pygame.K_f:
-                pygame.display.toggle_fullscreen()
-            elif e.key == pygame.K_b:
-                return None   # Aufrufer waehlt die naechste Backup-Strecke
-            elif e.key == pygame.K_m:
-                return ["malen"]   # Strecke mit der Maus malen (Aufrufer startet den Mal-Bildschirm)
-            elif e.key == pygame.K_BACKSPACE:
-                return ["zurueck"]   # zurueck zur Einfuehrung der Station
-            elif e.key == pygame.K_SPACE:
-                if foto is None:
-                    meldung, farbe = "Keine Kamera gefunden. Mit B geht eine Backup-Strecke.", ROT
+    foto, farbe = None, TEXT
+    sucher = Sucher()
+    if kamera:
+        sucher.start()
+    try:
+        while True:
+            # Ein Treffer gilt noch 4 Sekunden, damit man Zeit hat, die Leertaste zu druecken
+            treffer = sucher.treffer if sucher.treffer and time.time() - sucher.zeit < 4 else None
+            for e in pygame.event.get():
+                if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+                    beenden(kamera)
+                if e.type != pygame.KEYDOWN:
                     continue
-                zeige(fenster, foto, "Scanne ...", GOLD)
-                try:
-                    scan.scanne(foto, "besucher")
-                    return ["besucher"]
-                except scan.ScanFehler as fehler:
-                    meldung, farbe = str(fehler), ROT
-                    cv2.imwrite("scan_fehler.png", foto)   # zum Nachschauen, warum es nicht geklappt hat
-                except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
-                    traceback.print_exc()
-                    cv2.imwrite("scan_fehler.png", foto)
-                    meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
-        if kamera:
-            ok, bild = kamera.read()
-            if ok:
-                foto = bild
-                bild_nr += 1
-                if bild_nr % 3 == 0:   # Marker nicht in jedem Bild suchen, spart Rechenzeit
-                    marker = scan.erkenne_marker(foto)
-        zeige(fenster, foto, meldung, farbe, marker)
-        uhr.tick(30)
+                if e.key == pygame.K_f:
+                    pygame.display.toggle_fullscreen()
+                elif e.key == pygame.K_b:
+                    return None   # Aufrufer waehlt die naechste Backup-Strecke
+                elif e.key == pygame.K_m:
+                    return ["malen"]   # Strecke mit der Maus malen (Aufrufer startet den Mal-Bildschirm)
+                elif e.key == pygame.K_BACKSPACE:
+                    return ["zurueck"]   # zurueck zur Einfuehrung der Station
+                elif e.key == pygame.K_SPACE:
+                    if foto is None:
+                        meldung, farbe = "Keine Kamera gefunden. Mit B geht eine fertige Strecke.", ROT
+                        continue
+                    bild = treffer[0] if treffer else foto
+                    try:
+                        scan.scanne(bild, "besucher")
+                        return ["besucher"]
+                    except scan.ScanFehler as fehler:
+                        meldung, farbe = str(fehler), ROT
+                    except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
+                        traceback.print_exc()
+                        meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
+                    cv2.imwrite("scan_fehler.png", bild)   # zum Nachschauen, warum es nicht geklappt hat
+            if kamera:
+                ok, bild = kamera.read()
+                if ok:
+                    foto = bild
+                    if sucher.foto is None:
+                        sucher.foto = foto.copy()
+            if treffer:
+                hinweis, ton = "Strecke erkannt! Drück die Leertaste.", GRUEN
+            else:
+                hinweis, ton = (meldung, farbe) if meldung else (sucher.fehler, GOLD)
+            zeige(fenster, foto, hinweis, ton, treffer[1] if treffer else sucher.info, treffer is not None)
+            uhr.tick(30)
+    finally:
+        sucher.laeuft = False
 
 
-def zeige(fenster, foto, meldung, farbe, marker=None):
-    """Ein Bild des Scan-Bildschirms zeichnen: links Kamera, rechts Anleitung."""
+def zeige(fenster, foto, meldung, farbe, info, erkannt):
+    """Ein Bild des Scan-Bildschirms zeichnen: links Kamera (gespiegelt), rechts Anleitung."""
     breite, hoehe = train.strecke.breite, train.strecke.hoehe
     fenster.fill(train.HG)
     if foto is not None:
         faktor = min(breite / foto.shape[1], hoehe / foto.shape[0])
-        klein = cv2.resize(foto, (int(foto.shape[1] * faktor), int(foto.shape[0] * faktor)))
+        klein = cv2.flip(cv2.resize(foto, (int(foto.shape[1] * faktor), int(foto.shape[0] * faktor))), 1)
         rgb = cv2.cvtColor(klein, cv2.COLOR_BGR2RGB)
         flaeche = pygame.image.frombuffer(rgb.tobytes(), (rgb.shape[1], rgb.shape[0]), "RGB")
         ox, oy = (breite - rgb.shape[1]) // 2, (hoehe - rgb.shape[0]) // 2
         fenster.blit(flaeche, (ox, oy))
-        for ecken in (marker or {}).values():   # gefundene Ecken-Marker gruen umrahmen
-            pygame.draw.polygon(fenster, GRUEN, [(ox + float(x) * faktor, oy + float(y) * faktor) for x, y in ecken], 4)
+
+        def im_fenster(punkte):
+            return [(ox + rgb.shape[1] - float(x) * faktor, oy + float(y) * faktor) for x, y in punkte]
+        if info.get("ecken") is not None:   # gefundener Blattrand
+            pygame.draw.polygon(fenster, GRUEN if erkannt else GOLD, im_fenster(info["ecken"]), 4)
+        if info.get("linie") is not None:   # gefundene Linie
+            pygame.draw.lines(fenster, GRUEN if erkannt else GOLD, True, im_fenster(info["linie"][::4]), 5)
     else:
         train.schreibe_mittig("Keine Kamera gefunden", breite // 2, 300, train.font_gross, GRAU)
         train.schreibe_mittig("Mit M malst du eine Strecke mit der Maus, mit B nimmst du eine fertige.",
@@ -136,23 +180,21 @@ def zeige(fenster, foto, meldung, farbe, marker=None):
     x0, b = breite + 16, train.PANEL - 32
     pygame.draw.rect(fenster, train.HG, (breite, 0, train.PANEL, hoehe))
     schreibe("STRECKE SCANNEN", (x0 + 2, 4), train.font_gross)
-    schreibe("Gemalte Strecke mit der Kamera einlesen", (x0 + 4, 60), train.font_klein, GRAU)
-    train.karte(x0, 92, b, 168, "So geht's")
-    for i, z in enumerate(["Blatt unter die Kamera", "Alle 4 Ecken im Bild", "Leertaste drücken"]):
+    schreibe("Halte deine Zeichnung vor die Kamera", (x0 + 4, 60), train.font_klein, GRAU)
+    train.karte(x0, 92, b, 204, "So geht's")
+    for i, z in enumerate(["Dunkler, dicker Stift", "Eine geschlossene Linie", "Blatt quer, ganz im Bild", "Ruhig halten, Leertaste"]):
         pygame.draw.circle(fenster, train.AKZENT, (x0 + 30, 147 + i * 36), 13)
         train.schreibe_mittig(str(i + 1), x0 + 30, 136 + i * 36, train.font_fett, TEXT)
         schreibe(z, (x0 + 54, 135 + i * 36), train.font, TEXT)
-    # Live-Anzeige: wie viele Ecken-Marker sieht die Kamera? (alle 4 = bereit zum Scannen)
-    anzahl = len(marker or {})
-    train.karte(x0, 272, b, 70, "Ecken erkannt")
-    for i in range(4):
-        pygame.draw.circle(fenster, GRUEN if i < anzahl else train.KANTE, (x0 + 30 + i * 30, 320), 10)
-    train.schreibe_rechts(f"{anzahl} von 4", x0 + b - 14, 306, train.font_fett,
-                          GRUEN if anzahl == 4 else (GOLD if anzahl else GRAU))
+    # Live-Anzeige: Blatt gefunden? Linie gefunden?
+    train.karte(x0, 308, b, 106, "Die Kamera sieht")
+    for i, (z, da) in enumerate((("Blatt", info.get("ecken") is not None), ("Strecke", erkannt))):
+        pygame.draw.circle(fenster, GRUEN if da else train.KANTE, (x0 + 30, 359 + i * 32), 10)
+        schreibe(z, (x0 + 54, 347 + i * 32), train.font, TEXT if da else GRAU)
     if meldung:
-        train.karte(x0, 354, b, 190, "Hinweis")
-        train.textblock(meldung, x0 + 16, 392, b - 32, train.font, farbe, 28, 5)
-    train.leiste([("Leertaste", "scannen"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
+        train.karte(x0, 426, b, 190, "Hinweis")
+        train.textblock(meldung, x0 + 16, 464, b - 32, train.font, farbe, 28, 5)
+    train.leiste([("Leertaste", "Strecke nehmen"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
                   ("Esc", "Ende")], legende=False)
     pygame.display.flip()
 
