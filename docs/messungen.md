@@ -239,5 +239,5 @@ Bis zum 30.12. gab es in Station 3 Punkte fürs Nicht-Crashen, dazu einen Regler
 
 ## Scan
 
-Freies Blatt ohne Marker, nachgestellte Kamerabilder: dunkler Stift 36 von 36 erkannt, blasser Bleistift nur
-auf hellen, großen Bildern (Tabelle in [`entwicklung.md`](entwicklung.md)). Mit einer echten Laptop-Kamera ist es noch nicht geprüft.
+Freies Blatt ohne Marker: ein echtes Kamerabild bei Gegenlicht erkannt, dazu 451 von 460 nachgestellten Bildern
+(Tabelle in [`entwicklung.md`](entwicklung.md)).

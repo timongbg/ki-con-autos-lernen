@@ -3,6 +3,38 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 30.12.2026 abends: Scan bei Gegenlicht
+
+**Problem.** Vor einer echten Laptop-Kamera wurde das Blatt erkannt, die Strecke aber nicht. Auf dem gespeicherten Kamerabild sieht
+man drei Ursachen: Hinter dem Blatt ist ein helles Fenster, das Blatt ist also dunkler als der Hintergrund. Von der Rückseite scheint
+Druck durch, und das Blatt hat eine Falte. Die alte Suche nahm das hellste Viereck als Blatt und verwarf die Strecke, sobald
+andere Striche im Bild lagen.
+
+**Änderung.**
+
+- Die Linie wird im ganzen Kamerabild gesucht, ohne den Blattrand zu brauchen, bei mehreren Schwellen von kräftig bis blass.
+- Jeder geschlossene Ring bekommt eine Note aus drei Fragen: Liegen die Striche auf dem Ring? Ist er rundherum gezeichnet? Ist auf
+  beiden Seiten dasselbe Papier? Genommen wird er ab 0,85.
+- Das Blatt wird zusätzlich als glatte Fläche mit Kanten gesucht, egal ob es heller oder dunkler ist als der Hintergrund.
+- Die letzten 5 nicht erkannten Bilder bleiben auf dem Rechner (`scan_fehler.png` bis `scan_fehler_5.png`, nicht im Repo).
+
+**Wirkung.** Das echte Kamerabild wird erkannt. Dazu 460 nachgestellte Bilder: Aus dem echten Bild wurde die Linie entfernt und durch
+zufällige Zeichnungen mit verschiedenen Stiften, Lücken, Abständen und Helligkeiten ersetzt.
+
+| Zeichnung | erkannt |
+|---|---|
+| Filzstift, Marker, Kuli, rot, grün, unscharf, verwackelt, schräg, dunkel, kleine Auflösung | 260 von 260 |
+| Bleistift | 40 von 40 |
+| Bleistift, sehr blass | 19 von 20 |
+| Strich mehrfach nachgezogen oder überlappendes Ende | 80 von 80 |
+| Lücke im Strich, Filzstift | 18 von 20, zweimal an der Lücke ungenau |
+| Lücke im Strich, Bleistift | 17 von 20 |
+
+Bei weit entferntem Blatt sind es 17 von 20. Verdeckt ein Finger die Linie, wird nur selten etwas erkannt (2 von 20),
+aber keine falsche Strecke. Leeres Blatt, Text, offene Linie und Zimmer ohne Blatt geben eine Fehlermeldung.
+
+**Grenze.** Alle Bilder stammen aus einem Raum und von einer Kamera.
+
 ## 30.12.2026: Scan ohne Vorlage
 
 **Problem.** Der Scan brauchte die gedruckte Vorlage mit vier Markern. Mit einer Laptop-Kamera wurden sie nicht erkannt, und eine

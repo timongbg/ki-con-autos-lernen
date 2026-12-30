@@ -164,7 +164,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 ## Stand
 
 - Fertig: geführtes Spiel mit 3 Stationen (Evolution, Sortieren, Nachmachen und gezieltes Üben, vier Experimente zum Scheitern), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
-- Noch offen: Test mit einer echten Laptop-Kamera (bisher nur nachgestellte Kamerabilder). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und üben, ist noch nicht geprüft.
+- Noch offen: Scan mit mehr echten Kameras und Räumen testen (bisher ein echtes Kamerabild, sonst nachgestellte). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und üben, ist noch nicht geprüft.
 
 ## Lizenz
 

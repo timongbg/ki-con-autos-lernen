@@ -11,7 +11,7 @@ Ablauf in 4 Schritten:
  2. Die gezeichnete Linie herausfiltern (gruenen Start-Pfeil, Schatten und Rahmen ignorieren)
  3. Die Mitte der Linie berechnen (geordnete Punktliste rundherum)
  4. Daraus eine Strasse mit fester Breite malen, Start und Checkpoints setzen
-Ohne Marker (freies Blatt): zuerst eine kraeftige geschlossene Linie direkt im Foto suchen. Ist die Linie zu blass:
+Ohne Marker (freies Blatt): zuerst eine geschlossene Linie direkt im Foto suchen (linie_im_foto). Ist die Linie zu blass:
 Blattrand suchen, Blatt gerade ruecken, duenne Striche suchen und zu einem Ring verbinden. Danach wird sie passend ins Bild gezogen, siehe scanne_frei.
 """
 import json
@@ -214,6 +214,41 @@ def finde_blatt(foto):
                 guete = passt * cv2.contourArea(k) / a * (a / flaeche) ** 0.3
                 if passt > 0.85 and cv2.contourArea(k) / a > 0.75 and guete > beste_guete:
                     bestes, beste_guete = ecken.astype(np.float32) / faktor, guete
+    return bestes
+
+
+def finde_blatt_glatt(foto):
+    """Zweite Suche nach dem Blatt, fuer Gegenlicht: Das Blatt ist eine glatte Flaeche mit Kanten rundherum, egal ob es
+    heller oder dunkler ist als der Hintergrund."""
+    faktor = 800 / max(foto.shape[:2])
+    klein = cv2.resize(foto, None, fx=faktor, fy=faktor, interpolation=cv2.INTER_AREA)
+    glatt = cv2.morphologyEx(klein, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))   # Striche weg
+    lab = cv2.cvtColor(cv2.medianBlur(glatt, 7), cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab = cv2.GaussianBlur(lab, (0, 0), 1.2)
+    kanten = np.max([np.hypot(cv2.Sobel(k, cv2.CV_32F, 1, 0), cv2.Sobel(k, cv2.CV_32F, 0, 1)) for k in cv2.split(lab)], axis=0)
+    flaeche = klein.shape[0] * klein.shape[1]
+    bestes, beste_guete = None, 0
+    for schwelle in (8, 12, 18, 27, 40):
+        for dicke in (3, 7, 13):
+            ruhig = cv2.erode((kanten < schwelle).astype(np.uint8), np.ones((dicke, dicke), np.uint8))
+            n, teile, info, _ = cv2.connectedComponentsWithStats(ruhig, connectivity=4)
+            for i in range(1, n):
+                if not 0.05 * flaeche < info[i, cv2.CC_STAT_AREA] < 0.85 * flaeche:
+                    continue
+                teil = cv2.dilate((teile == i).astype(np.uint8), np.ones((dicke + 4, dicke + 4), np.uint8))
+                kontur = max(cv2.findContours(teil, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0], key=cv2.contourArea)
+                huelle = cv2.convexHull(kontur)
+                a = cv2.contourArea(huelle)
+                for eps in (0.02, 0.03, 0.045, 0.06, 0.08):
+                    ecken = cv2.approxPolyDP(huelle, eps * cv2.arcLength(huelle, True), True).reshape(-1, 2)
+                    if len(ecken) <= 4:
+                        break
+                if len(ecken) != 4 or a > 0.9 * flaeche:
+                    continue
+                passt = min(a, cv2.contourArea(ecken)) / max(a, cv2.contourArea(ecken))
+                voll = cv2.contourArea(kontur) / a
+                if passt > 0.88 and voll > 0.8 and passt * voll > beste_guete:
+                    bestes, beste_guete = ecken.astype(np.float32) / faktor, passt * voll
     return bestes
 
 
@@ -503,49 +538,103 @@ def _start_waehlen(linie):
     return linie if linie[1][0] >= linie[0][0] else [linie[0]] + linie[1:][::-1]
 
 
+def _schliesse(maske, luecke):
+    """Luecken im Strich schliessen: Striche in kleinen Schritten dicker und wieder duenner machen."""
+    kern, mal = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), luecke // 4
+    dick = cv2.dilate(cv2.copyMakeBorder(maske, 30, 30, 30, 30, cv2.BORDER_CONSTANT), kern, iterations=mal)
+    return cv2.erode(dick, kern, iterations=mal)[30:-30, 30:-30].copy()
+
+
+def _ringe(karte, stufen):
+    """Alle geschlossenen Linien in einer Karte (hoher Wert = Strich), bei mehreren Schwellen gesucht.
+    Liefert (Strichbreite, Ring, Striche des ganzen Teils, Versatz des Ausschnitts)."""
+    h, b = karte.shape
+    for luecke in (0, 9, 21, 41):                           # so grosse Luecken im Strich werden geschlossen
+        for schwelle in stufen:
+            roh = (karte > schwelle).astype(np.uint8)
+            maske = _schliesse(roh, luecke) if luecke else roh
+            if maske.mean() > 0.25:                         # nur noch Rauschen und Maserung
+                continue
+            n, teile, info, _ = cv2.connectedComponentsWithStats(maske, connectivity=8)
+            gross = [i for i in range(1, n) if min(info[i, cv2.CC_STAT_WIDTH], info[i, cv2.CC_STAT_HEIGHT]) > 0.13 * h]
+            for i in sorted(gross, key=lambda i: -info[i, cv2.CC_STAT_WIDTH] * info[i, cv2.CC_STAT_HEIGHT])[:8]:
+                x, y, bb, hh, striche = info[i]
+                if striche > 0.3 * bb * hh:                 # eine Flaeche, keine Linie
+                    continue
+                teil = np.pad((teile[y:y + hh, x:x + bb] == i).astype(np.uint8), 30)
+                # Alle Loecher fuellen: Was innen noch liegt (Falte, Kreuzung), stoert dann nicht mehr
+                _, frei = cv2.connectedComponents(1 - teil, connectivity=4)
+                voll = (frei != frei[0, 0]).astype(np.uint8)
+                if int(voll.sum()) - int(teil.sum()) < 0.02 * h * b:
+                    continue                                # umschliesst nichts
+                raender, _ = cv2.findContours(teil, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+                breite = max(2.0, 2 * teil.sum() / sum(len(r) for r in raender))
+                r = breite + 2.5                            # Striche, die nach aussen abstehen, abschneiden
+                dick = (cv2.distanceTransform(voll, cv2.DIST_L2, 5) > r).astype(np.uint8)
+                voll = (cv2.distanceTransform(1 - dick, cv2.DIST_L2, 5) <= r).astype(np.uint8)
+                kern = (cv2.distanceTransform(voll, cv2.DIST_L2, 5) > breite / 2).astype(np.uint8)   # Mitte des Strichs
+                raender, _ = cv2.findContours(kern, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                if raender:
+                    ring = max(raender, key=cv2.contourArea).reshape(-1, 2)
+                    yield breite, ring + (x - 30, y - 30), teil, (x - 30, y - 30)
+
+
+def _guete(breite, ring, teil, versatz, lab):
+    """Wie sicher ist der Ring eine gezeichnete Strecke? 0 bis 1. Drei Fragen: Liegen die Striche auf dem Ring (und nicht
+    daneben)? Ist der Ring rundherum gezeichnet? Ist links und rechts vom Strich dasselbe Papier? Die letzte Frage
+    schliesst Blattrand, Fenster und Gesicht aus."""
+    h, b = lab.shape[:2]
+    flaeche = cv2.contourArea(ring.astype(np.int32))
+    if flaeche < 0.02 * h * b:
+        return 0
+    karte = np.zeros(teil.shape, np.uint8)
+    cv2.polylines(karte, [(ring - versatz).astype(np.int32).reshape(-1, 1, 2)], True, 1, int(breite) + 11)
+    auf_ring = (teil & karte).sum() / teil.sum()
+    p = _glatt(_gleichmaessig(ring.astype(float), 300), 2)
+    q = np.clip((p - versatz).astype(int), 1, (teil.shape[1] - 2, teil.shape[0] - 2))
+    gezeichnet = cv2.dilate(teil, np.ones((7, 7), np.uint8))[q[:, 1], q[:, 0]].mean()
+    t = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+    quer = np.stack([-t[:, 1], t[:, 0]], axis=1) / np.maximum(np.linalg.norm(t, axis=1), 1e-6)[:, None]
+    farben = []
+    for seite in (-1, 1):
+        q = np.clip((p + seite * (breite / 2 + 8) * quer).astype(int), 0, (b - 1, h - 1))
+        farben.append(lab[q[:, 1], q[:, 0]])
+    papier = (np.linalg.norm(farben[0] - farben[1], axis=1) < 14).mean()
+    _, (seite1, seite2), _ = cv2.minAreaRect(ring.astype(np.float32))
+    kasten = flaeche > 0.93 * seite1 * seite2               # Rechteck: Rahmen, Bildschirm oder Blatt, keine Strecke
+    return auf_ring ** 2 * gezeichnet * papier * (0.2 if kasten else 1)
+
+
 def linie_im_foto(foto):
-    """Kraeftige geschlossene Linie direkt im Foto suchen, ohne den Blattrand zu kennen. Das klappt auch, wenn das Blatt
-    vor einer hellen Wand gehalten wird oder Finger den Rand verdecken. Gibt die Linie in Foto-Punkten zurueck oder None."""
+    """Geschlossene Linie direkt im Foto suchen, ohne den Blattrand zu kennen. Das klappt auch vor einem hellen Fenster,
+    bei dem das Blatt dunkler ist als der Hintergrund. Gibt die Linie in Foto-Punkten zurueck oder None."""
     faktor = 1400 / max(foto.shape[:2])
-    bild = cv2.resize(foto, None, fx=faktor, fy=faktor, interpolation=cv2.INTER_AREA if faktor < 1 else cv2.INTER_LINEAR)
-    staerke = _striche(bild)
-    mitte = float(np.median(staerke))
-    rauschen = float(np.median(np.abs(staerke - mitte))) * 1.48 + 0.05
+    bild = cv2.resize(foto, None, fx=faktor, fy=faktor, interpolation=cv2.INTER_AREA if faktor < 1 else cv2.INTER_CUBIC)
     lab = cv2.cvtColor(cv2.GaussianBlur(bild, (0, 0), 2), cv2.COLOR_BGR2LAB).astype(np.float32)
-    h, b = staerke.shape
-    for stark, schwach in ((40, 18), (20, 8), (10, 5)):   # kraeftig zuerst: da haengen Falten noch nicht dran
-        maske = (staerke > mitte + schwach * rauschen).astype(np.uint8)
-        maske = cv2.morphologyEx(maske, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
-        n, teile, info, _ = cv2.connectedComponentsWithStats(maske, connectivity=8)
-        gross = [i for i in np.unique(teile[staerke > mitte + stark * rauschen])
-                 if i and min(info[i, cv2.CC_STAT_WIDTH], info[i, cv2.CC_STAT_HEIGHT]) > 0.12 * h]
-        gross.sort(key=lambda i: -info[i, cv2.CC_STAT_WIDTH] * info[i, cv2.CC_STAT_HEIGHT])
-        for i in gross[:6]:
-            x, y, bb, hh = info[i, :4]                  # nur den Ausschnitt ausduennen, das geht schneller
-            skelett = np.zeros((h, b), np.uint8)
-            skelett[y:y + hh, x:x + bb] = _skelett(np.pad((teile[y:y + hh, x:x + bb] == i).astype(np.uint8), 2))[2:-2, 2:-2]
-            linie = _umschlossen(skelett)
-            if linie is None:
-                continue
-            # Alle Striche muessen auf dem Ring liegen (sonst ist es keine einfache Runde)
-            striche = np.argwhere(skelett)[:, ::-1]
-            karte = np.zeros(skelett.shape, np.uint8)
-            cv2.polylines(karte, [linie.astype(np.int32).reshape(-1, 1, 2)], True, 1, 25)
-            if karte[striche[:, 1], striche[:, 0]].mean() < 0.9:
-                continue
-            # Links und rechts vom Strich muss dasselbe helle Papier sein, sonst ist es der Rand von etwas anderem
-            p = _glatt(_gleichmaessig(linie, 200), 2)
-            t = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
-            quer = np.stack([-t[:, 1], t[:, 0]], axis=1) / np.maximum(np.linalg.norm(t, axis=1), 1e-6)[:, None]
-            farben = []
-            for seite in (-13, 13):
-                q = np.clip((p + seite * quer).astype(int), 0, (b - 1, h - 1))
-                farben.append(lab[q[:, 1], q[:, 0]])
-            unterschied = np.linalg.norm(farben[0] - farben[1], axis=1)
-            bunt = np.abs(np.vstack(farben)[:, 1:] - 128).max(axis=1)
-            if np.median(unterschied) < 12 and np.percentile(unterschied, 85) < 30 and np.median(bunt) < 22:
-                return linie / faktor
-    return None
+    # Dicke Stifte: Wie viel Prozent dunkler ist ein Pixel als das hellste in der Naehe? Duenne Stifte: Linien-Filter
+    grau = cv2.GaussianBlur(cv2.cvtColor(bild, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 1.5)
+    halb = cv2.resize(grau, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)       # halbe Groesse: viermal so schnell
+    umgebung = cv2.morphologyEx(halb, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23)))
+    umgebung = cv2.resize(umgebung, (grau.shape[1], grau.shape[0]))
+    dunkel = 100 * (1 - grau / np.maximum(umgebung, 10))
+    beste, gefunden = 0.85, None    # echte Strecken liegen bei 0,93 und mehr, Verwechslungen unter 0,8
+    for karte, stufen in ((dunkel, np.geomspace(50, 4, 9)), (_striche(bild), np.geomspace(25, 1.2, 14))):
+        for breite, ring, teil, versatz in _ringe(karte, stufen):
+            guete = _guete(breite, ring, teil, versatz, lab)
+            if guete > beste:
+                beste, gefunden = guete, ring / faktor
+            if beste > 0.93:
+                return gefunden
+    return gefunden
+
+
+def _beruehrt_sich(linie):
+    """Liegen zwei Stellen, die auf der Runde weit auseinander sind, praktisch aufeinander? Dann ist es eine Acht."""
+    p = _gleichmaessig(np.asarray(linie, float), 400)
+    nr = np.arange(400)
+    ring = np.abs(nr[:, None] - nr[None, :])
+    fern = np.minimum(ring, 400 - ring) > 40
+    return np.linalg.norm(p[:, None] - p[None, :], axis=2)[fern].min() < 0.025 * np.ptp(p, axis=0).max()
 
 
 def erkenne_frei(foto, ecken=None):
@@ -564,11 +653,18 @@ def _bildrand(ecken, foto):
     return cv2.contourArea(ecken) > 0.93 * foto.shape[0] * foto.shape[1]
 
 
-def scanne_frei(foto, name="besucher", info=None):
+def scanne_frei(foto, name="besucher", info=None, gruendlich=True):
     """Ablauf fuer ein Blatt ohne Marker. Gibt (Blatt, Strassenbild, Linie) zurueck."""
     info = {} if info is None else info
     info["ecken"] = finde_blatt(foto)
+    if info["ecken"] is None or _bildrand(info["ecken"], foto):
+        info["ecken"] = finde_blatt_glatt(foto)
     linie = info["linie"] = linie_im_foto(foto)
+    if linie is not None and _beruehrt_sich(linie):
+        raise ScanFehler("Die Linie kreuzt oder berührt sich. Zeichne eine Runde ohne Kreuzung.")
+    if linie is None and not gruendlich:
+        raise ScanFehler("Noch keine Linie erkannt. Halte das Blatt ruhig und nah an die Kamera, Finger weg von der Linie."
+                         if info["ecken"] is not None else "Kein Blatt gefunden. Halte das Blatt ganz ins Bild.")
     if linie is None:                      # blasse Linie: genauer hinschauen, dafuer braucht es den Blattrand
         info["ecken"], info["linie"], linie, blatt = erkenne_frei(foto, info["ecken"])
     elif info["ecken"] is not None and min(cv2.pointPolygonTest(info["ecken"].reshape(-1, 1, 2), tuple(map(float, p)), False)
@@ -584,18 +680,18 @@ def scanne_frei(foto, name="besucher", info=None):
     return cv2.resize(blatt, (BREITE, HOEHE), interpolation=cv2.INTER_AREA), strasse, punkte
 
 
-def scanne(foto, name="besucher", info=None):
+def scanne(foto, name="besucher", info=None, gruendlich=True):
     """Ganzer Ablauf: mit Markern (Vorlage), sonst freies Blatt. In info (dict) landet, was im Foto gefunden wurde
-    (Blattrand "ecken" und "linie" in Foto-Punkten), fuer die Live-Anzeige.
+    (Blattrand "ecken" und "linie" in Foto-Punkten), fuer die Live-Anzeige. gruendlich=False: nur die schnelle Suche.
     Gibt ein Kontrollbild zurueck (links entzerrtes Foto, rechts fertige Strecke)."""
-    foto_m, marker = suche_marker_gruendlich(foto)
+    foto_m, marker = suche_marker_gruendlich(foto) if gruendlich else (foto, erkenne_marker(foto))
     if len(marker) >= 3:
         if info is not None and foto_m is foto:
             info["ecken"] = cv2.convexHull(np.vstack([e for e in marker.values()]).astype(np.float32)).reshape(-1, 2)
         feld = entzerre(foto_m, marker)
         strasse, linie = baue_strecke(mittellinie(finde_linie(feld)), name)
     else:
-        feld, strasse, linie = scanne_frei(foto, name, info)
+        feld, strasse, linie = scanne_frei(foto, name, info, gruendlich)
     rechts = cv2.cvtColor(strasse // 255 * 200 + 30, cv2.COLOR_GRAY2BGR)
     cv2.polylines(rechts, [np.array(linie, np.int32).reshape(-1, 1, 2)], True, (60, 160, 255), 1)
     cv2.circle(rechts, tuple(int(v) for v in linie[0]), 9, (60, 200, 60), -1)

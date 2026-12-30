@@ -87,21 +87,31 @@ class Sucher(threading.Thread):
         self.treffer, self.zeit = None, 0.0   # letztes Foto, aus dem eine Strecke wurde
 
     def run(self):
-        probe = os.path.join(tempfile.mkdtemp(), "live")
+        probe, nr = os.path.join(tempfile.mkdtemp(), "live"), 0
         while self.laeuft:
             foto, self.foto = self.foto, None
             if foto is None:
                 time.sleep(0.02)
                 continue
-            info, fehler = {}, ""
-            try:
-                scan.scanne(foto, probe, info)
+            info, fehler, nr = {}, "", nr + 1
+            try:   # jedes dritte Bild gruendlich (blasse Linien, Vorlage), die anderen schnell
+                scan.scanne(foto, probe, info, gruendlich=nr % 3 == 0)
                 self.treffer, self.zeit = (foto, info), time.time()
             except scan.ScanFehler as f:
                 fehler = str(f)
             except Exception:                 # ein kaputtes Bild darf die Suche nicht beenden
                 traceback.print_exc()
             self.info, self.fehler = info, fehler
+
+
+def merke_fehlerbild(bild):
+    """Die letzten 5 nicht erkannten Bilder behalten (scan_fehler.png = neuestes, dann _2 bis _5), um nachzuschauen, warum
+    es nicht geklappt hat. Sie bleiben auf diesem Rechner und stehen in .gitignore."""
+    namen = ["scan_fehler.png"] + [f"scan_fehler_{i}.png" for i in range(2, 6)]
+    for alt, neu in zip(namen[-2::-1], namen[:0:-1]):
+        if os.path.exists(alt):
+            os.replace(alt, neu)
+    cv2.imwrite(namen[0], bild)
 
 
 def scan_bildschirm(kamera, meldung):
@@ -143,7 +153,7 @@ def scan_bildschirm(kamera, meldung):
                     except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
                         traceback.print_exc()
                         meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
-                    cv2.imwrite("scan_fehler.png", bild)   # zum Nachschauen, warum es nicht geklappt hat
+                    merke_fehlerbild(bild)
             if kamera:
                 ok, bild = kamera.read()
                 if ok:
@@ -187,7 +197,7 @@ def zeige(fenster, foto, meldung, farbe, info, erkannt):
     schreibe("STRECKE SCANNEN", (x0 + 2, 4), train.font_gross)
     schreibe("Halte deine Zeichnung vor die Kamera", (x0 + 4, 60), train.font_klein, GRAU)
     train.karte(x0, 92, b, 204, "So geht's")
-    for i, z in enumerate(["Dunkler, dicker Stift", "Eine geschlossene Linie", "Blatt quer, ganz im Bild", "Ruhig halten, Leertaste"]):
+    for i, z in enumerate(["Dunkler, dicker Stift", "Eine geschlossene Linie", "Finger weg von der Linie", "Ruhig halten, Leertaste"]):
         pygame.draw.circle(fenster, train.AKZENT, (x0 + 30, 147 + i * 36), 13)
         train.schreibe_mittig(str(i + 1), x0 + 30, 136 + i * 36, train.font_fett, TEXT)
         schreibe(z, (x0 + 54, 135 + i * 36), train.font, TEXT)

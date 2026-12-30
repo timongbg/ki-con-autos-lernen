@@ -294,6 +294,37 @@ def test_scan_freies_blatt():
             raise AssertionError(f"{art}: haette einen ScanFehler geben muessen")
 
 
+def gegenlicht(art):
+    """Kuenstliches Kamerabild wie bei einem echten Fehlschlag: Das Blatt haengt vor einem hellen Fenster und ist dunkler als
+    der Hintergrund. Duenner Strich, dazu eine Falte und ein durchscheinender Aufdruck."""
+    bild = np.full((1080, 1920, 3), (105, 108, 110), np.uint8)
+    bild[:, 1250:] = 252                                                       # Fenster
+    cv2.rectangle(bild, (430, 230), (1410, 910), (152, 145, 143), -1)          # Blatt
+    cv2.line(bild, (905, 230), (912, 910), (141, 135, 133), 3)                 # Falte
+    for i, text in enumerate(("Hochschule", "Postfach 12", "Tel 0123")):       # Aufdruck
+        cv2.putText(bild, text, (1190, 300 + 34 * i), cv2.FONT_HERSHEY_SIMPLEX, 1, (120, 116, 118), 2, cv2.LINE_AA)
+    w = np.linspace(0, 2 * np.pi, 300, endpoint=False)
+    r = 1 + 0.25 * np.cos(3 * w) + 0.1 * np.sin(5 * w)
+    linie = np.stack([860 + 300 * r * np.cos(w), 590 + 210 * r * np.sin(w)], axis=1)
+    if art == "linie":
+        cv2.polylines(bild, [np.int32(linie).reshape(-1, 1, 2)], True, (95, 92, 92), 2, cv2.LINE_AA)
+    rauschen = np.random.default_rng(1).normal(0, 3, bild.shape)
+    return np.clip(cv2.GaussianBlur(bild, (0, 0), 0.8) + rauschen, 0, 255).astype(np.uint8), linie
+
+
+def test_scan_gegenlicht():
+    name, info = os.path.join(tempfile.mkdtemp(), "besucher"), {}
+    foto, wahr = gegenlicht("linie")
+    scan.scanne(foto, name, info, gruendlich=False)
+    abstand = np.linalg.norm(wahr[:, None] - np.asarray(info["linie"])[None], axis=2)
+    assert abstand.min(axis=1).max() < 12 and abstand.min(axis=0).max() < 12    # Pixel im Foto
+    try:
+        scan.scanne(gegenlicht("leer")[0], name)
+    except scan.ScanFehler:
+        return
+    raise AssertionError("leeres Blatt vor dem Fenster haette einen ScanFehler geben muessen")
+
+
 def test_w_ist_in_station_2_gas():
     """W wuerfelt nur waehrend der Evolution in Versuch 1 neu. Beim Fahren in Station 2 darf es niemanden rauswerfen."""
     quelle = open(os.path.join(wurzel, "start.py"), encoding="utf-8").read()
