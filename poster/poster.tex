@@ -38,7 +38,7 @@
 \begin{tikzpicture}[remember picture, overlay]
   \coordinate (nw) at (current page.north west);
   \foreach \x/\inhalt in {17/\sA, 289.33/\sB, 561.67/\sC} {
-    \fill[white] ([xshift=\x mm,yshift=-107mm]nw) rectangle ++(262.33mm,-430mm);
+    \fill[white] ([xshift=\x mm,yshift=-107mm]nw) rectangle ++(262.33mm,-445mm);
     \node[anchor=north west,inner sep=0] at ([xshift=\x mm+7mm,yshift=-112mm]nw) {\scalebox{0.973}{\usebox{\inhalt}}};
   }
 \end{tikzpicture}

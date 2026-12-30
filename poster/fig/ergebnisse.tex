@@ -1,9 +1,9 @@
 % A: Station 1
 \frei{Nach etwa \Wmedian{} Versuchen gelingt die erste Runde}
 \begin{tikzpicture}
-\begin{axis}[poster, width=234mm, height=41mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
+\begin{axis}[poster, width=234mm, height=46mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
   xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%},
-  xlabel={Versuch}, ylabel={Anteil der Strecke}]
+  xlabel={Versuch (je 50 Autos)}, ylabel={Strecke}]
   \foreach \s in {0,...,29} {
     \addplot[rot!22!white, line width=1.2pt, forget plot] table[x=v, y=s\s] {data/lernkurve.dat};}
   \addplot[hellgrau, line width=4pt] table[x=v, y=mittel] {data/lernkurve.dat};
@@ -14,31 +14,32 @@
   \node[font=\achse\bfseries,text=grau,anchor=north west] at (axis cs:22,0.34) {Schnitt aller 50};
 \end{axis}
 \end{tikzpicture}\par\vspace{1.5mm}
-\abb{3}{\Wlaeufe{} Läufe, erste Runde nach \Werste{} Versuchen, einer ohne Runde~[8]}
+\abb{3}{\Wlaeufe{} Läufe, rot: Median. Erste Runde nach \Werste, einmal nie~[7]}
 \vspace{2mm}\vfill
 % B: beide Lernwege im Vergleich (messungen.md, Duell)
 \trenn
-\frei{Beispiele lernen schneller, fahren langsamer}
+\frei{Aus Beispielen: schnell gelernt, langsam gefahren}
 {\klein\setlength{\tabcolsep}{0pt}\arrayrulecolor{linie}\setlength{\arrayrulewidth}{1.4pt}%
 \begin{tabular}{@{}m{113mm}m{71mm}m{71mm}@{}}
  & \cond\color{rot}\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Belohnung & \cond\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Beispiele\\
 \noalign{{\color{tinte}\hrule height 1mm}}
-\vgl{Siege bei gleicher Fahrzeit}{0 von 240}{240 von 240}
+\vgl{Kommt weiter, gleiche Zeit}{0 von 240}{240 von 240}
+\noalign{{\color{tinte}\hrule height 0.6mm}}
 \vgl{Fahrzeit zum Lernen}{63 min}{30 s}
-\vgl{Runden auf geübter Strecke}{57 von 60}{59 von 60}
 \vgl{Zeit pro Runde}{7,9 s}{13,6 s}
 \vgl{Runden auf fremden Strecken}{228 von 360}{311 von 360}
 \end{tabular}\par}\vspace{2mm}
-\abb{4}{Mediane. Siege: 30 s bis 3 min Übung, sonst 20 Versuche}
+\abb{4}{Testprogramme. Zeile 1: bis 3 min, sonst NEAT 20 Versuche}
+{\klein\p{Mit Belohnung schneller, weil Tempo Punkte bringt}}
 \vspace{2mm}\vfill
 % C: Station 3
 \trenn
 \frei{Woran die KI scheitert}
-\befund{fig/kreis.png}{Falsch belohnt}{Punkte je Meter: Autos kreisen auf einem Platz, \textbf{\Wkreis}~[9,\,10]}
+\befund{fig/kreis.png}{Falsch belohnt}{Punkte je Meter: \textbf{\Wkreis} kreisen, weil das mehr Punkte bringt~[8,\,9]}
 \vspace{3mm}
-\befund{fig/einseitig.png}{Nur Linkskurven geübt}{Rechtskurven: \textbf{0 von 30} Netzen. Beides geübt: \textbf{23 von 30}}
+\befund{fig/einseitig.png}{Nur Linkskurven geübt}{Rechts: \textbf{0 von 30}, weil sie fehlten. Beides geübt: \textbf{23}}
 \vspace{3mm}
-\befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt. Netz mit Ort: \textbf{0 von 30}. Mit Sensoren: \textbf{30 von 30}}
+\befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt: \textbf{0 von 30}, weil das Netz nur Orte kennt. Sensoren: \textbf{30}}
 \vspace{2mm}
 \abb{5}{Rot scheitert, Grün klappt. Gelb: je Meter, Blau: Checkpoints}
 \vfill
@@ -46,14 +47,14 @@
 \begin{minipage}[t]{0.46\linewidth}
 \frei{Grenzen}
 {\winzig
-\p{Nur 2D, wenige Strecken}
-\p{Testfahrer waren Programme}
-\p{Festes Netz hätte gereicht}}
+\p{Nur mit Programmen getestet}
+\p{Festes Netz reicht auch}
+}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.52\linewidth}
 \frei{Offene Fragen}
 {\winzig
-\p{Helfen die Spiegelbilder?}
-\p{Lernt es ebenso von Menschen?}
-\p{Verstehen Besucher mehr?}}
+\p{Lernt es von Menschen genauso?}
+\p{Verstehen Besucher danach mehr?}
+}
 \end{minipage}
