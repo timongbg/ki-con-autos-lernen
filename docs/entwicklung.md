@@ -25,7 +25,51 @@ werden vorher entfernt. Die Vorlage mit Markern geht weiter.
 
 Die nicht erkannten Bilder geben eine Fehlermeldung und keine falsche Strecke. Mit einer echten Laptop-Kamera ist es noch nicht geprüft.
 
+## 30.12.2026: Drei Stationen überarbeitet
+
+### Station 1: eine Fahrt pro Versuch, und die sieht man
+
+**Problem.** Jedes Auto fuhr pro Versuch viermal, drei Fahrten davon unsichtbar. Man sah also nur ein Viertel des Trainings. Dass
+Versuch 1 reiner Zufall ist, ging in unter einer Sekunde vorbei.
+
+**Änderung.** Ein Versuch ist eine Fahrt. Versuch 1 läuft in Zeitlupe, jedes Auto zieht eine Spur. Danach zählt ein Standbild, wie viele
+nach links, geradeaus und nach rechts fuhren. Mit W würfelt man neue Gehirne aus.
+
+**Preis.** Weniger Abwechslung beim Üben: Auf fremden Strecken schaffen die Netze 320 von 420 Runden statt 139 von 140. Die
+Erklärung im Spiel sagt deshalb „oft auch auf fremden Strecken, aber nicht immer“. Die erste ganze Runde kommt nach 6 bis 21
+Versuchen (Median 9).
+
+### Station 2: ab einer gewählten Stelle neu üben
+
+**Problem.** Man konnte nur einmal vorfahren und danach mitlenken, während die KI fuhr. Beim Mitlenken folgt das Auto nicht den eigenen
+Tasten, das verwirrt.
+
+**Änderung.** Nach der Fahrt der KI klickt man eine Stelle der Strecke an, fährt ab dort bis zu 10 Sekunden Spielzeit, und ein neues Netz
+lernt aus allen Beispielen. Vorgeschlagen wird ein Start 4 Punkte vor dem Crash. Das Netz startet beim Neulernen mit denselben
+Zufallszahlen, für jeden Besucher aber mit anderen.
+
+**Wirkung.** Von 55 gescheiterten Netzen schafften danach 50 die Runde. Übt man gleich lang ab dem Startstrich, sind es 3.
+
+### Station 3: vier kurze Experimente statt Schummel-Modus
+
+**Problem.** Mit der alten Schummel-Belohnung (Punkte fürs Nicht-Crashen) fuhren die Autos nur langsamer. Auf der schmalen Straße konnten
+sie gar nicht kreisen. Das Netz beim Augen-Zuhalten brauchte einige Augen nicht, deshalb wirkte das Abschalten beliebig. Beides lief
+ohne Ende weiter.
+
+**Änderung.** Jedes Experiment läuft gleich ab: tippen, 10 bis 30 Sekunden zusehen, Auflösung mit Erklärung.
+
+- **Falsch belohnt:** 1 Punkt pro Meter. Die Autos drehen Kreise, in 30 von 30 Trainings.
+- **Auge zu:** Das Auto fährt zur blinden Seite, weil das Auge „alles frei“ meldet. Neues, ausgesuchtes Netz.
+- **Einseitig geübt:** nur Linkskurven geübt, erste Rechtskurve geht schief.
+- **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Wird eine Kurve verlegt, fährt es die alte Straße.
+
+**Warum abgespielt und nicht live trainiert?** Das Training dauert zu lange für einen Besuch, und ob es klappt, hängt vom Zufall ab. Im
+Spiel steht deshalb immer „Vorher trainiert, hier abgespielt“.
+
 ## 30.12.2026: Lernen langsamer und sichtbar
+
+Dieser Stand ist vom Vormittag des 30.12., noch mit vier Fahrten je Versuch, Mitlenken und Schummel-Belohnung. Was davon heute gilt,
+steht im Abschnitt darüber und in [`messungen.md`](messungen.md).
 
 ### Station 1 (NEAT): kleinere Startgewichte und kleinere Mutationen
 
@@ -41,7 +85,7 @@ Lenkung. Einzeln geändert bringt das wenig (`messungen.py bremse`, je 30 Läufe
 | beides groß (vorher) | 3 | 1 bis 5 |
 | nur Startwerte klein | 5 | 2 bis 8 |
 | nur Mutationen klein | 3 | 1 bis 10 |
-| beides klein (jetzt) | 8,5 | 5 bis 14 |
+| beides klein (gewählt) | 8,5 | 5 bis 14 |
 
 Dass am Ende gleich eine ganze Runde klappt und nicht nur eine halbe, liegt am Aufbau: Das Netz sieht keine Orte, nur
 5 Abstände. Eine Lenkregel, die durch viele Kurven führt, führt oft auch durch die nächste.
@@ -54,7 +98,7 @@ Dass am Ende gleich eine ganze Runde klappt und nicht nur eine halbe, liegt am A
 | Größe einer Mutation (`mutate_power`) | 0,5 | 0,2 |
 | Anteil neu ausgewürfelter Werte (`replace_rate`) | 0,1 | 0,02 |
 
-**Wirkung** (je 10 Läufe auf `track2`):
+**Wirkung** (je 10 Läufe auf `track2`, damals noch vier Fahrten je Versuch):
 
 | | vorher | jetzt |
 |---|---|---|

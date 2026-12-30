@@ -6,9 +6,9 @@ Ein Rennspiel, in dem man selbst erlebt, wie eine KI lernt: einmal ohne Beispiel
 Beispielen (Station 2), und wo beides scheitert (Station 3). In Station 1 zeichnen Besucher eine Rennstrecke
 (mit der Maus oder auf Papier mit Kamera-Scan), und 50 simulierte Autos lernen live, diese Strecke zu fahren.
 Niemand programmiert ihnen das Fahren ein: Die besten Autos jedes Versuchs bekommen „Kinder“ (gemischte und leicht
-veränderte Kopien ihrer Gehirne). Anfangs tut sich wenig, nach 5 bis 14 Versuchen schafft das erste Auto die Runde.
+veränderte Kopien ihrer Gehirne). Anfangs tut sich wenig, meist nach 6 bis 21 Versuchen schafft das erste Auto die Runde.
 
-| Station 1, Versuch 1: Alle fahren gegen die Wand | Station 1, Versuch 11: Das erste Auto schafft die Runde |
+| Station 1, Versuch 1: reiner Zufall, alle fliegen raus | Station 1, Versuch 11: Das erste Auto schafft die Runde |
 |---|---|
 | ![Versuch 1](docs/fenster_versuch1.png) | ![Versuch 11](docs/fenster_spaeter.png) |
 
@@ -27,7 +27,7 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 |---|---|---|
 | 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
 | 2 Mit Beispielen | selbst fahren (WASD), die KI sortiert die Lagen (Clustering), ein Netz macht es nach | KI lernt aus Beispielen und kann dabei auch Fehler übernehmen (überwachtes Lernen); Sortieren allein bringt ihr das Fahren nicht bei (unüberwachtes Lernen) |
-| 3 Wo KI scheitert | Schummel-Belohnung oder Augen zuhalten | KI lernt, was belohnt wird, nicht was gemeint ist; ein kleines Netz kann man prüfen |
+| 3 Wo KI scheitert | vier kurze Experimente: tippen, zusehen, Auflösung | KI lernt, was belohnt wird, nicht was gemeint ist; ohne passende Beispiele oder Sensoren scheitert sie |
 
 ```
 Menü  ->  Station (Erklärung -> Spiel)  ->  E = „Das hast du gelernt“  ->  Menü   (N = nächster Besucher)
@@ -37,26 +37,24 @@ Menü  ->  Station (Erklärung -> Spiel)  ->  E = „Das hast du gelernt“  -> 
 
 Die einzelnen Teile:
 
-1. **Zeichnen:** Auf der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)) zeichnet man *eine* geschlossene Linie durch den Start-Pfeil.
-2. **Scannen (oder malen):** Die Kamera findet die vier Ecken-Marker (ArUco) und richtet das Blatt gerade. Aus der Linie wird eine Straße
+1. **Zeichnen:** Auf ein weißes Blatt zeichnet man *eine* geschlossene Linie. Es geht auch mit der Vorlage ([`vorlage_a4.pdf`](vorlage_a4.pdf)), dann durch den Start-Pfeil.
+2. **Scannen (oder malen):** Die Kamera sucht die Linie (bei der Vorlage über vier Ecken-Marker, ArUco). Aus der Linie wird eine Straße
    mit fester Breite, damit die Breite nicht vom Stift abhängt.
    Ohne Papier geht es auch: Mit „Strecke malen“ (Taste **M**) malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
 4. **Selbst fahren (Station 2):** Der Besucher fährt die Strecke 30 Sekunden Spielzeit (1800 Bilder, wegen der Zeitlupe 50 Sekunden auf der Uhr) mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
-   per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Macht die KI Fehler, lenkt man mit (Enter),
-   und die Tasten werden zu neuen Beispielen. Drückt man nichts, heißt das „passt so“: gespeichert wird dann, was die KI selbst tut.
-   Ein blauer Ring zeigt dabei, was die KI gerade lenkt, ein gelber Punkt, was man drückt;
-   unter dem Ergebnis steht, wie weit die KI nach den vorigen Lernrunden kam. So sieht man zwei Wege, wie KI lernt: durch Ausprobieren (Evolution) und aus Beispielen.
-5. **Erst tippen (Station 3):** Vor Schummeln oder Augen zuhalten tippt man mit 1–3, was passieren wird. Der Tipp steht am Ende unter
-   „Das hast du gelernt“ (Methode: Predict-Observe-Explain).
-   **Augen zuhalten (Station 3, Wahl „Augen zuhalten“):** Ein fertig trainiertes Auto (`referenz_netz.pkl`) fährt allein. Mit den Tasten 1–5 schaltet man einzelne Augen
-   (Sensoren) ab und sieht live, ob es noch fährt. Im Gehirn bekommt das abgeschaltete Auge ein rotes Kreuz. Das Netz ist so klein,
-   dass man nachprüfen kann, was es wirklich braucht.
-   Mit E beendet man eine Station („Das hast du gelernt“). Auch „Letzte Strecke“ in Station 1 beginnt wieder mit Zufallsnetzen.
-6. **Schummel-Modus (Station 3, Wahl „Schummeln“, Taste C wie Cheat):** Punkte gibt es nur noch fürs Nicht-Crashen, Checkpoints zählen nicht. Nach einigen
-   Versuchen fahren die Autos im Schneckentempo (Runde ca. 18 s statt ca. 6 s), denn wer schnell im Ziel ist, sammelt weniger Punkte: KI lernt, was belohnt wird, nicht was gemeint ist.
-   Mit Pfeil hoch/runter stellt man stufenweise ein, wie stark Überleben gegenüber Fortschritt zählt (0–100 %).
-   Bis 25 % fahren die Autos noch normal, ab 50 % kippt es ins Schneckentempo.
+   per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
+   Strecke an, übt ab dort noch einmal, und sie lernt neu aus allen Beispielen.
+5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 10 bis 30 Sekunden zu, danach
+   steht da, warum es so kam (Methode: Predict-Observe-Explain). Die Netze sind vorher trainiert und werden abgespielt.
+   - **Falsch belohnt:** 1 Punkt pro gefahrenem Meter. Die Autos drehen Kreise, statt ins Ziel zu fahren.
+   - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man 60 Sekunden selbst Augen zuhalten.
+   - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.
+   - **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Eine Kurve wird verlegt, und es fährt die alte Straße.
+
+| Station 2: Stelle zum Üben wählen | Station 3: falsch belohnt | Station 3: auswendig gelernt |
+|---|---|---|
+| ![Stelle wählen](docs/stelle_waehlen.png) | ![Im Kreis](docs/im_kreis.png) | ![Auswendig](docs/auswendig.png) |
 
 | Vorlage | Scan: Foto (links) → Strecke (rechts) |
 |---|---|
@@ -79,8 +77,7 @@ Licht und wenn das Blatt das Bild fast ausfüllt.
   (z. B. weil es im Kreis fährt), scheidet nach 150 Frames aus.
 - **Fortpflanzung:** NEAT teilt die Autos in Arten mit ähnlichen Netzen ein, gemessen meist nur 1 Art, selten 2 (im Spiel: gleiche Farbe = gleiche Art). In jeder Art fahren die 2 besten
   unverändert weiter, die besten 20 % werden Eltern, und alle anderen fallen weg.
-- **Damit es nicht nur eine Strecke auswendig lernt:** Jedes Netz fährt jede Strecke in beide Richtungen,
-  jeweils einmal normal und einmal mit schmalerer Straße. Groß gezeigt wird die normale Fahrt, die drei anderen laufen danach auf kleinen Strecken im Schnelldurchlauf.
+- **Ein Versuch = eine Fahrt aller 50 Autos,** und die sieht man. Geübt wird nur die gezeigte Strecke.
 
 ## Ergebnisse (Messungen)
 
@@ -89,13 +86,16 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 
 | Frage | Ergebnis |
 |---|---|
-| Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 10 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde |
-| Wann klappt in Station 1 die erste ganze Runde? | nach 5 bis 14 Versuchen, Median 8,5 (30 Läufe), im Median nach 48 s Zuschauen (10 Läufe) |
-| Fahren die Netze auch auf neuen Strecken? | 139 von 140 Runden auf 7 Strecken, die sie nie gesehen haben |
+| Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 30 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde |
+| Wann klappt in Station 1 die erste ganze Runde? | nach 6 bis 21 Versuchen, Median 9 (29 von 30 Läufen, einer schaffte es in 40 Versuchen nicht) |
+| Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 3, nach 100 Lernrunden 54 |
-| Was passiert mit Schummel-Belohnung? | Die Autos kriechen: Runde etwa 18 s statt 5,8 s (Median, je 10 Läufe) |
-| Braucht das Auto alle Augen? | ganze Runden von 20: alle Augen an 20, eines aus je nach Auge 2 bis 13 |
-| Kann man das Netz lesen? | Mehr Platz schräg links: lenkt nach links (9 von 10 Netzen). Mehr Platz schräg rechts: lenkt nach rechts (9 von 10) |
+| Hilft es, eine Stelle nachzuüben? | 50 von 55 gescheiterten Netzen schaffen danach die Runde. Übt man ab dem Startstrich: 3 |
+| Was passiert mit falscher Belohnung? | Punkte pro Meter: In 30 von 30 Trainings fahren die Autos im Kreis |
+| Was, wenn Beispiele fehlen? | Nur Linkskurven geübt: rechtsherum 0 von 30 Netzen, mit beiden Richtungen 23 von 30 |
+| Was, wenn sich die Strecke ändert? | Netz ohne Augen: 0 von 30 auf verlegter Straße, mit Augen 30 von 30 |
+| Braucht das Auto alle Augen? | ganze Runden von 20: alle Augen an 17, eines aus je nach Auge 0 bis 13 |
+| Kann man das Netz lesen? | Mehr Platz schräg links: lenkt nach links (8 von 10 Netzen). Mehr Platz schräg rechts: lenkt nach rechts (9 von 10) |
 
 Station 2 ist mit programmierten Testfahrern gemessen, nicht mit Menschen.
 
@@ -111,7 +111,7 @@ python train.py            # nur Training auf track2 (oder: python train.py trac
 python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
-python augen.py            # Augen zuhalten mit dem festen Referenz-Netz
+python augen.py            # Augen zuhalten mit einem fertigen Netz
 python messungen.py        # alle Messungen, Ergebnisse als CSV in messdaten/ (ohne Fenster, dauert länger)
 python scan.py foto.jpg    # ein Foto einer Zeichnung scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
@@ -121,11 +121,11 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 
 - Bedienung per Maus (Knöpfe)
 - 1–3 = Station wählen
-- Station 1: M = Strecke malen, B = fertige Strecke
+- Station 1: M = Strecke malen, B = fertige Strecke, Leertaste = Papier scannen, W in Versuch 1 = neue Gehirne würfeln
 - E = Station beenden
 - N = Menü (nächster Besucher)
-- Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Enter = mitlenken (KI korrigieren)
-- Station 3: 1–3 = Tipp abgeben, C = Schummeln an/aus, ↑/↓ = Belohnung mischen, 1–5 = Auge zu/auf
+- Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Stelle anklicken und Enter = dort üben
+- Station 3: 1–4 = Experiment, 1–3 = Tipp, Enter = weiter, R = nochmal ansehen, G = selbst Augen zuhalten (1–5)
 - F = Vollbild
 - Esc = Ende
 
@@ -143,11 +143,13 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`train.py`](train.py) | NEAT-Training und Anzeige (Autos, Fortschritt, Gehirn) |
 | [`beispiele.py`](beispiele.py) | Lernen aus Beispielen: selbst fahren, kleines Netz (5-8-2) lernt per Gradientenabstieg |
 | [`sortieren.py`](sortieren.py) | Clustering: k-Means sortiert die Lagen deiner Fahrt in drei Gruppen, ohne deine Tasten zu sehen (unüberwachtes Lernen) |
+| [`experimente.py`](experimente.py) | die vier Experimente von Station 3 |
+| [`station3/`](station3) | Strecken und gespeicherte Netze dafür, erzeugt mit [`station3_erzeugen.py`](station3_erzeugen.py) |
 | [`augen.py`](augen.py) | Augen zuhalten: ein fertig trainiertes Auto fährt, Sensoren lassen sich einzeln abschalten |
-| [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz für Station 3 und das Menü (trainiert am 21.12. mit den damaligen NEAT-Werten, 30 Versuche auf `track2`, schafft alle 16 Runden auf den 8 Strecken). Das Netz aus Station 1 (`bestes_netz.pkl`) ist nach wenigen Versuchen noch zu schwach: nach 5, 10, 20 Versuchen 0, 15, 20 von 20 Runden mit allen Augen |
+| [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz, das im Menü fährt (trainiert am 21.12. mit den damaligen NEAT-Werten, schafft alle 16 Runden auf den 8 Strecken) |
 | [`stationen.py`](stationen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Stationen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Station 1, Taste M) |
-| [`messungen.py`](messungen.py) | alle Messungen (Lernkurve, Verallgemeinerung, Schummel-Modus, Belohnungs-Regler, Augen zuhalten, Gehirne, Lernen aus Beispielen, Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit, Lerntempo, Lernrunden, Bremse) |
+| [`messungen.py`](messungen.py) | alle Messungen (Lernkurve, Verallgemeinerung, Augen zuhalten, Gehirne, Lernen aus Beispielen, eine Stelle nachüben, nur Teile der Strecke sehen, frühere Fassungen mit Schummel-Belohnung und Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit, Lerntempo, Lernrunden, Bremse) |
 | [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |
 | [`docs/`](docs) | [Messungen im Detail](docs/messungen.md), [Protokoll der Änderungen](docs/entwicklung.md), Bilder |
 | [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |
@@ -161,8 +163,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 
 ## Stand
 
-- Fertig: geführtes Spiel mit 3 Stationen (Evolution, Sortieren und Nachmachen mit Mitlenken, Schummeln und Augen zuhalten), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
-- Noch offen: Test mit echtem Ausdruck und Webcam (bisher nur künstliche Fotos). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und mitlenken, ist noch nicht geprüft.
+- Fertig: geführtes Spiel mit 3 Stationen (Evolution, Sortieren, Nachmachen und gezieltes Üben, vier Experimente zum Scheitern), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
+- Noch offen: Test mit einer echten Laptop-Kamera (bisher nur nachgestellte Kamerabilder). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und üben, ist noch nicht geprüft.
 
 ## Lizenz
 
