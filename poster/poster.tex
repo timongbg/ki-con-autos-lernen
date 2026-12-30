@@ -28,6 +28,7 @@
 
 \begin{document}
 \null
+\begin{tikzpicture}[remember picture, overlay]\fill[grund] (current page.south west) rectangle (current page.north east);\end{tikzpicture}
 \input{kopf.tex}
 % Spalten erst setzen, dann platzieren (keine verschachtelten TikZ-Bilder)
 \newsavebox{\sA}\newsavebox{\sB}\newsavebox{\sC}
@@ -36,9 +37,10 @@
 \savebox{\sC}{\input{spalte3.tex}}
 \begin{tikzpicture}[remember picture, overlay]
   \coordinate (nw) at (current page.north west);
-  \node[anchor=north west,inner sep=0] at ([xshift=24mm,yshift=-115mm]nw) {\usebox{\sA}};
-  \node[anchor=north west,inner sep=0] at ([xshift=293mm,yshift=-115mm]nw) {\usebox{\sB}};
-  \node[anchor=north west,inner sep=0] at ([xshift=562mm,yshift=-115mm]nw) {\usebox{\sC}};
+  \foreach \x/\inhalt in {17/\sA, 289.33/\sB, 561.67/\sC} {
+    \fill[white] ([xshift=\x mm,yshift=-107mm]nw) rectangle ++(262.33mm,-430mm);
+    \node[anchor=north west,inner sep=0] at ([xshift=\x mm+7mm,yshift=-112mm]nw) {\scalebox{0.973}{\usebox{\inhalt}}};
+  }
 \end{tikzpicture}
 \input{fuss.tex}
 \end{document}
