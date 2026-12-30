@@ -53,7 +53,9 @@ festen `referenz_netz.pkl`.
 
 ### Festes Netz statt NEAT (`lernkurve --fest`, 10 Läufe)
 
-Wird gerade mit den neuen Einstellungen wiederholt.
+Hier wächst das Netz nicht, nur die Gewichte werden vererbt und verändert (5 Eingänge, 2 Ausgänge, keine versteckten Knoten).
+Erste ganze Runde nach 6 bis 13 Versuchen, Median 10 (NEAT: 8,5). Rundenzeit nach 40 Versuchen 5,9 s (NEAT: 5,8 s). Auf fremden
+Strecken 136 von 140 Runden (NEAT: 139). Für diese Aufgabe muss das Netz also nicht wachsen.
 
 ### Übungsfahrten (`uebung`, 10 Läufe, 40 Versuche)
 
@@ -134,11 +136,21 @@ Gelernt auf `track2`, gefahren auf 7 anderen Strecken vorwärts und rückwärts:
 
 ### Belohnung mischen (`regler`, 10 Läufe je Stufe, 40 Versuche)
 
-Wird gerade mit den neuen Einstellungen wiederholt.
+Gemessen ist die Rundenzeit des besten Autos am Ende.
+
+| Anteil „nicht crashen“ an der Belohnung | Median | kleinster bis größter Wert |
+|---|---|---|
+| 0 % | 5,8 s | 5,5 bis 9,8 s |
+| 25 % | 6,0 s | 5,8 bis 10,9 s |
+| 50 % | 18,7 s | 17,5 bis 19,6 s |
+| 75 % | 18,2 s | 17,6 bis 19,7 s |
+| 100 % | 18,0 s | 17,6 bis 19,0 s |
+
+Der Kipppunkt liegt zwischen 25 % und 50 %.
 
 ### Schummel-Modus (`schummel`, 5 Läufe, 40 Versuche normal, dann 20 mit Schummel-Belohnung)
 
-Wird gerade mit den neuen Einstellungen wiederholt.
+Runde des besten Autos vorher 5,8 bis 10,9 s, mit Schummel-Belohnung 17,3 bis 18,4 s.
 
 Der Grund ist die Belohnung: Jede Sekunde Fahrt ohne Crash gibt Punkte, und im Ziel ist die Fahrt zu Ende. Wer langsam
 fährt, sammelt mehr.

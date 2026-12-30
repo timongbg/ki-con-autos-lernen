@@ -89,7 +89,7 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 | Wann klappt in Station 1 die erste ganze Runde? | nach 5 bis 14 Versuchen, Median 8,5 (30 Läufe), im Median nach 48 s Zuschauen (10 Läufe) |
 | Fahren die Netze auch auf neuen Strecken? | 139 von 140 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 3, nach 100 Lernrunden 54 |
-| Was passiert mit Schummel-Belohnung? | Die Autos kriechen: Runde etwa 18 s statt etwa 6 s |
+| Was passiert mit Schummel-Belohnung? | Die Autos kriechen: Runde etwa 18 s statt 5,8 s (Median, je 10 Läufe) |
 | Braucht das Auto alle Augen? | ganze Runden von 20: alle Augen an 20, eines aus je nach Auge 2 bis 13 |
 | Kann man das Netz lesen? | Mehr Platz schräg links: lenkt nach links (9 von 10 Netzen). Mehr Platz schräg rechts: lenkt nach rechts (9 von 10) |
 
