@@ -75,8 +75,8 @@ Die einzelnen Teile:
   (z. B. weil es im Kreis fährt), scheidet nach 150 Frames aus.
 - **Fortpflanzung:** NEAT teilt die Autos in Arten mit ähnlichen Netzen ein, gemessen meist nur 1 Art, selten 2 (im Spiel: gleiche Farbe = gleiche Art). In jeder Art fahren die 2 besten
   unverändert weiter, die besten 20 % werden Eltern, und alle anderen fallen weg.
-- **Damit es nicht nur eine Strecke auswendig lernt:** Jedes Netz fährt jede Strecke vorwärts und rückwärts,
-  jeweils einmal normal und einmal mit schmalerer Straße. Gezeigt wird nur die normale Fahrt vorwärts.
+- **Damit es nicht nur eine Strecke auswendig lernt:** Jedes Netz fährt jede Strecke in beide Richtungen,
+  jeweils einmal normal und einmal mit schmalerer Straße. Groß gezeigt wird die normale Fahrt, die drei anderen laufen danach auf kleinen Strecken im Schnelldurchlauf.
 
 ## Ergebnisse (Messungen)
 

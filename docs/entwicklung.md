@@ -46,6 +46,16 @@ Dass am Ende gleich eine ganze Runde klappt und nicht nur eine halbe, liegt am A
 
 **Einordnung.** Die Werte sind so gewählt, dass man das Lernen sehen kann. Schneller lernt NEAT mit den alten Werten.
 
+### Station 1: Übungsfahrten zeigen statt nur nennen
+
+**Problem.** Nach jeder sichtbaren Fahrt stand auf einem Kasten nur „Jetzt: rückwärts“ und „noch unterwegs: 36 von 50“. Das
+war missverständlich: Kein Auto fährt im Rückwärtsgang, es fährt die Strecke in der anderen Richtung.
+
+**Änderung.** Drei kleine Strecken zeigen die Fahrten „Andersherum“, „Enge Straße“ und „Eng und andersherum“. Ein Pfeil zeigt die
+Fahrtrichtung, Punkte zeigen die Autos live. Das Lernen selbst ist unverändert.
+
+**Warum es die Fahrten gibt.** Mit ihnen schaffen die Netze auf fremden Strecken 139 von 140 Runden, ohne sie 122 von 140.
+
 ### Station 2 (neuronales Netz): die Autos zeigen den Zwischenstand
 
 **Problem.** Während das Netz lernte, sah man nur eine Fehlerkurve. Was der Fehler fürs Fahren bedeutet, blieb unklar.

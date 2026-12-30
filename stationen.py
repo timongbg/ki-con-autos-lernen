@@ -63,7 +63,7 @@ LEKTION = {
         ["Sie braucht ein Ziel (weit kommen) und viele Fahrten:",
          "200 in jedem Versuch, nämlich 50 Autos mal 4 Fahrten.",
          "Die Evolution behält, was klappt, und probiert Neues aus.",
-         "Sie übt auch rückwärts und auf schmaler Straße.",
+         "Sie übt jede Strecke auch andersherum und mit enger Straße.",
          "So lernt sie eher eine Regel als eine Strecke."],
         "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),
     2: ("Eine KI kann aus Beispielen lernen.",

@@ -573,34 +573,68 @@ def banner(titel, zeile, alter, farbe=GOLD):
 _uebung_basis = None
 
 
-def zeichne_uebung(lauf, lebende, gesamt):
-    """Waehrend der unsichtbaren Uebungsfahrten: Hinweis-Kasten ueber das letzte Bild legen. Die Strecke wird
-    abgedunkelt, damit klar ist: das Bild steht, die Zahlen oben links gehoeren zur letzten sichtbaren Fahrt."""
+def _mini_strecke(lauf, b, h):
+    """Die Strecke eines Laufs klein als Bild: Strasse grau, Pfeil am Start in Fahrtrichtung. Nur einmal je Lauf."""
+    if getattr(lauf, "mini", None) is None:
+        gross = pygame.Surface((lauf.breite, lauf.hoehe))
+        gross.fill((22, 34, 26))
+        punkte_feld = pygame.surfarray.pixels3d(gross)
+        punkte_feld[lauf.maske.T] = (122, 124, 136)
+        del punkte_feld
+        lauf.mini = pygame.transform.smoothscale(gross, (b, h))
+        x, y = lauf.start[0] * b / lauf.breite, lauf.start[1] * h / lauf.hoehe
+        w = math.radians(lauf.start_winkel)
+        spitze = [(x + r * math.cos(w + d), y + r * math.sin(w + d)) for r, d in ((15, 0), (9, 2.3), (9, -2.3))]
+        pygame.draw.polygon(lauf.mini, GOLD, spitze)
+    return lauf.mini
+
+
+def zeichne_uebung(lauf, autos):
+    """Waehrend der 3 Uebungsfahrten: Kasten ueber dem abgedunkelten letzten Bild. Drei kleine Strecken zeigen, was
+    die Autos gerade ueben: andere Fahrtrichtung, enge Strasse, beides. Auf der laufenden sieht man die Autos als Punkte."""
     global _uebung_basis
     if _uebung_basis is None:
         _uebung_basis = fenster.copy()
         dunkel = pygame.Surface((strecke.breite, strecke.hoehe), pygame.SRCALPHA)
-        dunkel.fill((8, 8, 12, 150))
+        dunkel.fill((8, 8, 12, 170))
         _uebung_basis.blit(dunkel, (0, 0))
     fenster.blit(_uebung_basis, (0, 0))
-    was = "rückwärts" if lauf.rueckwaerts else "vorwärts"
-    if lauf.schmaler:
-        was += " auf schmaler Straße"
-    b, h = 640, 236
+    b, h = 760, 394
     x, y = (strecke.breite - b) // 2, (strecke.hoehe - h) // 2
     kasten = pygame.Surface((b, h), pygame.SRCALPHA)
-    kasten.fill((12, 12, 18, 240))
+    kasten.fill((12, 12, 18, 245))
     pygame.draw.rect(kasten, AKZENT, (0, 0, 7, h))
     fenster.blit(kasten, (x, y))
     titel, im_ziel, weit = szene["ergebnis"]   # Ergebnis der Fahrt, die man gerade gesehen hat
-    schreibe(f"{titel}: {im_ziel} von {gesamt} Autos schaffen die Runde", (x + 26, y + 14), font, GOLD)
-    schreibe(f"Das beste Auto kam {weit * 100:.0f} % weit.", (x + 26, y + 46),
+    schreibe(f"{titel}: {im_ziel} von {len(autos)} Autos schaffen die Runde", (x + 26, y + 12), font, GOLD)
+    schreibe(f"Das beste Auto kam {weit * 100:.0f} % weit. Jetzt üben alle {len(autos)} noch dreimal:", (x + 26, y + 44),
              font_klein, TEXT)
-    pygame.draw.line(fenster, KANTE, (x + 26, y + 80), (x + b - 26, y + 80), 1)
-    schreibe("Noch 3 Fahrten, die auch zählen (unsichtbar)", (x + 26, y + 92), font)
-    schreibe(f"Jetzt: {was}", (x + 26, y + 126), font, GOLD)
-    schreibe("Damit sie nicht nur diese Strecke lernen. Danach bekommen die besten Kinder.", (x + 26, y + 162), font_klein, TEXT)
-    schreibe(f"noch unterwegs: {lebende} von {gesamt}", (x + 26, y + 192), font_klein, GRAU)
+    nr = laeufe.index(lauf)
+    erste = 1 + (nr - 1) // 3 * 3          # bei mehreren Strecken (python train.py track1 track2): immer 3 zeigen
+    mb, mh = 226, int(226 * strecke.hoehe / strecke.breite)
+    for platz, i in enumerate(range(erste, min(erste + 3, len(laeufe)))):
+        l = laeufe[i]
+        kx, ky = x + 26 + platz * (mb + 15), y + 78
+        name = {(False, True): "Andersherum", (True, False): "Enge Straße", (True, True): "Eng und andersherum"}.get(
+            (bool(l.schmaler), l.rueckwaerts), "Normal")
+        schreibe(name, (kx, ky), font_fett, GOLD if i == nr else (TEXT if i < nr else GRAU))
+        bild = _mini_strecke(l, mb, mh)
+        bild.set_alpha(255 if i == nr else 110)
+        fenster.blit(bild, (kx, ky + 26))
+        pygame.draw.rect(fenster, GOLD if i == nr else KANTE, (kx, ky + 26, mb, mh), 2)
+        if i == nr:
+            for a in autos:
+                p = (int(kx + a.x * mb / l.breite), int(ky + 26 + a.y * mh / l.hoehe))
+                pygame.draw.circle(fenster, STRAHL if a.lebt else (GRUEN if a.runde_fertig else ROT), p, 4 if a.lebt else 3)
+            text = f"{sum(a.lebt for a in autos)} fahren noch"
+        elif i < nr:
+            text = f"{szene.get('uebung', {}).get(i, 0)} von {len(autos)} im Ziel"
+        else:
+            text = "kommt gleich"
+        schreibe(text, (kx, ky + 30 + mh), font_klein, TEXT if i <= nr else GRAU)
+    schreibe("Warum? So kommen sie später auch auf neuen Strecken besser zurecht.", (x + 26, y + h - 60), font_klein, TEXT)
+    schreibe("Alle 4 Fahrten geben Punkte. Danach bekommen die besten Autos Kinder.", (x + 26, y + h - 36), font_klein, TEXT)
+    schreibe("Blau fährt, grün ist im Ziel, rot ist ausgeschieden.", (x + 26, y + h - 90), font_klein, GRAU)
     pygame.display.flip()
 
 
@@ -825,10 +859,12 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             zeichne(autos, titel, bestes, genomes[bestes][1], config)
             if frame == 0 and bewerte.zaehler == 1:   # allererster Versuch einer neuen Strecke: Startampel
                 startampel()
-        elif not HEADLESS and frame % 20 == 0:
+        elif not HEADLESS and frame % 10 == 0:
             # unsichtbare Fahrt: trotzdem Tasten abfragen und kurz anzeigen, was gerade passiert
             verarbeite_tasten()
-            zeichne_uebung(lauf, sum(a.lebt for a in autos), len(autos))
+            zeichne_uebung(lauf, autos)
+    if not zeigen and not HEADLESS:
+        szene.setdefault("uebung", {})[laeufe.index(lauf)] = sum(a.runde_fertig for a in autos)
     if zeigen:
         sieger = max(range(len(autos)), key=lambda i: punkte(autos[i]))
         szene["ergebnis"] = (titel, sum(a.runde_fertig for a in autos), max(a.anteil() for a in autos))
