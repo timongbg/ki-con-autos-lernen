@@ -122,7 +122,7 @@ def zeige(X, Y, orte):
         m_jetzt, g_jetzt = verlauf[schritt]
         zeichne_strecke([])
         _punkte(orte, g_jetzt)
-        titel_kasten("Die KI sortiert deine Fahrt", f"{len(Xa)} Situationen, jeder Punkt ist eine")
+        titel_kasten("Die KI sortiert deine Fahrt", f"{len(Xa)} Punkte: jeder ist ein Moment deiner Fahrt")
         x0, b = streifen("Sortieren", f"Schritt 2 von 5: Runde {schritt} von {len(verlauf) - 1}" if not fertig
                          else "Schritt 2 von 5: Fertig sortiert")
         for j in range(K):
@@ -130,15 +130,15 @@ def zeige(X, Y, orte):
             train.karte(x0, y0, b, 108)
             pygame.draw.circle(train.fenster, FARBEN[j], (x0 + 24, y0 + 22), 9)
             anteil = float((g_jetzt == j).mean())
-            schreibe(f"Gruppe {j + 1}: {anteil * 100:.0f} % der Situationen", (x0 + 42, y0 + 11), train.font_fett, TEXT)
-            schreibe(gruppenname(m_jetzt[j], Xa.mean(0)), (x0 + 42, y0 + 36), train.font_klein, GRAU)
+            schreibe(gruppenname(m_jetzt[j], Xa.mean(0)), (x0 + 42, y0 + 8), train.font, TEXT)
+            schreibe(f"{anteil * 100:.0f} % deiner Fahrt. So sehen die Augen:", (x0 + 16, y0 + 36), train.font_klein, (205, 207, 220))
             for i in range(5):   # so sehen die 5 Augen im Schnitt in dieser Gruppe
                 pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16 + i * 30, y0 + 60, 22, 36), border_radius=4)
                 h = int(36 * float(m_jetzt[j][i]))
                 pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 16 + i * 30, y0 + 96 - h, 22, h), border_radius=4)
             if fertig:   # erst am Ende zeigen, was du in dieser Gruppe gedrueckt hast
                 zeile_x = x0 + 184
-                schreibe("Du hast gedrückt", (zeile_x, y0 + 50), train.font_klein, GRAU)
+                schreibe("Du hast gelenkt", (zeile_x, y0 + 50), train.font_klein, (205, 207, 220))
                 pygame.draw.line(train.fenster, GRAU, (zeile_x, y0 + 76), (zeile_x + 140, y0 + 76), 2)
                 pygame.draw.line(train.fenster, GRAU, (zeile_x + 70, y0 + 70), (zeile_x + 70, y0 + 82), 1)
                 schreibe("links", (zeile_x, y0 + 86), train.font_klein, GRAU)
@@ -148,14 +148,14 @@ def zeige(X, Y, orte):
             zeichne_knopf("Weiter: KI lernen lassen", "jetzt mit deinen Tasten")
             lenken = [z["lenken"] for z in stand]
             if max(lenken) - min(lenken) >= UNTERSCHIED:
-                zeilen_unten(["Die KI hat deine Tasten nie gesehen", "und doch drückst du je Gruppe anders.",
-                              "Fahren kann sie damit noch nicht:", "Dafür braucht sie deine Antworten."])
+                zeilen_unten(["Wozu das Sortieren?", "Zum Vergleich: Ohne Antworten findet die",
+                              "KI nur Gruppen ähnlicher Lagen. Fahren", "lernt sie erst mit deinen Tasten."])
             else:   # z. B. wer kaum lenkt: ehrlich sagen, dass die Gruppen hier nichts mit den Tasten zu tun haben
-                zeilen_unten(["Bei dir passen die Gruppen kaum", "zu deinen Tasten. Sortieren findet",
-                              "Muster in den Augen, nicht automatisch", "das, was du meinst."])
+                zeilen_unten(["Wozu das Sortieren?", "Zum Vergleich: Ohne Antworten sortiert die",
+                              "KI nur nach den Augen. Bei dir passen die", "Gruppen kaum zu deinen Tasten."])
         else:
-            zeilen_unten(["So sortiert die KI (k-Means):", "Jeder Punkt kommt zur ähnlichsten Gruppe.",
-                          "Dann berechnet sie den Durchschnitt jeder", "Gruppe neu und sortiert noch einmal."])
+            zeilen_unten(["So sortiert die KI (k-Means):", "1. Jeder Moment kommt zur nächsten Gruppe.",
+                          "2. Jede Gruppe wird neu gemittelt.", "Bis sich nichts mehr ändert."])
         train.leiste([("Enter", "weiter") if fertig else ("", ""), ("N", "Menü"), ("Esc", "Ende")] if fertig
                      else [("N", "Menü"), ("Esc", "Ende")])
         pygame.display.flip()

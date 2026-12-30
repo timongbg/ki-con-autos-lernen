@@ -3,6 +3,14 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Station 2 lesbar, Sortieren erklärt
+
+**Problem.** In der Erklärung zu Station 2 lag die blaue Zeile mit den Fachbegriffen (k-Means, Netz) unter den Knöpfen und war nicht lesbar.
+Beim Sortieren stand nicht da, wozu es gut ist.
+
+**Änderung.** Kürzere Sätze, die Fachzeile liegt jetzt frei über den Knöpfen. Die Gruppenkarten haben größere Überschriften und sagen, was die
+Balken sind. Unten steht, wozu sortiert wird: als Vergleich, was eine KI ohne Antworten findet (unüberwachtes Lernen), bevor sie mit Antworten lernt.
+
 ## 31.12.2026: Kurven mit Nummern
 
 **Problem.** Eine Kurve üben ging nur über das Anklicken eines Startpunkts. Besucher sahen nicht, welche Kurve gemeint ist, und im Duell ging es gar nicht.

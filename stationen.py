@@ -44,12 +44,10 @@ EINFUEHRUNG = {
         "",
         "Wo sollen sie fahren?"],
     2: ["Jetzt bist du der Lehrer: Du fährst mit W A S D vor.",
-        "Wie lange, wählst du gleich selbst.",
-        "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
-        "Erst sortiert die KI diese Situationen, ohne deine Tasten zu sehen.",
-        "Dann lernt ein Netz von dir. Autos zeigen, was es schon kann:",
-        "Die ersten crashen meist sofort, spätere kommen oft weiter.",
-        "Scheitert es an einer Kurve, übst du genau diese Kurve nochmal.",
+        "Jeder Moment ist ein Beispiel: was die Augen sehen, was du tust.",
+        "Erst sortiert die KI ähnliche Lagen, ohne deine Tasten.",
+        "Dann lernt ein Netz mit deinen Tasten und fährt allein.",
+        "Scheitert es an einer Kurve, zeigst du ihm diese nochmal.",
         "",
         "Tipp: Fahr sauber. Die KI kann auch deine Fehler lernen."],
     3: ["Vier Experimente, jedes dauert 10 bis 30 Sekunden.",
@@ -69,7 +67,7 @@ EINFUEHRUNG = {
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
-    2: "Sortieren: Clustering (k-Means). Lernen: Netz 5-8-2, Backpropagation und Gradientenabstieg (Adam)",
+    2: "Sortieren: Clustering mit k-Means. Lernen: kleines neuronales Netz (Backpropagation).",
     3: "Die Netze sind vorher trainiert und werden hier abgespielt.",
     4: "Beide starten mit Zufallszahlen. Eingaben (5 Augen) und Ausgaben (Lenken, Gas) sind gleich.",
 }
