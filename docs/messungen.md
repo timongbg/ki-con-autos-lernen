@@ -59,7 +59,8 @@ Strecken 136 von 140 Runden (NEAT: 139). Für diese Aufgabe muss das Netz also n
 
 ### Übungsfahrten (`uebung`, 10 Läufe, 40 Versuche)
 
-Wird gerade mit den neuen Einstellungen wiederholt.
+Auf fremden Strecken schaffen Netze mit allen 4 Fahrten 139 von 140 Runden, Netze nur mit der sichtbaren Fahrt 122 von 140.
+Ohne Übungsfahrten schaffen 5 von 10 Netzen nicht alle 14 fremden Fahrten, das schwächste nur 8.
 
 ## Station 2: Lernen aus Beispielen
 
