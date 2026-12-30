@@ -1,0 +1,38 @@
+\begin{minipage}[c]{0.36\linewidth}
+  \includegraphics[width=\linewidth]{fig/augen_nah.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.6\linewidth}
+\begin{tikzpicture}[x=0.82mm,y=0.82mm, ein/.style={circle, draw=tinte, line width=1.6pt, fill=white, minimum size=6.5mm, inner sep=0}, mit/.style={circle, fill=grau, minimum size=6.5mm, inner sep=0}, aus/.style={circle, fill=tinte, minimum size=9mm, inner sep=0}]
+\coordinate (e1) at (42,88); \node[anchor=east, font=\winzig, align=right, inner sep=0] at (36,88) {links\\[-1mm]\textbf{0,18}};
+\coordinate (e2) at (42,69); \node[anchor=east, font=\winzig, align=right, inner sep=0] at (36,69) {schräg links\\[-1mm]\textbf{0,94}};
+\coordinate (e3) at (42,50); \node[anchor=east, font=\winzig, align=right, inner sep=0] at (36,50) {vorne\\[-1mm]\textbf{0,13}};
+\coordinate (e4) at (42,31); \node[anchor=east, font=\winzig, align=right, inner sep=0] at (36,31) {schräg rechts\\[-1mm]\textbf{0,11}};
+\coordinate (e5) at (42,12); \node[anchor=east, font=\winzig, align=right, inner sep=0] at (36,12) {rechts\\[-1mm]\textbf{0,13}};
+\coordinate (n0) at (100,30);
+\coordinate (n1) at (100,73);
+\coordinate (n33) at (70,84);
+\coordinate (n42) at (70,30);
+\draw[orange, line width={1.099*2.4pt}] (e1) to[out=0,in=180] (n0);
+\draw[orange, line width={1.008*2.4pt}] (e2) to[out=0,in=180] (n0);
+\draw[blau, line width={0.345*2.4pt}] (e2) to[out=0,in=180] (n1);
+\draw[orange, line width={0.215*2.4pt}] (e3) to[out=0,in=180] (n0);
+\draw[orange, line width={0.136*2.4pt}] (n42) to[out=0,in=180] (n1);
+\draw[blau, line width={1.051*2.4pt}] (e5) to[out=0,in=180] (n1);
+\draw[blau, line width={1.630*2.4pt}] (e4) to[out=0,in=180] (n33);
+\draw[blau, line width={0.615*2.4pt}] (n33) to[out=0,in=180] (n0);
+\draw[blau, line width={1.758*2.4pt}] (e4) to[out=0,in=180] (n42);
+\draw[blau, line width={0.675*2.4pt}] (n42) to[out=0,in=180] (n0);
+\draw[blau, line width={0.166*2.4pt}] (e3) to[out=0,in=180] (n42);
+\node[ein] at (e1) {};
+\node[ein] at (e2) {};
+\node[ein] at (e3) {};
+\node[ein] at (e4) {};
+\node[ein] at (e5) {};
+\node[mit] at (n33) {};
+\node[mit] at (n42) {};
+\node[aus] at (n1) {}; \node[aus] at (n0) {};
+\node[anchor=west, font=\winzig, align=left] at (106,73) {\textbf{Gas}\\[-1mm]−0,32};
+\node[anchor=west, font=\winzig, align=left] at (106,30) {\textbf{Lenken}\\[-1mm]−1,00};
+\end{tikzpicture}
+\end{minipage}\par\vspace{3mm}
+\abb{2}{Sensoren und Netz eines gelernten Autos. {\color{blau}\textbf{Blau}}: positives Gewicht, {\color{orange}\textbf{orange}}: negatives, dick = stark. Lenken: −1 ganz links, +1 ganz rechts. Gas: −1 langsamstes Tempo, +1 Vollgas.}

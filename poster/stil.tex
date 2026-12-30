@@ -1,0 +1,63 @@
+% ---------- Schriften ----------
+\setmainfont{Barlow}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic]
+\newfontfamily\cond{BarlowCondensed}[Path=fonts/, Extension=.ttf, UprightFont=*-Bold, BoldFont=*-ExtraBold]
+% ---------- Farben ----------
+\definecolor{rot}{HTML}{C8102E}
+\definecolor{tinte}{HTML}{16161A}
+\definecolor{grau}{HTML}{4A4A52}
+\definecolor{hellgrau}{HTML}{8A8A92}
+\definecolor{linie}{HTML}{D9D3C7}
+\definecolor{creme}{HTML}{F4F0E8}
+\definecolor{rotzart}{HTML}{FBEBED}
+\definecolor{blau}{HTML}{2F6FD0}
+\definecolor{orange}{HTML}{E07B1F}
+\pagecolor{creme}
+\color{tinte}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\newcommand{\grund}{\fontsize{23}{30}\selectfont}
+\newcommand{\klein}{\fontsize{21}{27}\selectfont}
+\newcommand{\winzig}{\fontsize{18}{22.5}\selectfont}
+\hyphenpenalty=10000\exhyphenpenalty=10000\emergencystretch=2em
+\pgfplotsset{
+  poster/.style={
+    axis lines=left, axis line style={linie, line width=1.2pt},
+    tick style={draw=none}, tick label style={font=\winzig, text=grau},
+    label style={font=\winzig, text=grau}, ymajorgrids=true,
+    grid style={linie, line width=0.8pt}, clip=false,
+    /pgf/number format/assume math mode=true,
+  },
+}
+% ---------- Bausteine ----------
+\newlength{\spalte}\setlength{\spalte}{255mm}
+\newlength{\luecke}\setlength{\luecke}{14mm}
+\newlength{\spaltenhoehe}\setlength{\spaltenhoehe}{456mm}
+\newcommand{\kopf}[1]{%
+  \begin{tikzpicture}
+    \fill[tinte] (0,0) rectangle (\spalte,19mm);
+    \fill[rot] (0,0) rectangle (5mm,19mm);
+    \node[anchor=base west,text=white,font=\cond\fontsize{40}{40}\selectfont,inner sep=0] at (11mm,5.2mm) {#1};
+  \end{tikzpicture}\par}
+\tcbset{kasten/.style={enhanced,colback=white,colframe=linie,boxrule=1pt,arc=0mm,
+  left=5mm,right=5mm,top=3mm,bottom=4mm,before skip=0pt,after skip=0pt,
+  fontupper=\grund\RaggedRight, fonttitle=\cond\fontsize{30}{32}\selectfont\raggedright,
+  coltitle=tinte, colbacktitle=white, titlerule=0pt, toptitle=3mm, bottomtitle=0mm}}
+\newtcolorbox{kasten}[2][]{kasten,title={#2},#1}
+\newcommand{\abb}[2]{{\winzig\color{grau}{\bfseries\color{rot}Abb.~#1}\hspace{1.5mm}#2\par}}
+\newcommand{\zahl}[1]{\tikz[baseline=(z.base)]\node[circle,fill=rot,text=white,inner sep=0,minimum size=9mm,font=\cond\fontsize{22}{22}\selectfont] (z) {#1};}
+\newcommand{\station}[2]{\noindent\begin{minipage}[t]{11.5mm}\zahl{#1}\end{minipage}\begin{minipage}[t]{\dimexpr\linewidth-12mm\relax}\RaggedRight #2\strut\end{minipage}\par}
+\newcommand{\kennzahl}[2]{%
+  \begin{tcolorbox}[enhanced,colback=white,colframe=linie,boxrule=1pt,arc=1.5mm,left=1.5mm,right=1.5mm,top=2mm,bottom=2mm,
+    height=34mm,valign=center,halign=center,before skip=0pt,after skip=0pt]
+    {\cond\color{rot}\fontsize{46}{46}\selectfont #1\par}\vspace{1mm}{\winzig\color{grau}#2\par}
+  \end{tcolorbox}}
+\newlength{\bl}
+% Zahlen
+\newcommand{\Kerste}{3}
+\newcommand{\Kfremd}{140/140}
+\def\Kaugen{keins (alle an)/20/0, links/6/1, schräg links/4/2, vorne/6/3, schräg rechts/2/4, rechts/13/5}
+\newcommand{\q}[2]{\noindent\makebox[10mm][l]{[#1]}\parbox[t]{\dimexpr\linewidth-10mm}{\RaggedRight #2\strut}\par\vspace{0.6mm}}
+\newcommand{\frei}[1]{{\cond\fontsize{30}{32}\selectfont #1\par}\vspace{2.5mm}}
+\newlength{\ab}\setlength{\ab}{6mm}
+\newcommand{\p}[1]{\noindent{\color{rot}\rule[0.25em]{3mm}{3mm}}\hspace{3mm}\parbox[t]{\dimexpr\linewidth-7mm}{\RaggedRight #1\strut}\par}

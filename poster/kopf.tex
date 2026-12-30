@@ -1,0 +1,12 @@
+\begin{tikzpicture}[remember picture, overlay]
+  \coordinate (nw) at (current page.north west);
+  \fill[tinte] (nw) rectangle ([yshift=-94mm]current page.north east);
+  \foreach \i in {0,...,52} {
+    \fill[rot] ([xshift=\i*16mm, yshift=-94mm]nw) rectangle ++(8mm,-5mm);
+    \fill[tinte] ([xshift=\i*16mm+8mm, yshift=-94mm]nw) rectangle ++(8mm,-5mm);
+  }
+  \node[anchor=north west,text=white,font=\cond\fontsize{120}{120}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-12mm]nw) {WIE LERNT EINE KI?};
+  \node[anchor=north west,text=white,font=\fontsize{32}{38}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-55mm]nw) {Ein Rennspiel, in dem Autos fahren lernen: einmal ohne und einmal mit Beispielen};
+  \node[anchor=north west,text=white!75!tinte,font=\fontsize{21}{26}\selectfont,inner sep=0] at ([xshift=24mm,yshift=-74mm]nw) {\textbf{\color{white}Timon Gemberg-Wiesike}\hspace{9mm}Fachbereich Medien, Hochschule Düsseldorf\hspace{9mm}Advances in Intelligent Systems, KI-Con 2027};
+  \node[anchor=north east,fill=white,rounded corners=2mm,inner xsep=9mm,inner ysep=10mm] at ([xshift=-24mm,yshift=-17mm]current page.north east) {\includegraphics[width=196mm]{fig/logo_hsd_zdd.pdf}};
+\end{tikzpicture}

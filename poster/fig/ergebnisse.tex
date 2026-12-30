@@ -1,0 +1,56 @@
+\begin{minipage}[t]{0.49\linewidth}
+\begin{kasten}[height=122mm,left=3mm,right=3mm]{Runde nach 5–11 Versuchen}
+\begin{tikzpicture}
+\begin{axis}[poster, width=0.9\linewidth, height=52mm, xmin=1, xmax=40, ymin=0, ymax=1.05,
+  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%}, xlabel={Versuch}]
+  \foreach \s in {s0,s1,s2,s3,s4,s5,s6,s7,s8,s9} {
+    \addplot[rot!30!white, line width=1.2pt, forget plot] table[x=v, y=\s] {data/lernkurve.dat};}
+  \addplot[hellgrau, line width=2.6pt] table[x=v, y=mittel] {data/lernkurve.dat};
+  \addplot[rot, line width=3.2pt] table[x=v, y=best] {data/lernkurve.dat};
+\end{axis}
+\end{tikzpicture}\par\vspace{1mm}
+\abb{3}{Median aus 10 Läufen, blass die einzelnen. {\bfseries\color{rot}Rot} bestes Auto, grau Schnitt aller 50. 7 neue Strecken: 139 von 140.}
+\end{kasten}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\begin{kasten}[height=122mm,left=3mm,right=3mm]{Dreimal langsamer}
+\begin{tikzpicture}
+\begin{axis}[poster, width=0.9\linewidth, height=52mm, xmin=-0.5, xmax=4.5, ymin=0, ymax=22,
+  xtick={0,1,2,3,4}, xticklabels={0,25,50,75,100}, ytick={0,10,20}, yticklabels={0\,s,10\,s,20\,s},
+  xlabel={Anteil Überleben in \%}]
+  \addplot[only marks, mark=*, mark size=2.8pt, tinte, mark options={draw=white, line width=0.5pt}] table[x=x, y=y] {data/regler_pkt.dat};
+  \input{data/regler_med.tex}
+\end{axis}
+\end{tikzpicture}\par\vspace{1mm}
+\abb{4}{Rundenzeit, 10 Läufe je Stufe, rot der Median. Überleben = Punkte je Sekunde ohne Crash~[8,\,9].}
+\end{kasten}
+\end{minipage}
+\par\vfill
+\begin{kasten}{Ein Auge aus, weniger ganze Runden}
+\setlength{\bl}{7.2mm}
+\begin{tikzpicture}
+  \foreach \lab/\v/\i in \Kaugen {
+    \node[anchor=east,font=\winzig] at (40mm,{-\i*7mm}) {\lab};
+    \ifnum\v=20 \def\farbe{tinte}\else\def\farbe{rot}\fi
+    \fill[\farbe] (44mm,{-\i*7mm-2.5mm}) rectangle ++(\v*\bl,5mm);
+    \node[anchor=west,font=\winzig\bfseries] at ({44mm+\v*\bl+1.5mm},{-\i*7mm}) {\v};
+  }
+  \draw[tinte,line width=1.2pt] (44mm,4mm) -- (44mm,-39mm);
+\end{tikzpicture}\par\vspace{1mm}
+\abb{5}{Ganze Runden von 20, wenn ein Sensor immer „frei“ meldet. 10 Netze, je vorwärts und rückwärts.}
+\end{kasten}
+\par\vfill
+\begin{kasten}{1500 Lernrunden fahren schlechter als 100}
+\begin{tikzpicture}
+\begin{semilogxaxis}[poster, width=0.9\linewidth, height=60mm, xmin=45, xmax=1600, ymin=0, ymax=23,
+  xtick={50,100,300,1500}, xticklabels={50,100,300,1500}, minor tick style={draw=none}, ytick={0,10,20}, xlabel={Lernrunden (logarithmisch)}]
+  \addplot[tinte, line width=3pt, mark=*, mark size=2.8pt] coordinates {(50,5)(75,11)(100,20)(150,18)(200,16)(300,11)(500,5)(1000,6)(1500,7)};
+  \addplot[hellgrau, line width=3pt, mark=*, mark size=2.8pt] coordinates {(50,10)(75,19)(100,20)(150,20)(200,20)(300,20)(500,20)(1000,11)(1500,8)};
+  \addplot[rot, line width=3pt, mark=*, mark size=2.8pt] coordinates {(50,6)(75,13)(100,16)(150,15)(200,14)(300,11)(500,1)(1000,2)(1500,1)};
+  \node[font=\winzig\bfseries, text=hellgrau, anchor=south] at (axis cs:330,20.4) {schlampig};
+  \node[font=\winzig\bfseries, text=tinte, anchor=south] at (axis cs:800,6.4) {sauber};
+  \node[font=\winzig\bfseries, text=rot, anchor=south] at (axis cs:190,2.2) {mit Ausrutschern};
+\end{semilogxaxis}
+\end{tikzpicture}\par\vspace{1mm}
+\abb{6}{Ganze Runden von 20 nach 30~s Vorfahren, drei programmierte Testfahrer. Der Fehler sinkt weiter, das Fahren wird schlechter. Bei 100 helfen 30~s Mitlenken~[10] oder 30~s mehr Vorfahren gleich gut: je 20.}
+\end{kasten}

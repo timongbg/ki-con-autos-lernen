@@ -1,0 +1,41 @@
+\begin{minipage}[t][\spaltenhoehe][t]{\spalte}
+\kopf{Wie funktioniert es?}
+\vspace{6mm}
+\begin{kasten}{Ansatz: fünf Augen, ein kleines Netz}
+Fünf Abstandssensoren messen den freien Weg bis zum Rand, von 0 (Wand) bis 1 (200~Pixel frei). Ein kleines neuronales Netz macht daraus zwei Befehle: Gas und Lenken.
+
+\vspace{6mm}
+\input{fig/netz.tex}
+\end{kasten}
+\vfill
+\begin{minipage}[t]{0.49\linewidth}
+\begin{kasten}[height=119mm,left=4mm,right=3mm,borderline north={2.6mm}{-2.6mm}{rot}]{Ohne Beispiele}
+\klein\textbf{Neuroevolution (NEAT)~[2,\,3]}\par\vspace{2mm}
+Jedes Netz fährt vier Probefahrten: vorwärts und rückwärts, auf normaler und schmaler Straße. Punkte gibt es für die geschaffte Strecke, nach einer ganzen Runde auch für Tempo. Die besten 20\,\% jeder Art (ähnliche Netze) werden Eltern. Ihre Kinder mischen zwei Netze und werden leicht verändert.
+\end{kasten}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\begin{kasten}[height=119mm,left=4mm,right=3mm,borderline north={2.6mm}{-2.6mm}{tinte}]{Mit Beispielen}
+\klein\textbf{Nachmachen~[4] und Mitlenken}\par\vspace{2mm}
+Ein Netz (5-8-2, zufälliger Start) lernt in 100 Lernrunden, deine Tasten zu den Sensorwerten nachzumachen. Fährt es falsch, lenkst du mit und gibst neue Beispiele (angelehnt an DAgger~[10]). k-Means~[11] sortiert deine Fahrlagen zum Anschauen. Das Netz nutzt die Gruppen nicht.
+\end{kasten}
+\end{minipage}
+\vfill
+{\klein\RaggedRight\textbf{Umsetzung:} Python mit pygame, neat-python~[3] und NumPy. Strecken malt man mit der Maus oder scannt sie vom Blatt. Messungen mit wechselnden Zufallszahlen wiederholt~[7], die Testfahrer sind programmiert.\par}
+\vfill
+{\frei{Grenzen}
+\klein\RaggedRight
+\p{2D-Simulation, gelernt auf einer Strecke}
+\p{Testfahrer sind programmiert, noch keine Menschen}
+\p{Ohne wachsendes Netz klappt es auch: erste Runde nach 10 statt 8,5 Versuchen (Median)}\par}
+\vfill
+\begin{tcolorbox}[enhanced,colback=white,colframe=rot,boxrule=1.4pt,arc=0mm,left=5mm,right=5mm,top=3mm,bottom=3mm,before skip=0pt,after skip=0pt]
+\begin{minipage}[c]{0.72\linewidth}
+{\cond\fontsize{34}{36}\selectfont\color{rot}Probier es am Stand aus\par}\vspace{2mm}
+\klein\RaggedRight Mal eine Strecke, fahr selbst vor und schau, was die KI daraus macht. Code und Messdaten per QR-Code.\par
+\end{minipage}\hfill
+\begin{minipage}[c]{0.24\linewidth}
+\raggedleft\qrcode[height=50mm, level=M]{https://github.com/timongbg/ki-con-autos-lernen}
+\end{minipage}
+\end{tcolorbox}
+\end{minipage}

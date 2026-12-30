@@ -1,0 +1,38 @@
+% Poster KI-Con 2027, A1 quer
+% Kompilieren: lualatex poster.tex
+\documentclass{article}
+\usepackage[paperwidth=841mm,paperheight=594mm,margin=0mm]{geometry}
+\usepackage{fontspec}
+\usepackage[ngerman]{babel}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{qrcode}
+\usepackage{ragged2e}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+\hypersetup{
+  pdftitle={Wie lernt eine KI? Ein Rennspiel, in dem Autos fahren lernen},
+  pdfauthor={Timon Gemberg-Wiesike},
+  pdfsubject={Poster KI-Con 2027, Hochschule Düsseldorf},
+  pdfkeywords={Neuroevolution, NEAT, Imitationslernen, KI-Bildung},
+  pdfcreator={LaTeX},
+}
+
+\input{stil.tex}
+
+\begin{document}
+\input{kopf.tex}\par\nointerlineskip
+\vspace*{110mm}%
+\hspace*{24mm}%
+\input{spalte1.tex}%
+\hspace{\luecke}%
+\input{spalte2.tex}%
+\hspace{\luecke}%
+\input{spalte3.tex}\par
+\input{fuss.tex}
+\end{document}
