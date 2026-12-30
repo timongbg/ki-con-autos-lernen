@@ -57,6 +57,10 @@ lernrunden: Wie viele Lernrunden sind gut? Andere Testfahrten und andere Startge
            Alle Zeiten zu Station 2 (30 s, 15 s) sind Spielzeit: 60 Bilder = 1 s. In der Zeitlupe dauert es laenger.
 bremse:    Station 1 wurde absichtlich langsamer eingestellt. Welche Einstellung bremst? 4 Faelle (Startwerte und
            Mutationen je gross oder klein), je Samen ein Lauf bis zur ersten ganzen Runde. -> messdaten/bremse*.csv
+kurve:     Station 2, Schritt 5. Wo die KI scheitert, uebt der Testfahrer 5 s. Vergleich: 2 oder 4 Punkte vor dem Crash oder
+           nochmal am Start losfahren, neue Beispiele einfach oder dreifach zaehlen. -> messdaten/kurve.csv
+teilstrecke: Warum schafft die KI eine Runde, obwohl der Mensch keine geschafft hat? Der Testfahrer wird nach einem Teil
+           der Strecke immer wieder an den Start gesetzt. -> messdaten/teilstrecke.csv
 uebung:    Bis zum 30.12. uebten die Autos in jedem Versuch zusaetzlich unsichtbar rueckwaerts und mit enger Strasse.
            Was bringt das auf fremden Strecken? Je Samen 0-9 einmal mit allen 4 Fahrten und einmal nur mit der sichtbaren, 40 Versuche auf track2, dann track1 und
            die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
@@ -75,7 +79,7 @@ os.chdir(ordner)
 WAHL = [a for a in sys.argv[1:] if not a.startswith("--")] or ["schummel", "regler", "augen", "beispiele", "lernkurve",
                                                                "gehirne", "korrigieren", "dauer", "reaktion",
                                                                "fremd", "uebung", "faul", "frueh", "sortieren",
-                                                               "lerntempo", "lernrunden", "bremse"]
+                                                               "lerntempo", "lernrunden", "bremse", "kurve", "teilstrecke"]
 SAMEN = next((a.split("=")[1] for a in sys.argv if a.startswith("--samen=")), "0-9")
 SAMEN = list(range(int(SAMEN.split("-")[0]), int(SAMEN.split("-")[-1]) + 1))
 STUFEN_TEXT = next((a.split("=")[1] for a in sys.argv if a.startswith("--stufen=")), "")
@@ -883,6 +887,105 @@ def messe_frueh(versuche=(5, 10, 20)):
     speichere_csv("frueh_gespeichert", zeilen)
 
 
+def _kurve_lauf(auftrag):
+    """Vorfahren (10 s, damit genug Netze scheitern), lernen. Scheitert die KI: 5 s nachueben, dann neu lernen."""
+    import beispiele as B
+    (name, verzoegerung, fehlerquote, abdriften), lauf = auftrag
+    train.lade_strecke(["track2"])
+
+    def lerne(X, Y, geuebt=0):
+        netz = B.Netz(lauf + 1)
+        Xa, Ya = B.lernbeispiele(X, Y, geuebt)
+        for _ in range(B.EPOCHEN):
+            netz.lerne(Xa, Ya)
+        return netz
+
+    def nachueben(nr, frames):
+        fahrer = testfahrer(verzoegerung, fehlerquote, random.Random(9000 + lauf), abdriften)
+        X, Y, fahrt, auto, lenkung = [], [], [], B.auto_ab(train.strecke, nr), 0.0
+        for _ in range(frames):
+            augen = auto.messe_sensoren()
+            ziel, gas_taste = fahrer(augen)
+            lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
+            fahrt.append((augen, (lenkung, 1.0 if gas_taste else B.GAS_NORMAL)))
+            auto.schritt(*fahrt[-1][1])
+            if not auto.lebt:
+                fahrt = fahrt[:-B.WEG_VOR_CRASH] if not auto.runde_fertig else fahrt
+                X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
+                fahrt, auto, lenkung = [], B.auto_ab(train.strecke, nr), 0.0
+        return X + [a for a, _ in fahrt], Y + [z for _, z in fahrt]
+
+    X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften), B.GENUG)
+    X, Y = list(X), [tuple(y) for y in Y]
+    a = Auto(train.strecke)
+    netz = lerne(X, Y)
+    while a.lebt and a.frames < train.MAX_FRAMES:
+        a.schritt(*netz.aktiviere(a.messe_sensoren()))
+    zeilen = [{"fahrer": name, "lauf": lauf, "bedingung": "vorher", "runde": int(a.runde_fertig), "anteil": round(a.anteil(), 3)}]
+    if a.runde_fertig:
+        return zeilen
+    for bedingung, nr, mal in (("ab_start_dreifach", 0, 3), ("2_vor_crash_dreifach", max(0, a.cp_gesamt - 2), 3),
+                               ("4_vor_crash_einfach", max(0, a.cp_gesamt - 4), 1),
+                               ("4_vor_crash_dreifach", max(0, a.cp_gesamt - 4), 3)):   # so im Spiel
+        x2, y2 = nachueben(nr, B.UEBEN_GENUG)
+        B.UEBEN_ZAEHLT = mal
+        runde, anteil = teste_netz(lerne(X + x2, Y + y2, len(x2)))
+        zeilen.append({"fahrer": name, "lauf": lauf, "bedingung": bedingung, "runde": runde, "anteil": anteil})
+    B.UEBEN_ZAEHLT = 3
+    return zeilen
+
+
+def messe_kurve(laeufe=80):
+    from multiprocessing import Pool
+    with Pool() as pool:
+        teile = pool.map(_kurve_lauf, [(f, lauf) for f in TESTFAHRER for lauf in range(laeufe)], chunksize=1)
+    zeilen = [z for teil in teile for z in teil]
+    print(f"Kurve nachueben: {laeufe} Laeufe je Testfahrer (programmiert, keine Menschen)")
+    for f in TESTFAHRER:
+        for b in dict.fromkeys(z["bedingung"] for z in zeilen):
+            t = [z for z in zeilen if z["fahrer"] == f[0] and z["bedingung"] == b]
+            if t:
+                print(f"  {f[0]:12s} {b:20s} {sum(z['runde'] for z in t):2d} von {len(t):2d} Runden, "
+                      f"Median Strecke {100 * statistics.median(z['anteil'] for z in t):.0f} %", flush=True)
+    speichere_csv("kurve", zeilen)
+
+
+def _teilstrecke_lauf(auftrag):
+    import beispiele as B
+    (name, verzoegerung, fehlerquote, abdriften), lauf, grenze = auftrag
+    train.lade_strecke(["track2"])
+    fahrer = testfahrer(verzoegerung, fehlerquote, random.Random(500 + lauf), abdriften)
+    X, Y, fahrt, auto, lenkung = [], [], [], Auto(train.strecke), 0.0
+    for _ in range(B.FAHRZEIT):
+        augen = auto.messe_sensoren()
+        ziel, gas_taste = fahrer(augen)
+        lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
+        fahrt.append((augen, (lenkung, 1.0 if gas_taste else B.GAS_NORMAL)))
+        auto.schritt(*fahrt[-1][1])
+        if not auto.lebt or auto.anteil() >= grenze:   # Grenze erreicht: zurueck an den Start
+            fahrt = fahrt[:-B.WEG_VOR_CRASH] if not auto.lebt and not auto.runde_fertig else fahrt
+            X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
+            fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
+    X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
+    netz, X, Y = B.Netz(lauf + 1), np.array(X), np.array(Y, float)
+    for _ in range(B.EPOCHEN):
+        netz.lerne(X, Y)
+    runde, anteil = teste_netz(netz)
+    return {"fahrer": name, "lauf": lauf, "gesehen": grenze, "runde": runde, "anteil": anteil}
+
+
+def messe_teilstrecke(laeufe=20):
+    from multiprocessing import Pool
+    grenzen = (1.0, 0.75, 0.5, 0.25, 0.15)
+    with Pool() as pool:
+        zeilen = pool.map(_teilstrecke_lauf, [(f, lauf, g) for g in grenzen for f in TESTFAHRER for lauf in range(laeufe)])
+    print(f"Teilstrecke: {laeufe} Laeufe je Testfahrer (programmiert, keine Menschen)")
+    for g in grenzen:
+        print(f"  gesehen bis {g * 100:3.0f} %: ganze Runden " + " / ".join(
+            str(sum(z["runde"] for z in zeilen if z["gesehen"] == g and z["fahrer"] == f[0])) for f in TESTFAHRER), flush=True)
+    speichere_csv("teilstrecke", zeilen)
+
+
 if __name__ == "__main__":
     if "lernkurve" in WAHL:
         messe_lernkurve()
@@ -918,3 +1021,7 @@ if __name__ == "__main__":
         messe_bremse()
     if "lernrunden" in WAHL:
         messe_lernrunden()
+    if "kurve" in WAHL:
+        messe_kurve()
+    if "teilstrecke" in WAHL:
+        messe_teilstrecke()

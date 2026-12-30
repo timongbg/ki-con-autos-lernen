@@ -9,7 +9,7 @@ Anders ginge es nicht: Ein Training bis zum Kreisen dauert Minuten, und ob es kl
   kreisen    Punkte fuer jeden gefahrenen Meter       -> Autos drehen Kreise statt Runden   (Reward Hacking)
   augen      ein Auge wird zugehalten                 -> Auto faehrt zur blinden Seite      (Ablation)
   einseitig  nur mit Linkskurven geuebt               -> erste Rechtskurve geht schief      (Data Bias)
-  auswendig  kennt nur den Ort, nicht die Strasse     -> verlegte Kurve geht schief         (Overfitting)
+  auswendig  kennt nur den Ort, nicht die Strasse     -> verlegte Kurve geht schief         (Distribution Shift)
 """
 import math
 import os
@@ -292,8 +292,8 @@ def auswendig(tipp):
     def panel(x, b):
         _kopf(x, b, "Auswendig", tipp)
         y = _legende(x, 196, b, [(HELLROT, "kennt nur seinen Ort"), (HELLGRUEN, "sieht die Straße (5 Augen)")])
-        train.karte(x, y, b, 102, "Geübt haben beide")
-        for i, z in enumerate(["auf derselben Strecke,", "mit denselben Fahrten."]):
+        train.karte(x, y, b, 154, "Geübt haben beide")
+        for i, z in enumerate(["auf derselben Strecke,", "mit denselben Fahrten.", "Rot hat sogar ein größeres Netz", "und länger geübt."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
     alt = _buehne("track2")
     _fahre_paar(_paar(alt, netze, ["Rot", "Grün"], ("ort", "augen")), "Die bekannte Strecke", "Beide schaffen sie.", panel, 3)

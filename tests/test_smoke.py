@@ -294,6 +294,41 @@ def test_scan_freies_blatt():
             raise AssertionError(f"{art}: haette einen ScanFehler geben muessen")
 
 
+def test_w_ist_in_station_2_gas():
+    """W wuerfelt nur waehrend der Evolution in Versuch 1 neu. Beim Fahren in Station 2 darf es niemanden rauswerfen."""
+    quelle = open(os.path.join(wurzel, "start.py"), encoding="utf-8").read()
+    ab = quelle.index("class Weiter(Exception)")
+    raum = {"pygame": pygame, "train": train}
+    exec(quelle[ab:quelle.index("def oeffne_kamera")], raum)
+    train.verlauf.clear()
+    raum["taste_im_training"](pygame.K_w)     # Station 2: nichts passiert
+    raum["im_training"] = True
+    try:
+        raum["taste_im_training"](pygame.K_w)
+    except raum["Weiter"] as w:
+        assert w.wohin == "wuerfeln"
+    else:
+        raise AssertionError("in Versuch 1 soll W neu wuerfeln")
+
+
+def test_ab_jeder_stelle_ueben():
+    """Station 2: Man kann an jeder Stelle der Strecke starten, und nachgeuebte Beispiele zaehlen dreifach."""
+    import beispiele as B
+    for name in ("track1", "track2"):
+        s = Strecke(name)
+        for nr, (x, y) in enumerate(B.startpunkte(s)):
+            assert s.ist_strasse(x, y) and B.naechster_punkt(s, x, y)[1] == 0
+            a = B.auto_ab(s, nr)
+            for _ in range(8):
+                a.schritt(0.0, 0.0)
+            assert a.lebt and a.cp_gesamt <= 2, (name, nr)
+        ende = Auto(s)
+        ende.cp_gesamt = 10
+        assert B.vorschlag(s, ende) == 10 - B.VOR_DEM_CRASH
+    X, Y = B.lernbeispiele([[0] * 5, [1] * 5], [(0, 0), (1, 1)], 1)
+    assert len(X) == len(Y) == 1 + B.UEBEN_ZAEHLT and X[:, 0].sum() == B.UEBEN_ZAEHLT
+
+
 if __name__ == "__main__":
     tests = [t for n, t in sorted(globals().items()) if n.startswith("test_")]
     for t in tests:

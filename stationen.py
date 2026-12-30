@@ -25,11 +25,11 @@ STATIONEN = {
         "kurz": ["Du malst eine Strecke.", "50 Autos probieren aus,", "wie man fährt.", "Niemand zeigt es ihnen."],
         "fach": "Lernen aus Belohnung: Neuroevolution (NEAT)"},
     2: {"titel": "Mit Beispielen",
-        "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Wenn nötig, korrigierst du sie."],
+        "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Wo sie scheitert, übst du nochmal."],
         "fach": "Überwachtes Lernen, dazu Clustering"},
     3: {"titel": "Wo KI scheitert",
         "kurz": ["Vier kurze Experimente.", "Du tippst, was passiert,", "dann siehst du es", "und erfährst, warum."],
-        "fach": "Reward Hacking, Ablation, Data Bias, Overfitting"},
+        "fach": "Reward Hacking, Ablation, Data Bias, Distribution Shift"},
 }
 
 EINFUEHRUNG = {
@@ -44,10 +44,10 @@ EINFUEHRUNG = {
         "Erst sortiert die KI diese Situationen, ohne deine Tasten zu sehen.",
         "Dann lernt ein Netz von dir. Autos zeigen, was es schon kann:",
         "Die ersten crashen meist sofort, spätere kommen oft weiter.",
-        "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
+        "Scheitert es an einer Kurve, übst du genau diese Kurve nochmal.",
         "",
         "Tipp: Fahr sauber. Die KI kann auch deine Fehler lernen."],
-    3: ["Vier Experimente, jedes dauert etwa eine halbe Minute.",
+    3: ["Vier Experimente, jedes dauert 10 bis 30 Sekunden.",
         "Erst tippst du, was passiert. Dann siehst du es.",
         "Danach steht hier, warum es so kam.",
         "",
@@ -74,15 +74,15 @@ LEKTION = {
         ["In Station 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
          "Erst rät das Netz. Beim Lernen wird es dir immer ähnlicher.",
          "Fehler, die du immer wiederholst, kann sie mitlernen.",
-         "Neue Situationen sind schwer. Dann helfen mehr Beispiele.",
+         "Scheitert sie an einer Stelle, helfen oft Beispiele von dort.",
          "Sortieren allein bringt ihr das Fahren nicht bei."],
-        "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
+        "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Eine Stelle nachüben: gezielt Daten sammeln."),
     3: ("Eine KI macht, was sie gelernt hat, nicht was du meinst.",
         ["Falsche Belohnung: Sie sammelt Punkte statt ans Ziel zu kommen.",
          "Fehlende Beispiele: Was sie nie gesehen hat, kann sie oft nicht.",
          "Auswendig gelernt: Ändert sich die Welt, liegt sie daneben.",
          "Von selbst merkt sie das nicht. Darum muss man sie testen."],
-        "Fachbegriffe: Reward Hacking, Ablation, Data Bias, Overfitting"),
+        "Fachbegriffe: Reward Hacking, Ablation, Data Bias, Distribution Shift"),
 }
 
 
@@ -98,7 +98,7 @@ EXPERIMENTE = {
                   "Kreisen bringt in 15 Sekunden mehr als doppelt so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
                   "In 30 von 30 Trainings lernten sie das Kreisen."],
-        "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele am Rand. "
+        "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele auf der Strecke. "
                 "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
     "augen": {
@@ -121,7 +121,8 @@ EXPERIMENTE = {
         "warum": ["In seinen Beispielen kam nie eine Rechtskurve vor.",
                   "Dass rechts nur gespiegelt ist, weiß das Netz nicht.",
                   "Grün hat beides geübt, mit gleich vielen Beispielen.",
-                  "30 Versuche: Rot schaffte rechtsherum 0 Runden, Grün 23."],
+                  "Von je 30 Netzen schafften die Runde: Rot linksherum 22,",
+                  "rechtsherum 0. Grün rechtsherum 23."],
         "echt": "In echt: 2018 erkannten Programme das Geschlecht auf Fotos dunkelhäutiger Frauen bis zu 34,7 % falsch, "
                 "bei hellhäutigen Männern höchstens 0,8 % (Gender Shades). Beispiele müssen alle Fälle zeigen.",
         "fach": "Fachbegriff: Data Bias (Verzerrung durch einseitige Daten)"},
@@ -133,9 +134,10 @@ EXPERIMENTE = {
         "warum": ["Rot hat gelernt: An diesem Ort lenke ich so.",
                   "Die neue Straße kann es nicht sehen.",
                   "Grün sieht Abstände. Seine Regel passt auch hier.",
-                  "30 Netze pro Farbe: Rot schaffte die Baustelle 0 mal, Grün 30 mal."],
+                  "Je 30 Netze: Rot schaffte die alte Strecke 24 mal, die neue nie.",
+                  "Grün schaffte beide immer."],
         "echt": "Darum prüft man eine KI immer mit Beispielen, die sie beim Üben nicht gesehen hat.",
-        "fach": "Fachbegriffe: Overfitting, Generalisierung, Distribution Shift"},
+        "fach": "Fachbegriffe: Distribution Shift, fehlende Generalisierung"},
 }
 gesehen = set()   # welche Experimente dieser Besucher schon hatte (start.py leert das im Menue)
 TIPP = {}         # letzter Tipp je Experiment
@@ -160,7 +162,7 @@ class DekoRennen:
             try:
                 for i, a in enumerate(self.autos):
                     train.steuere(a, self.netz)
-                    if not a.lebt or a.runde_fertig or a.frames > 1500:
+                    if not a.lebt or a.runde_fertig or a.frames > 1500 or a.strecke is not train.strecke:
                         self.autos[i] = a = Auto(train.strecke)   # neue Runde
                     train.male_auto(a, grafik.ART_FARBEN[i % len(grafik.ART_FARBEN)])
             finally:
@@ -460,7 +462,7 @@ def dein_ergebnis(station):
         zeiten = [(i + 1, z) for i, z in enumerate(train.rundenzeiten) if z is not None]
         if not zeiten:
             return (f"Deine Autos: {versuche} Versuche, noch keine ganze Runde (bestes Auto {_prozent(max(train.verlauf))}). "
-                    "Auf unserer Teststrecke klappte die erste Runde nach 5 bis 14 Versuchen.")
+                    "Auf unserer Teststrecke klappte die erste Runde meist nach 6 bis 21 Versuchen.")
         rekord = min(z for _, z in zeiten)
         return (f"Deine Autos: erste ganze Runde in Versuch {zeiten[0][0]}, nach {versuche} Versuchen "
                 f"Rekord {train.zahl(rekord)} s.")
@@ -471,7 +473,7 @@ def dein_ergebnis(station):
             if len(erg) == 1:
                 return f"Deine KI kam mit {beispiele.ZULETZT['beispiele']} Beispielen {_prozent(erg[0])} weit."
             return (f"Deine KI kam nach jedem Lernen so weit: {', '.join(_prozent(e) for e in erg)}. "
-                    "Dazwischen hast du mitgelenkt.")
+                    "Dazwischen hast du eine Stelle geübt.")
     return None
 
 

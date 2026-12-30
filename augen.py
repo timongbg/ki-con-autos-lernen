@@ -30,8 +30,8 @@ _alter_haken = None
 
 def _haken(taste):
     _tasten.append(taste)
-    if _alter_haken:
-        _alter_haken(taste)   # start.py kann hier Weiter werfen (N, B, ...)
+    if _alter_haken and taste not in (pygame.K_e, pygame.K_BACKSPACE):   # E fuehrt zurueck zur Aufloesung, nicht zur Lektion
+        _alter_haken(taste)   # start.py kann hier Weiter werfen (N = Menue)
 
 
 REFERENZ = os.path.join(train.ordner, "referenz_netz.pkl")   # faehrt im Menue im Hintergrund (stationen.DekoRennen)
@@ -131,7 +131,7 @@ def spiele(namen=None):
                 _tasten.clear()
                 train.verarbeite_tasten()
                 bilder += 1
-                if pygame.K_e in _tasten or bilder > SPIELZEIT:
+                if pygame.K_e in _tasten or pygame.K_BACKSPACE in _tasten or bilder > SPIELZEIT:
                     return
                 for i, taste in enumerate(TASTEN):
                     if taste in _tasten:

@@ -46,12 +46,15 @@ class Weiter(Exception):
         self.wohin = wohin
 
 
+im_training = False   # True, solange in Station 1 die Evolution laeuft
+
+
 def taste_im_training(taste):
     if taste == pygame.K_n:
         raise Weiter("menue")   # naechster Besucher faengt beim Menue an
     if taste in (pygame.K_e, pygame.K_BACKSPACE):
         raise Weiter("lektion")   # Station fertig: "Das hast du gelernt"
-    if taste == pygame.K_w and len(train.verlauf) == 0:
+    if taste == pygame.K_w and im_training and len(train.verlauf) == 0:   # nur hier: in Station 2 ist W das Gas
         raise Weiter("wuerfeln")   # Versuch 1 nochmal mit neu ausgewuerfelten Gehirnen
     # Alles andere (Strecke, Modus) waehlt man im Menue, damit es nicht zu viele Tasten gibt
 
@@ -105,7 +108,7 @@ def scan_bildschirm(kamera, meldung):
     """Zeigt die Kamera wie einen Spiegel und sucht dabei laufend die Strecke. Leertaste = erkannte Strecke nehmen.
     Gibt die Streckennamen zurueck, auf denen trainiert werden soll."""
     fenster, uhr = train.fenster, pygame.time.Clock()
-    foto, farbe = None, TEXT
+    foto, farbe, bis = None, TEXT, 0.0   # bis: so lange bleibt die Meldung nach der Leertaste stehen
     sucher = Sucher()
     if kamera:
         sucher.start()
@@ -127,6 +130,7 @@ def scan_bildschirm(kamera, meldung):
                 elif e.key == pygame.K_BACKSPACE:
                     return ["zurueck"]   # zurueck zur Einfuehrung der Station
                 elif e.key == pygame.K_SPACE:
+                    bis = time.time() + 4
                     if foto is None:
                         meldung, farbe = "Keine Kamera gefunden. Mit B geht eine fertige Strecke.", ROT
                         continue
@@ -149,7 +153,7 @@ def scan_bildschirm(kamera, meldung):
             if treffer:
                 hinweis, ton = "Strecke erkannt! Drück die Leertaste.", GRUEN
             else:
-                hinweis, ton = (meldung, farbe) if meldung else (sucher.fehler, GOLD)
+                hinweis, ton = (meldung, farbe) if meldung and time.time() < bis else (sucher.fehler, GOLD)
             zeige(fenster, foto, hinweis, ton, treffer[1] if treffer else sucher.info, treffer is not None)
             uhr.tick(30)
     finally:
@@ -211,13 +215,18 @@ def neue_evolution(namen):
 def trainiere(population):
     """Autos lernen lassen, bis jemand E oder N drueckt.
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
+    global im_training
     train.REGLER_AKTIV = False   # Belohnung aendern (C, Pfeile) gibt es nur noch in train.py allein, nicht am Stand
     train.tasten_hilfe = HILFE
     train.legende_an = True
     train.population = population   # fuer die Farben der Arten (Familien)
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
-    population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
+    im_training = True
+    try:
+        population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
+    finally:
+        im_training = False
 
 
 def main():

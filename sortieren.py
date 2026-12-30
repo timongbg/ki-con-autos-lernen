@@ -137,7 +137,7 @@ def zeige(X, Y, orte):
                 h = int(36 * float(m_jetzt[j][i]))
                 pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 16 + i * 30, y0 + 96 - h, 22, h), border_radius=4)
             if fertig:   # erst am Ende zeigen, was du in dieser Gruppe gedrueckt hast
-                zeile_x = x0 + 190
+                zeile_x = x0 + 184
                 schreibe("Du hast gedrückt", (zeile_x, y0 + 50), train.font_klein, GRAU)
                 pygame.draw.line(train.fenster, GRAU, (zeile_x, y0 + 76), (zeile_x + 140, y0 + 76), 2)
                 pygame.draw.line(train.fenster, GRAU, (zeile_x + 70, y0 + 70), (zeile_x + 70, y0 + 82), 1)
