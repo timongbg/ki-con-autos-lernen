@@ -5,10 +5,10 @@ Start:  python start.py              (python start.py --vollbild fuer Vollbild)
 Ablauf (stationen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
   Menue  -> Station 1 "Ohne Beispiele": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
          -> Station 2 "Mit Beispielen":     selbst fahren, ein Netz macht es nach (beispiele.py)
-         -> Station 3 "Wo KI scheitert":     Schummel-Belohnung oder Augen zuhalten (augen.py)
+         -> Station 3 "Wo KI scheitert":     vier Experimente: tippen, zusehen, Aufloesung (experimente.py)
   E beendet eine Station und zeigt, was man gelernt hat; danach wieder das Menue.
-  Tasten fuer den Vorfuehrer im Training: N = naechster Besucher (Menue), M = malen, B = Backup-Strecke,
-  L = selbst fahren, G = Augen zuhalten, C = Schummeln, Pfeil hoch/runter = Belohnung, F = Vollbild, Esc = Ende
+  Tasten im Training: N = naechster Besucher (Menue), E = Station beenden, W in Versuch 1 = neue Gehirne wuerfeln,
+  F = Vollbild, Esc = Ende
 """
 import glob
 import os
@@ -27,6 +27,7 @@ import neat
 import pygame
 import augen
 import beispiele
+import experimente
 import malen
 import stationen
 import scan
@@ -36,9 +37,7 @@ from train import schreibe, GOLD, GRUEN, ROT, TEXT, GRAU
 # Backup-Strecken: fertige Strecken, falls ein Scan nicht klappt oder keiner zeichnen will
 BACKUPS = ["track2", "track1"] + sorted(p[:-4].replace("\\", "/") for p in glob.glob("teststrecken/t*.png"))
 # Unten in der Leiste stehen nur die Tasten, die im jeweiligen Modus etwas tun
-HILFE_IMMER = [("N", "Menü"), ("F", "Vollbild"), ("Esc", "Ende")]
-HILFE = {1: [("E", "Fertig: Was habe ich gelernt?")] + HILFE_IMMER,
-         3: [("E", "Fertig"), ("C", "Schummeln an/aus"), ("↑↓", "Belohnung mischen")] + HILFE_IMMER}
+HILFE = [("E", "Fertig: Was habe ich gelernt?"), ("N", "Menü"), ("F", "Vollbild"), ("Esc", "Ende")]
 
 
 class Weiter(Exception):
@@ -52,6 +51,8 @@ def taste_im_training(taste):
         raise Weiter("menue")   # naechster Besucher faengt beim Menue an
     if taste in (pygame.K_e, pygame.K_BACKSPACE):
         raise Weiter("lektion")   # Station fertig: "Das hast du gelernt"
+    if taste == pygame.K_w and len(train.verlauf) == 0:
+        raise Weiter("wuerfeln")   # Versuch 1 nochmal mit neu ausgewuerfelten Gehirnen
     # Alles andere (Strecke, Modus) waehlt man im Menue, damit es nicht zu viele Tasten gibt
 
 
@@ -207,12 +208,11 @@ def neue_evolution(namen):
     return neat.Population(config)
 
 
-def trainiere(population, station):
+def trainiere(population):
     """Autos lernen lassen, bis jemand E oder N drueckt.
     Wird dieselbe Population nochmal uebergeben, geht die Evolution dort weiter, wo sie war."""
-    # Belohnung aendern (C, Pfeile) gehoert zu Station 3; in Station 1 lernen die Autos ganz normal
-    train.REGLER_AKTIV = station == 3
-    train.tasten_hilfe = HILFE[3 if station == 3 else 1]
+    train.REGLER_AKTIV = False   # Belohnung aendern (C, Pfeile) gibt es nur noch in train.py allein, nicht am Stand
+    train.tasten_hilfe = HILFE
     train.legende_an = True
     train.population = population   # fuer die Farben der Arten (Familien)
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
@@ -227,32 +227,35 @@ def main():
     backup_nr = -1
     population = None
     station = 1
+    experiment = None        # laufendes Experiment in Station 3
     danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Station 2: selbst fahren)
     wohin = "menue"
     while True:
         if wohin == "menue":
-            train.SCHUMMEL = 0.0   # Schummeln gilt nur in Station 3
+            stationen.gesehen.clear()   # neuer Besucher: alle Experimente wieder offen
+            stationen.TIPP.clear()
             station = stationen.menue()
             wohin = "intro"
         elif wohin == "intro":
             wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
             danach = "beispiele" if station == 2 else "evolution"
-            if wahl in ("schummeln", "augen") and stationen.tipp(wahl) == "menue":
-                wohin = "intro"   # Zurueck im Tipp-Bildschirm: wieder zur Erklaerung
-            elif wahl in ("schummeln", "augen"):
-                if population is None:   # noch keine Strecke: eine fertige nehmen
-                    backup_nr = (backup_nr + 1) % len(BACKUPS)
-                    population = neue_evolution([BACKUPS[backup_nr]])
-                if wahl == "schummeln":
-                    train.SCHUMMEL = 1.0
-                    train.melde("Schummel AN: Punkte nur fürs Nicht-Crashen.|Schau aufs Gas: Was lernen die Autos?", 6)
-                    wohin = "evolution"
-                else:
-                    wohin = "augen"
+            if wahl in stationen.EXPERIMENTE:
+                experiment, wohin = wahl, "tippen"
             else:
                 if wahl == "weiter" and station == 1:   # gleiche Strecke, aber wieder lauter Anfaenger-Autos:
                     population = neue_evolution(train.namen)   # so stimmt "Versuch 1: nur Zufall" fuer jeden Besucher
                 wohin = danach if wahl == "weiter" else wahl   # malen, backup, scan oder menue
+        elif wohin == "tippen":
+            wohin = "intro" if stationen.tipp(experiment) == "menue" else "experiment"
+        elif wohin == "aufloesung":
+            wohin = stationen.aufloesung(experiment)
+            if wohin in stationen.EXPERIMENTE:
+                experiment, wohin = wohin, "tippen"
+            elif wohin == "nochmal":
+                wohin = "experiment"
+        elif wohin == "wuerfeln":
+            population = neue_evolution(train.namen)
+            wohin = "evolution"
         elif wohin == "lektion":
             stationen.lektion(station)
             wohin = "menue"
@@ -281,16 +284,19 @@ def main():
         else:
             # Spiel-Bildschirme: Tasten werfen Weiter (z.B. E = fertig, N = naechster Besucher)
             try:
-                if wohin == "augen":
-                    station = 3
+                if wohin == "experiment":
+                    e = stationen.EXPERIMENTE[experiment]
+                    experimente.zeige(experiment, e["antworten"][stationen.TIPP[experiment]])
+                    wohin = "aufloesung"
+                elif wohin == "selbst":   # Augen selbst an- und ausschalten
                     augen.spiele()
-                    wohin = "lektion"
+                    wohin = "aufloesung"
                 elif wohin == "beispiele":
                     station = 2
                     beispiele.spiele()
                     wohin = "lektion"
                 else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
-                    trainiere(population, station)
+                    trainiere(population)
             except Weiter as w:
                 wohin = w.wohin
 

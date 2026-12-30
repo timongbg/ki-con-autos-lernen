@@ -1,13 +1,11 @@
 """Augen zuhalten: Ein fertig trainiertes Auto faehrt, und du schaltest einzelne Augen (Sensoren) ab.
 So sieht man live, welches Auge das Netz wirklich braucht. Das Gehirn ist klein genug, um das nachzupruefen.
 
-Es faehrt immer das feste Referenz-Netz (referenz_netz.pkl), nicht das Netz aus dem letzten Training:
-Nach wenigen Versuchen in Station 1 schafft das gespeicherte Netz selbst mit allen Augen oft keine Runde
-(messungen.py frueh), dann gaebe es nichts zu vergleichen. Das Referenz-Netz ist am 21.12. mit den damaligen,
-groesseren Startgewichten und Mutationen trainiert (30 Versuche, Samen 1) und schafft alle 16 Runden auf den 8 Strecken im Ordner.
+Es faehrt dasselbe Netz wie im Experiment "Auge zu" (station3/augen.pkl). Es ist ausgesucht: ohne Abschalten schafft es alle
+16 Fahrten auf den 8 Strecken, und jedes seitliche Auge fehlt ihm. Andere Netze kommen ohne manches Auge aus.
 
 Start:  python augen.py
-In start.py: Station 3 im Menue. Dort E = zurueck.
+In start.py: nach dem Experiment "Auge zu" in Station 3. Nach SPIELZEIT ist Schluss, E = frueher zurueck.
 
 Tasten:  1-5 = Auge aus/an (links ... rechts),  0 = alle Augen wieder an,  E = Ende
 """
@@ -36,7 +34,8 @@ def _haken(taste):
         _alter_haken(taste)   # start.py kann hier Weiter werfen (N, B, ...)
 
 
-REFERENZ = os.path.join(train.ordner, "referenz_netz.pkl")
+REFERENZ = os.path.join(train.ordner, "referenz_netz.pkl")   # faehrt im Menue im Hintergrund (stationen.DekoRennen)
+SPIELZEIT = 60 * train.FPS   # nach 60 s geht es von selbst zurueck, damit es nicht endlos laeuft
 
 
 def lade_netz():
@@ -101,28 +100,24 @@ def zeichne(auto, genom, config, blind, stand):
     train.uhr.tick(train.FPS)
 
 
-def zeichne_fehler(text):
-    train.fenster.fill(train.HG)
-    schreibe("Augen zuhalten", (40, 40), train.font_gross)
-    schreibe(text, (40, 120), train.font)
-    schreibe("E = zurück", (40, 170), train.font_klein, GRAU)
-    pygame.display.flip()
-    train.uhr.tick(30)
-
-
 def spiele(namen=None):
-    """Ganzer Ablauf auf der aktuellen Strecke. Kehrt zurueck, wenn jemand E drueckt."""
+    """Ganzer Ablauf auf track2. Kehrt nach SPIELZEIT zurueck, oder wenn jemand E drueckt."""
     global _alter_haken
+    import experimente
+    merken = train.strecke, train.hintergrund
     if namen:
         train.lade_strecke(namen)
+    else:
+        experimente._buehne("track2")   # die Strecke des Besuchers bleibt unberuehrt
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
-    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "Station beenden"), ("N", "Menü"),
+    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "fertig"), ("N", "Menü"),
                           ("Esc", "Ende")]
     train.legende_an = False
     try:
-        genom, config = lade_netz()
+        genom, config = experimente.augen_netz()
+        bilder = 0
         blind = set()
         stand = {"crashs": 0, "runden": 0}
         while True:
@@ -130,15 +125,13 @@ def spiele(namen=None):
             train.verarbeite_tasten()
             if pygame.K_e in _tasten:
                 return
-            if genom is None:
-                zeichne_fehler("Noch kein Auto gelernt. Spiel erst Station 1.")
-                continue
             netz = neat.nn.FeedForwardNetwork.create(genom, config)
             auto, pause = Auto(train.strecke), 0
             while True:
                 _tasten.clear()
                 train.verarbeite_tasten()
-                if pygame.K_e in _tasten:
+                bilder += 1
+                if pygame.K_e in _tasten or bilder > SPIELZEIT:
                     return
                 for i, taste in enumerate(TASTEN):
                     if taste in _tasten:
@@ -158,6 +151,8 @@ def spiele(namen=None):
                         break
                 zeichne(auto, genom, config, blind, stand)
     finally:
+        if not namen:
+            train.strecke, train.hintergrund = merken
         train.tastenhaken = _alter_haken
         train.REGLER_AKTIV = True
 

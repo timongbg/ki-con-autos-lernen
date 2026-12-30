@@ -34,11 +34,11 @@ DATEI = os.path.join(ordner, "bestes_netz.pkl")   # hier landet das beste Netz
 
 # Strecken waehlen: python train.py track1   (Standard: track2, die schwerere)
 namen = [a for a in sys.argv[1:] if not a.startswith("--")] or ["track2"]
-# Jede Strecke vorwaerts UND rueckwaerts (beide Fahrtrichtungen lernen)
-# und einmal normal, einmal schmaler (sonst crashen die Autos auf engen Strassen, siehe Overfitting-Test)
-SCHMALER = 6   # Pixel pro Seite: aus 40 px breiter Strasse werden 28 px
-laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
-strecke = laeufe[0]  # dieser Lauf wird im Fenster gezeigt, die anderen laufen unsichtbar mit
+# Ein Versuch = eine Fahrt, und die sieht man. Fruehere Fassungen uebten jede Strecke zusaetzlich unsichtbar andersherum
+# und mit enger Strasse. Das half auf fremden Strecken (messungen.py uebung), aber niemand konnte es im Fenster sehen.
+SCHMALER = 6   # Pixel pro Seite, nur noch fuer den Vergleich in messungen.py: aus 40 px breiter Strasse werden 28 px
+laeufe = [Strecke(n) for n in namen]
+strecke = laeufe[0]  # dieser Lauf wird im Fenster gezeigt
 PANEL = 360          # Breite des Streifens rechts (Lernkurve + Gehirn)
 NACHLAUF = 100       # Frames (ca. 1,7 s), die das Bild nach einer geschafften Runde stehen bleibt
 LEISTE = 65          # Leiste unten (Tasten + Legende): Fenster 1360 x 765 = 16:9 wie Fernseher und Beamer
@@ -570,72 +570,43 @@ def banner(titel, zeile, alter, farbe=GOLD):
     fenster.blit(flaeche, (x, y))
 
 
-_uebung_basis = None
+# ---------- Versuch 1: zeigen, dass alles Zufall ist ----------
+ZUFALL_FPS = 18        # der erste Versuch laeuft in Zeitlupe: im Schnitt crasht ein Auto schon nach etwa 15 Frames
+ZUFALL_FARBEN = {"links": STRAHL, "geradeaus": (245, 245, 250), "rechts": NEGATIV}
 
 
-def _mini_strecke(lauf, b, h):
-    """Die Strecke eines Laufs klein als Bild: Strasse grau, Pfeil am Start in Fahrtrichtung. Nur einmal je Lauf."""
-    if getattr(lauf, "mini", None) is None:
-        gross = pygame.Surface((lauf.breite, lauf.hoehe))
-        gross.fill((22, 34, 26))
-        punkte_feld = pygame.surfarray.pixels3d(gross)
-        punkte_feld[lauf.maske.T] = (122, 124, 136)
-        del punkte_feld
-        lauf.mini = pygame.transform.smoothscale(gross, (b, h))
-        x, y = lauf.start[0] * b / lauf.breite, lauf.start[1] * h / lauf.hoehe
-        w = math.radians(lauf.start_winkel)
-        spitze = [(x + r * math.cos(w + d), y + r * math.sin(w + d)) for r, d in ((15, 0), (9, 2.3), (9, -2.3))]
-        pygame.draw.polygon(lauf.mini, GOLD, spitze)
-    return lauf.mini
+def richtung_am_start(auto, weg):
+    """Wohin ist ein Auto gleich nach dem Start gefahren? Vergleicht seinen Ort nach hoechstens 20 Frames mit der
+    Startrichtung. Weniger als 8 Grad Abweichung zaehlt als geradeaus."""
+    x, y = weg[min(len(weg) - 1, 20)]
+    w = math.degrees(math.atan2(y - weg[0][1], x - weg[0][0])) - auto.strecke.start_winkel
+    w = (w + 180) % 360 - 180
+    return "geradeaus" if abs(w) < 8 else ("rechts" if w > 0 else "links")
 
 
-def zeichne_uebung(lauf, autos):
-    """Waehrend der 3 Uebungsfahrten: Kasten ueber dem abgedunkelten letzten Bild. Drei kleine Strecken zeigen, was
-    die Autos gerade ueben: andere Fahrtrichtung, enge Strasse, beides. Auf der laufenden sieht man die Autos als Punkte."""
-    global _uebung_basis
-    if _uebung_basis is None:
-        _uebung_basis = fenster.copy()
-        dunkel = pygame.Surface((strecke.breite, strecke.hoehe), pygame.SRCALPHA)
-        dunkel.fill((8, 8, 12, 170))
-        _uebung_basis.blit(dunkel, (0, 0))
-    fenster.blit(_uebung_basis, (0, 0))
-    b, h = 760, 394
-    x, y = (strecke.breite - b) // 2, (strecke.hoehe - h) // 2
-    kasten = pygame.Surface((b, h), pygame.SRCALPHA)
-    kasten.fill((12, 12, 18, 245))
-    pygame.draw.rect(kasten, AKZENT, (0, 0, 7, h))
-    fenster.blit(kasten, (x, y))
-    titel, im_ziel, weit = szene["ergebnis"]   # Ergebnis der Fahrt, die man gerade gesehen hat
-    schreibe(f"{titel}: {im_ziel} von {len(autos)} Autos schaffen die Runde", (x + 26, y + 12), font, GOLD)
-    schreibe(f"Das beste Auto kam {weit * 100:.0f} % weit. Jetzt üben alle {len(autos)} noch dreimal:", (x + 26, y + 44),
-             font_klein, TEXT)
-    nr = laeufe.index(lauf)
-    erste = 1 + (nr - 1) // 3 * 3          # bei mehreren Strecken (python train.py track1 track2): immer 3 zeigen
-    mb, mh = 226, int(226 * strecke.hoehe / strecke.breite)
-    for platz, i in enumerate(range(erste, min(erste + 3, len(laeufe)))):
-        l = laeufe[i]
-        kx, ky = x + 26 + platz * (mb + 15), y + 78
-        name = {(False, True): "Andersherum", (True, False): "Enge Straße", (True, True): "Eng und andersherum"}.get(
-            (bool(l.schmaler), l.rueckwaerts), "Normal")
-        schreibe(name, (kx, ky), font_fett, GOLD if i == nr else (TEXT if i < nr else GRAU))
-        bild = _mini_strecke(l, mb, mh)
-        bild.set_alpha(255 if i == nr else 110)
-        fenster.blit(bild, (kx, ky + 26))
-        pygame.draw.rect(fenster, GOLD if i == nr else KANTE, (kx, ky + 26, mb, mh), 2)
-        if i == nr:
-            for a in autos:
-                p = (int(kx + a.x * mb / l.breite), int(ky + 26 + a.y * mh / l.hoehe))
-                pygame.draw.circle(fenster, STRAHL if a.lebt else (GRUEN if a.runde_fertig else ROT), p, 4 if a.lebt else 3)
-            text = f"{sum(a.lebt for a in autos)} fahren noch"
-        elif i < nr:
-            text = f"{szene.get('uebung', {}).get(i, 0)} von {len(autos)} im Ziel"
-        else:
-            text = "kommt gleich"
-        schreibe(text, (kx, ky + 30 + mh), font_klein, TEXT if i <= nr else GRAU)
-    schreibe("Warum? So kommen sie später auch auf neuen Strecken besser zurecht.", (x + 26, y + h - 60), font_klein, TEXT)
-    schreibe("Alle 4 Fahrten geben Punkte. Danach bekommen die besten Autos Kinder.", (x + 26, y + h - 36), font_klein, TEXT)
-    schreibe("Blau fährt, grün ist im Ziel, rot ist ausgeschieden.", (x + 26, y + h - 90), font_klein, GRAU)
-    pygame.display.flip()
+def zeichne_wege():
+    """Die Spur jedes Autos in Versuch 1, Farbe nach der Richtung am Start: ein Faecher in alle Richtungen."""
+    for a, weg in zip(szene["autos"], szene["wege"]):
+        if len(weg) > 1:
+            pygame.draw.aalines(fenster, ZUFALL_FARBEN[richtung_am_start(a, weg)], False, weg)
+
+
+def zeichne_zufall():
+    """Standbild am Ende von Versuch 1: Wie viele fuhren in welche Richtung?"""
+    anzahl = {k: 0 for k in ZUFALL_FARBEN}
+    for a, weg in zip(szene["autos"], szene["wege"]):
+        anzahl[richtung_am_start(a, weg)] += 1
+    b, h = 620, 168
+    x = (strecke.breite - b) // 2
+    y = strecke.hoehe - h - 16 if strecke.start[1] < strecke.hoehe * 0.55 else 84   # nicht ueber die Spuren am Start
+    hud_kasten(x, y, b, h, (12, 12, 18, 240))
+    schreibe("REINER ZUFALL", (x + 28, y + 10), font_hud, GOLD)
+    schreibe("Kein Auto hat etwas gelernt. Jedes Gehirn ist ausgewürfelt.", (x + 28, y + 44), font_klein, TEXT)
+    for i, (k, n) in enumerate(anzahl.items()):
+        px = x + 28 + i * 190
+        schreibe(str(n), (px, y + 72), font_gross, ZUFALL_FARBEN[k])
+        schreibe(k, (px + font_gross.size(str(n))[0] + 10, y + 96), font_klein, TEXT)
+    schreibe("W: neue Gehirne würfeln", (x + 28, y + 136), font_klein, GRAU)
 
 
 def startampel():
@@ -673,7 +644,7 @@ def startampel():
 
 # ---------- Ein Bild vom Training ----------
 szene = {"frame": 0, "spuren": None, "gemeldet": set(), "banner": None, "farben": None,
-         "arten": 0, "rekord": None, "ergebnis": None}
+         "arten": 0, "rekord": None, "autos": [], "wege": None, "zufall_ende": False}
 
 
 def neue_szene():
@@ -682,6 +653,7 @@ def neue_szene():
     szene["spuren"] = hintergrund.copy()   # Strecke + Crash-Flecken dieses Versuchs
     szene["gemeldet"] = set()
     szene["banner"] = None
+    szene["wege"], szene["zufall_ende"] = None, False
     zeiten = [t for t in rundenzeiten if t is not None]
     szene["rekord"] = min(zeiten) if zeiten else None
 
@@ -696,8 +668,6 @@ def _crash_fleck(a):
 
 
 def zeichne(autos, titel, bestes, genom, config):
-    global _uebung_basis
-    _uebung_basis = None   # naechste unsichtbare Uebung friert dieses Bild neu ein
     verarbeite_tasten()
     f = szene["frame"]
     farben = szene["farben"] or [AUTO_GRUEN] * len(autos)
@@ -716,6 +686,8 @@ def zeichne(autos, titel, bestes, genom, config):
             else:
                 _crash_fleck(a)
     fenster.blit(szene["spuren"], (0, 0))   # Strecke mit den Crash-Flecken
+    if szene["wege"]:
+        zeichne_wege()
     # Wracks verblassen schnell, fertige Autos bleiben kurz stehen; dann die fahrenden obendrauf
     for i, a in enumerate(autos):
         if not a.lebt:
@@ -759,10 +731,12 @@ def zeichne(autos, titel, bestes, genom, config):
     if szene["banner"]:
         start, t1, t2 = szene["banner"]
         banner(t1, t2, f - start, (60, 220, 120) if t1.startswith("NEUER") else GOLD)
+    if szene["zufall_ende"]:
+        zeichne_zufall()
     zeichne_streifen(titel, genom, config, best, max(a.anteil() for a in autos))
     leiste()
     pygame.display.flip()
-    uhr.tick(FPS)
+    uhr.tick(ZUFALL_FPS if szene["wege"] and not szene["zufall_ende"] and f < 90 else FPS)
 
 
 def zeichne_streifen(titel, genom, config, best, live):
@@ -843,6 +817,8 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
     if zeigen:
         neue_szene()
         szene["farben"] = art_farben(genomes)
+        if bewerte.zaehler == 1 and not SCHUMMEL:   # Versuch 1: Spuren merken
+            szene["autos"], szene["wege"] = autos, [[(a.x, a.y)] for a in autos]
     for frame in range(MAX_FRAMES):
         if not any(a.lebt for a in autos):
             break
@@ -851,6 +827,9 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
                 steuere(auto, netz)
         if zeigen:
             szene["frame"] = frame + 1
+            for a, weg in zip(autos, szene["wege"] or ()):
+                if a.lebt or len(weg) <= a.frames:
+                    weg.append((a.x, a.y))
             # nicht jeden Frame wechseln (sonst flackert das Netz), aber sofort, wenn das beste Auto kaputt ist
             if frame % 15 == 0 or not autos[bestes].lebt:
                 lebende = [i for i, a in enumerate(autos) if a.lebt]
@@ -860,14 +839,14 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
             if frame == 0 and bewerte.zaehler == 1:   # allererster Versuch einer neuen Strecke: Startampel
                 startampel()
         elif not HEADLESS and frame % 10 == 0:
-            # unsichtbare Fahrt: trotzdem Tasten abfragen und kurz anzeigen, was gerade passiert
-            verarbeite_tasten()
-            zeichne_uebung(lauf, autos)
-    if not zeigen and not HEADLESS:
-        szene.setdefault("uebung", {})[laeufe.index(lauf)] = sum(a.runde_fertig for a in autos)
+            verarbeite_tasten()   # mehrere Strecken auf einmal (python train.py track1 track2): nur die erste sieht man
     if zeigen:
         sieger = max(range(len(autos)), key=lambda i: punkte(autos[i]))
-        szene["ergebnis"] = (titel, sum(a.runde_fertig for a in autos), max(a.anteil() for a in autos))
+        if szene["wege"]:
+            szene["zufall_ende"] = True
+            for _ in range(5 * FPS):
+                szene["frame"] += 1
+                zeichne(autos, titel, sieger, genomes[sieger][1], config)
         if szene["banner"] is not None:
             # Runde geschafft: das Bild kurz stehen lassen, damit man die Einblendung lesen kann
             for _ in range(NACHLAUF):
@@ -884,7 +863,7 @@ def bewerte(genomes, config):
     alle = [fahre_lauf(netze, genomes, config, lauf, titel) for lauf in laeufe]
     bewerte.letzte_laeufe = alle   # fuer messungen.py (z.B. wie viele Frames insgesamt gefahren wurden)
 
-    # Fitness = Summe ueber alle Laeufe: nur wer in beide Richtungen faehrt, wird richtig gut
+    # Fitness = Punkte der Fahrt (bei mehreren Strecken die Summe)
     for i, (_, genom) in enumerate(genomes):
         genom.fitness = sum(punkte(autos[i]) for autos in alle)
     # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
@@ -893,7 +872,7 @@ def bewerte(genomes, config):
     mittelwerte.append(sum(a.anteil() for a in sichtbar) / len(sichtbar))
     zeiten = [a.frames / FPS for a in sichtbar if a.runde_fertig]
     rundenzeiten.append(min(zeiten) if zeiten else None)
-    # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle 4 Fahrten
+    # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle Strecken
     schnitt = max(sum(autos[i].anteil() for autos in alle) / len(alle) for i in range(len(genomes)))
 
     # bestes Netz dieses Trainings speichern (ueberschreibt die Datei vom letzten Training)
@@ -904,8 +883,9 @@ def bewerte(genomes, config):
         with open(DATEI, "wb") as f:
             pickle.dump(top, f)
 
-    text = (f"Generation {generation:3d}: sichtbare Fahrt {verlauf[-1] * 100:.0f} %, "
-            f"Schnitt aller 4 Fahrten {schnitt * 100:.0f} %")
+    text = f"Generation {generation:3d}: bestes Auto {verlauf[-1] * 100:.0f} %"
+    if len(alle) > 1:
+        text += f", Schnitt aller {len(alle)} Strecken {schnitt * 100:.0f} %"
     if zeiten:
         text += f", schnellste Runde {min(zeiten):.1f} s"
     if SCHUMMEL >= 1:
@@ -924,7 +904,7 @@ def lade_strecke(neue_namen):
     global namen, laeufe, strecke, hintergrund, SCHUMMEL
     SCHUMMEL = 0.0   # jeder neue Besucher startet normal
     namen = neue_namen
-    laeufe = [Strecke(n, rueckwaerts=r, schmaler=s) for n in namen for s in (0, SCHMALER) for r in (False, True)]
+    laeufe = [Strecke(n) for n in namen]
     strecke = laeufe[0]
     verlauf.clear()
     mittelwerte.clear()
@@ -936,22 +916,17 @@ def lade_strecke(neue_namen):
 
 
 def zeige(config):
-    """Gespeichertes Netz immer wieder fahren lassen, abwechselnd vorwaerts und rueckwaerts (Backup fuer die Con)."""
+    """Gespeichertes Netz immer wieder fahren lassen (Backup fuer die Con)."""
     with open(DATEI, "rb") as f:
         genom = pickle.load(f)
     netz = neat.nn.FeedForwardNetwork.create(genom, config)
-    runde = 0
-    sichtbar = [l for l in laeufe if l.schmaler == 0]   # nur die Strecke, die man im Fenster sieht
     while True:
-        lauf = sichtbar[runde % len(sichtbar)]
-        auto = Auto(lauf)
-        richtung = "rückwärts" if lauf.rueckwaerts else "vorwärts"
+        auto = Auto(strecke)
         neue_szene()
         while auto.lebt:
             steuere(auto, netz)
             szene["frame"] += 1
-            zeichne([auto], f"Fertig gelernt ({richtung})", 0, genom, config)
-        runde += 1
+            zeichne([auto], "Fertig gelernt", 0, genom, config)
 
 
 if __name__ == "__main__":

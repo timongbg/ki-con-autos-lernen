@@ -1,0 +1,97 @@
+auge_aus,strecke,rueckwaerts,runde,anteil,crash_seite
+keins,track1,0,1,1.0,
+keins,track1,1,1,1.0,
+keins,track2,0,1,1.0,
+keins,track2,1,1,1.0,
+keins,t1_breit_sanft,0,1,1.0,
+keins,t1_breit_sanft,1,1,1.0,
+keins,t2_normal,0,1,1.0,
+keins,t2_normal,1,1,1.0,
+keins,t3_schmal,0,1,1.0,
+keins,t3_schmal,1,1,1.0,
+keins,t4_sehr_schmal,0,1,1.0,
+keins,t4_sehr_schmal,1,1,1.0,
+keins,t5_kurvig,0,1,1.0,
+keins,t5_kurvig,1,1,1.0,
+keins,t6_schmal_kurvig,0,1,1.0,
+keins,t6_schmal_kurvig,1,1,1.0,
+links,track1,0,0,0.031,links
+links,track1,1,0,0.032,links
+links,track2,0,0,0.008,links
+links,track2,1,0,0.008,links
+links,t1_breit_sanft,0,0,0.082,links
+links,t1_breit_sanft,1,0,0.056,links
+links,t2_normal,0,0,0.034,links
+links,t2_normal,1,0,0.057,links
+links,t3_schmal,0,0,0.032,links
+links,t3_schmal,1,0,0.057,links
+links,t4_sehr_schmal,0,0,0.031,links
+links,t4_sehr_schmal,1,0,0.033,links
+links,t5_kurvig,0,0,0.056,links
+links,t5_kurvig,1,0,0.08,links
+links,t6_schmal_kurvig,0,0,0.056,links
+links,t6_schmal_kurvig,1,0,0.033,links
+schräg links,track1,0,0,0.131,links
+schräg links,track1,1,0,0.056,links
+schräg links,track2,0,0,0.029,links
+schräg links,track2,1,0,0.009,links
+schräg links,t1_breit_sanft,0,0,0.106,links
+schräg links,t1_breit_sanft,1,0,0.057,links
+schräg links,t2_normal,0,0,0.056,links
+schräg links,t2_normal,1,0,0.058,links
+schräg links,t3_schmal,0,0,0.033,links
+schräg links,t3_schmal,1,0,0.057,links
+schräg links,t4_sehr_schmal,0,0,0.031,links
+schräg links,t4_sehr_schmal,1,0,0.033,links
+schräg links,t5_kurvig,0,0,0.08,links
+schräg links,t5_kurvig,1,0,0.106,links
+schräg links,t6_schmal_kurvig,0,0,0.057,links
+schräg links,t6_schmal_kurvig,1,0,0.033,links
+vorne,track1,0,1,1.0,
+vorne,track1,1,1,1.0,
+vorne,track2,0,0,0.032,links
+vorne,track2,1,0,0.431,rechts
+vorne,t1_breit_sanft,0,1,1.0,
+vorne,t1_breit_sanft,1,1,1.0,
+vorne,t2_normal,0,1,1.0,
+vorne,t2_normal,1,1,1.0,
+vorne,t3_schmal,0,0,0.132,links
+vorne,t3_schmal,1,0,0.857,links
+vorne,t4_sehr_schmal,0,1,1.0,
+vorne,t4_sehr_schmal,1,1,1.0,
+vorne,t5_kurvig,0,0,0.633,links
+vorne,t5_kurvig,1,0,0.278,rechts
+vorne,t6_schmal_kurvig,0,0,0.106,links
+vorne,t6_schmal_kurvig,1,0,0.406,rechts
+schräg rechts,track1,0,0,0.033,rechts
+schräg rechts,track1,1,0,0.082,rechts
+schräg rechts,track2,0,0,0.033,rechts
+schräg rechts,track2,1,0,0.006,rechts
+schräg rechts,t1_breit_sanft,0,0,0.057,rechts
+schräg rechts,t1_breit_sanft,1,0,0.032,rechts
+schräg rechts,t2_normal,0,0,0.056,rechts
+schräg rechts,t2_normal,1,0,0.032,rechts
+schräg rechts,t3_schmal,0,0,0.033,rechts
+schräg rechts,t3_schmal,1,0,0.031,rechts
+schräg rechts,t4_sehr_schmal,0,0,0.032,rechts
+schräg rechts,t4_sehr_schmal,1,0,0.031,rechts
+schräg rechts,t5_kurvig,0,0,0.055,rechts
+schräg rechts,t5_kurvig,1,0,0.081,rechts
+schräg rechts,t6_schmal_kurvig,0,0,0.031,rechts
+schräg rechts,t6_schmal_kurvig,1,0,0.056,rechts
+rechts,track1,0,0,0.033,rechts
+rechts,track1,1,0,0.008,rechts
+rechts,track2,0,0,0.033,rechts
+rechts,track2,1,0,0.006,rechts
+rechts,t1_breit_sanft,0,0,0.056,rechts
+rechts,t1_breit_sanft,1,0,0.033,rechts
+rechts,t2_normal,0,0,0.056,rechts
+rechts,t2_normal,1,0,0.032,rechts
+rechts,t3_schmal,0,0,0.033,rechts
+rechts,t3_schmal,1,0,0.032,rechts
+rechts,t4_sehr_schmal,0,0,0.033,rechts
+rechts,t4_sehr_schmal,1,0,0.031,rechts
+rechts,t5_kurvig,0,0,0.055,rechts
+rechts,t5_kurvig,1,0,0.082,rechts
+rechts,t6_schmal_kurvig,0,0,0.031,rechts
+rechts,t6_schmal_kurvig,1,0,0.057,rechts

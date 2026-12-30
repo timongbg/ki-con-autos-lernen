@@ -125,10 +125,42 @@ def test_stationen_vollstaendig():
         assert stationen.STATIONEN[n]["titel"] and stationen.EINFUEHRUNG[n] and stationen.EINFUEHRUNG_FACH[n]
         satz, zeilen, fach = stationen.LEKTION[n]
         assert satz and zeilen and fach
-    # Tipp-Fragen vor Station 3: zu jeder Wahl im Menue eine Frage mit drei Antworten (Tasten 1 2 3)
-    for art in ("schummeln", "augen"):
-        satz, frage, antworten = stationen.TIPP_FRAGEN[art]
-        assert satz and frage.endswith("?") and len(antworten) == 3
+    # Station 3: zu jedem Experiment Tipp-Frage, Aufloesung und eine Vorfuehrung
+    import experimente
+    assert set(stationen.EXPERIMENTE) == set(experimente.ABLAUF)
+    for e in stationen.EXPERIMENTE.values():
+        assert e["frage"].endswith("?") and len(e["antworten"]) == 3 and 0 <= e["richtig"] < 3 and e["warum"] and e["echt"]
+
+
+def test_experimente_zeigen_was_im_text_steht():
+    """Station 3: Die gespeicherten Netze tun, was die Aufloesung behauptet."""
+    import experimente as ex
+    def fahre(fahrer, frames=2000):
+        while fahrer.auto.lebt and fahrer.auto.frames < frames:
+            fahrer.schritt()
+        return fahrer
+    def netz(genom):
+        return neat.nn.FeedForwardNetwork.create(genom, config).activate
+    config = ex._neat_config()
+    ordner = lambda n: os.path.join(ex.ORDNER, n)
+    # 1. Kreisen bringt mehr Meter als die Runde, und niemand faehrt dabei ins Ziel
+    daten, platz = ex._lade("kreisen"), Strecke(ordner("parkplatz"))
+    kreis = fahre(ex.Fahrer(netz(daten["beste"][2]), platz, None, kreisen_erlaubt=True), ex.KREIS_FRAMES)
+    runde = fahre(ex.Fahrer(netz(daten["normal"]), platz, None, kreisen_erlaubt=True), ex.KREIS_FRAMES)
+    assert kreis.auto.lebt and runde.auto.runde_fertig and kreis.weg > 2 * runde.weg
+    # 2. Alle Augen offen: Runde. Ein Auge zu: Crash
+    genom, _ = ex.augen_netz()
+    for blind in (set(), {1}, {2}, {3}):
+        f = ex.Fahrer(netz(genom), Strecke("track2"), None)
+        f.blind = blind
+        assert fahre(f).auto.runde_fertig == (not blind)
+    # 3. und 4. Vergleichsnetz schafft beides, das andere nur das Geuebte
+    for name, alt, neu, sicht in (("einseitig", Strecke(ordner("oval")), Strecke(ordner("oval"), rueckwaerts=True), "augen"),
+                                  ("auswendig", Strecke("track2"), Strecke(ordner("baustelle")), "ort")):
+        daten = ex._lade(name)
+        for wer, s, erwartet, sinn in (("problem", alt, True, sicht), ("problem", neu, False, sicht),
+                                       ("vergleich", neu, True, "augen")):
+            assert fahre(ex.Fahrer(ex._beispielnetz(daten[wer]), s, None, sicht=sinn)).auto.runde_fertig == erwartet, (name, wer)
 
 
 def test_lernen_aus_beispielen():

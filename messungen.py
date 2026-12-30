@@ -57,8 +57,8 @@ lernrunden: Wie viele Lernrunden sind gut? Andere Testfahrten und andere Startge
            Alle Zeiten zu Station 2 (30 s, 15 s) sind Spielzeit: 60 Bilder = 1 s. In der Zeitlupe dauert es laenger.
 bremse:    Station 1 wurde absichtlich langsamer eingestellt. Welche Einstellung bremst? 4 Faelle (Startwerte und
            Mutationen je gross oder klein), je Samen ein Lauf bis zur ersten ganzen Runde. -> messdaten/bremse*.csv
-uebung:    Braucht die Evolution die unsichtbaren Uebungsfahrten (rueckwaerts, schmaler)? Je Samen 0-9 einmal
-           mit allen 4 Fahrten und einmal nur mit der sichtbaren, 40 Versuche auf track2, dann track1 und
+uebung:    Bis zum 30.12. uebten die Autos in jedem Versuch zusaetzlich unsichtbar rueckwaerts und mit enger Strasse.
+           Was bringt das auf fremden Strecken? Je Samen 0-9 einmal mit allen 4 Fahrten und einmal nur mit der sichtbaren, 40 Versuche auf track2, dann track1 und
            die 6 Teststrecken vorwaerts und rueckwaerts. -> messdaten/uebungsfahrten.csv
 """
 import io
@@ -638,7 +638,7 @@ def messe_lernrunden(laeufe=20):
 
 
 def messe_uebung(versuche=40):
-    """Evolution mit und ohne die unsichtbaren Uebungsfahrten, getestet auf nie gesehenen Strecken."""
+    """Evolution mit und ohne die zusaetzlichen Uebungsfahrten, getestet auf nie gesehenen Strecken."""
     from sim import Strecke
     namen = ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken")) if p.endswith(".png")]
     print(f"Uebungsfahrten: Samen {SAMEN[0]}-{SAMEN[-1]}, je {versuche} Versuche, mit und ohne", flush=True)
@@ -646,8 +646,8 @@ def messe_uebung(versuche=40):
     for modus in ("alle_4", "nur_sichtbar"):
         for samen in SAMEN:
             train.lade_strecke(["track2"])
-            if modus == "nur_sichtbar":
-                train.laeufe = [train.laeufe[0]]
+            if modus == "alle_4":   # frueher in Station 1: zusaetzlich unsichtbar andersherum und mit enger Strasse
+                train.laeufe = [Strecke("track2", rueckwaerts=r, schmaler=s) for s in (0, train.SCHMALER) for r in (False, True)]
             population = neat.Population(config, seed=samen)
             with contextlib.redirect_stdout(io.StringIO()):
                 population.run(train.bewerte, versuche)
@@ -788,8 +788,6 @@ def messe_lernkurve(versuche=40):
                 "samen": samen, "versuch": len(train.verlauf),
                 "bester_anteil": round(train.verlauf[-1], 4),
                 "mittel_anteil": round(sum(a.anteil() for a in sichtbar) / len(sichtbar), 4),
-                "bester_schnitt_4_fahrten": round(max(sum(autos[i].anteil() for autos in alle) / len(alle)
-                                                      for i in range(len(genomes))), 4),
                 "rundenzeit_s": "" if train.rundenzeiten[-1] is None else round(train.rundenzeiten[-1], 2),
                 "arten": len(population.species.species),
                 "versteckte_knoten": versteckt,

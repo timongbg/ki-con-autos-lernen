@@ -2,7 +2,7 @@
 
   1  Ohne Beispiele:      Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
   2  Mit Beispielen:      Besucher faehrt vor, die KI sortiert die Lagen (sortieren.py), ein Netz macht ihn nach (beispiele.py)
-  3  Wo KI scheitert:      Schummel-Belohnung (train.py) oder Augen zuhalten (augen.py)
+  3  Wo KI scheitert:      vier Experimente zum Tippen und Zusehen (experimente.py)
 
 Jede Station beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
 Hier stehen nur die Bildschirme (Menue, Einfuehrung, Lektion); den Ablauf steuert start.py.
@@ -28,8 +28,8 @@ STATIONEN = {
         "kurz": ["Du fährst vor.", "Eine KI schaut dir zu", "und macht dich nach.", "Wenn nötig, korrigierst du sie."],
         "fach": "Überwachtes Lernen, dazu Clustering"},
     3: {"titel": "Wo KI scheitert",
-        "kurz": ["Schummle bei der Belohnung", "oder halte einem Auto", "ein Auge zu.", "Was passiert dann?"],
-        "fach": "Reward Hacking, Ablation"},
+        "kurz": ["Vier kurze Experimente.", "Du tippst, was passiert,", "dann siehst du es", "und erfährst, warum."],
+        "fach": "Reward Hacking, Ablation, Data Bias, Overfitting"},
 }
 
 EINFUEHRUNG = {
@@ -47,24 +47,28 @@ EINFUEHRUNG = {
         "Macht es Fehler, lenkst du mit und zeigst ihm, was richtig ist.",
         "",
         "Tipp: Fahr sauber. Die KI kann auch deine Fehler lernen."],
-    3: ["Eine KI lernt genau das, wofür sie Punkte bekommt.",
+    3: ["Vier Experimente, jedes dauert etwa eine halbe Minute.",
+        "Erst tippst du, was passiert. Dann siehst du es.",
+        "Danach steht hier, warum es so kam.",
         "",
-        "Schummeln: Punkte gibt es nur fürs Nicht-Crashen. Was lernen sie?",
-        "Augen zuhalten: Schalte Augen ab. Fährt das Auto dann noch?"],
+        "Falsch belohnt: Die Punkte zählen das Falsche.",
+        "Auge zu: Ein Sensor fällt aus.",
+        "Einseitig geübt: In den Beispielen fehlt etwas.",
+        "Auswendig gelernt: Die Strecke ändert sich."],
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
     2: "Sortieren: Clustering (k-Means). Lernen: Netz 5-8-2, Backpropagation und Gradientenabstieg (Adam)",
-    3: "Reward Hacking: die KI nutzt eine schlecht gewählte Belohnung aus",
+    3: "Die Netze sind vorher trainiert und werden hier abgespielt.",
 }
 
 LEKTION = {
     1: ("Eine KI kann ohne Beispiele lernen.",
-        ["Sie braucht ein Ziel (weit kommen) und viele Fahrten:",
-         "200 in jedem Versuch, nämlich 50 Autos mal 4 Fahrten.",
-         "Die Evolution behält, was klappt, und probiert Neues aus.",
-         "Sie übt jede Strecke auch andersherum und mit enger Straße.",
-         "So lernt sie eher eine Regel als eine Strecke."],
+        ["Versuch 1 ist reiner Zufall. Alle Autos fliegen raus.",
+         "Die besten bekommen Kinder: gemischt und leicht verändert.",
+         "So bleibt erhalten, was klappt. Jeder Versuch sind 50 Fahrten.",
+         "Das Netz lernt eine Regel: Bei welchem Abstand wohin lenken?",
+         "Die hilft oft auch auf fremden Strecken, aber nicht immer."],
         "Fachbegriffe: Neuroevolution (hier NEAT). Wie Reinforcement Learning lernt sie aus Belohnung statt aus Beispielen."),
     2: ("Eine KI kann aus Beispielen lernen.",
         ["In Station 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
@@ -73,23 +77,68 @@ LEKTION = {
          "Neue Situationen sind schwer. Dann helfen mehr Beispiele.",
          "Sortieren allein bringt ihr das Fahren nicht bei."],
         "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Mitlenken ist an DAgger angelehnt."),
-    3: ("Eine KI lernt, was belohnt wird, nicht was gemeint ist.",
-        ["Beim Schummeln gibt jede Sekunde Fahrt Punkte.",
-         "Wer schnell im Ziel ist, bekommt weniger. Also kriechen sie.",
-         "Schaltet man ein Auge ab, sieht man, ob das Gehirn es braucht."],
-        "Fachbegriffe: Reward Hacking (Specification Gaming), Ablation (erklärbare KI)."),
+    3: ("Eine KI macht, was sie gelernt hat, nicht was du meinst.",
+        ["Falsche Belohnung: Sie sammelt Punkte statt ans Ziel zu kommen.",
+         "Fehlende Beispiele: Was sie nie gesehen hat, kann sie oft nicht.",
+         "Auswendig gelernt: Ändert sich die Welt, liegt sie daneben.",
+         "Von selbst merkt sie das nicht. Darum muss man sie testen."],
+        "Fachbegriffe: Reward Hacking, Ablation, Data Bias, Overfitting"),
 }
 
 
-# Erst tippen, dann ausprobieren (Predict-Observe-Explain, White & Gunstone 1992; "Predict" in PRIMM):
-# Wer vorher eine Vermutung abgibt, schaut genauer hin und merkt, wenn die KI ihn ueberrascht.
-TIPP_FRAGEN = {
-    "schummeln": ("Punkte gibt es gleich nur noch fürs Nicht-Crashen.", "Was lernen die Autos dann?",
-                  ["Schneller fahren", "Ganz langsam kriechen", "Im Kreis fahren"]),
-    "augen": ("Du hältst einem fertig trainierten Auto ein Auge zu.", "Was passiert dann?",
-              ["Es fährt weiter wie vorher", "Es fährt etwas schlechter", "Es crasht bald"]),
+# Station 3: vier Experimente (Ablauf und Netze: experimente.py). Erst tippen, dann zusehen, dann die Aufloesung
+# (Predict-Observe-Explain, White & Gunstone 1992; "Predict" in PRIMM): Wer vorher eine Vermutung abgibt, schaut genauer
+# hin und merkt, wenn die KI ihn ueberrascht. Alle Zahlen in den Texten stehen in docs/messungen.md.
+EXPERIMENTE = {
+    "kreisen": {
+        "knopf": "Falsch belohnt", "satz": "Die Autos bekommen Punkte für jeden gefahrenen Meter.", "frage": "Was lernen sie?",
+        "antworten": ["Schnelle Runden fahren", "Im Kreis fahren", "Ganz langsam kriechen"], "richtig": 1,
+        "titel": "Sie fahren im Kreis",
+        "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
+                  "Kreisen bringt in 15 Sekunden mehr als doppelt so viel.",
+                  "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
+                  "In 30 von 30 Trainings lernten sie das Kreisen."],
+        "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele am Rand. "
+                "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
+        "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
+    "augen": {
+        "knopf": "Auge zu", "satz": "Ein fertiges Auto fährt sauber. Dann halten wir ihm das Auge schräg links zu.",
+        "frage": "Was passiert?",
+        "antworten": ["Es fährt weiter wie vorher", "Es fährt links von der Straße", "Es fährt rechts von der Straße"], "richtig": 1,
+        "titel": "Es fährt zur blinden Seite",
+        "warum": ["Das zugehaltene Auge meldet: alles frei. Also lenkt es dorthin.",
+                  "Das Netz merkt nicht, dass ein Auge fehlt.",
+                  "Ist vorne zu, bremst es vor der Kurve nicht.",
+                  "Gleicher Start, gleiches Netz: Es crasht immer an derselben Stelle.",
+                  "Dieses Netz ist ausgesucht. Andere kommen ohne manches Auge aus."],
+        "echt": "Wozu das gut ist: Man schaltet einen Teil ab und sieht, wofür die KI ihn braucht.",
+        "fach": "Fachbegriffe: Ablation, Sensorausfall"},
+    "einseitig": {
+        "knopf": "Einseitig geübt", "satz": "Rot hat nur Linkskurven geübt. Jetzt kommt die erste Rechtskurve.",
+        "frage": "Was macht das Auto?",
+        "antworten": ["Es lenkt einfach andersherum", "Es bremst und tastet sich vor", "Es fährt geradeaus oder links raus"], "richtig": 2,
+        "titel": "Es fährt raus",
+        "warum": ["In seinen Beispielen kam nie eine Rechtskurve vor.",
+                  "Dass rechts nur gespiegelt ist, weiß das Netz nicht.",
+                  "Grün hat beides geübt, mit gleich vielen Beispielen.",
+                  "30 Versuche: Rot schaffte rechtsherum 0 Runden, Grün 23."],
+        "echt": "In echt: 2018 erkannten Programme das Geschlecht auf Fotos dunkelhäutiger Frauen bis zu 34,7 % falsch, "
+                "bei hellhäutigen Männern höchstens 0,8 % (Gender Shades). Beispiele müssen alle Fälle zeigen.",
+        "fach": "Fachbegriff: Data Bias (Verzerrung durch einseitige Daten)"},
+    "auswendig": {
+        "knopf": "Auswendig gelernt", "satz": "Rot hat keine Augen. Es weiß nur, wo es gerade ist. Nun wird eine Kurve verlegt.",
+        "frage": "Was macht Rot?",
+        "antworten": ["Es folgt der neuen Straße", "Es fährt dort, wo früher Straße war", "Es bleibt stehen"], "richtig": 1,
+        "titel": "Es fährt die alte Straße",
+        "warum": ["Rot hat gelernt: An diesem Ort lenke ich so.",
+                  "Die neue Straße kann es nicht sehen.",
+                  "Grün sieht Abstände. Seine Regel passt auch hier.",
+                  "30 Netze pro Farbe: Rot schaffte die Baustelle 0 mal, Grün 30 mal."],
+        "echt": "Darum prüft man eine KI immer mit Beispielen, die sie beim Üben nicht gesehen hat.",
+        "fach": "Fachbegriffe: Overfitting, Generalisierung, Distribution Shift"},
 }
-TIPP = {}   # letzter Tipp je Station, wird in der Lektion gezeigt
+gesehen = set()   # welche Experimente dieser Besucher schon hatte (start.py leert das im Menue)
+TIPP = {}         # letzter Tipp je Experiment
 
 
 class DekoRennen:
@@ -317,9 +366,10 @@ def menue():
 
 def einfuehrung(station, hat_strecke, hat_kamera):
     """Erklaerung der Station und Auswahl, wie es weitergeht. Gibt zurueck:
-    "malen", "backup", "scan", "weiter" (letzte Strecke), "schummeln", "augen" oder "menue"."""
+    "malen", "backup", "scan", "weiter" (letzte Strecke), ein Experiment (Station 3) oder "menue"."""
     if station == 3:
-        wahl = [("Schummeln", pygame.K_c, "schummeln"), ("Augen zuhalten", pygame.K_g, "augen")]
+        wahl = [(e["knopf"] + (" (gesehen)" if art in gesehen else ""), pygame.K_1 + i, art)
+                for i, (art, e) in enumerate(EXPERIMENTE.items())]
     else:
         wahl = [("Strecke malen", pygame.K_m, "malen"), ("Fertige Strecke", pygame.K_b, "backup")]
         if hat_kamera:
@@ -347,25 +397,56 @@ def einfuehrung(station, hat_strecke, hat_kamera):
 
 
 def tipp(art):
-    """Vor dem Ausprobieren: Besucher tippt, was passieren wird. Gibt "weiter" oder "menue" (zurueck) zurueck."""
-    satz, frage, antworten = TIPP_FRAGEN[art]
-    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 290 + i * 68, TAFEL - 64, 56), gross=True)
-               for i, t in enumerate(antworten)]
+    """Vor dem Zusehen: Besucher tippt, was passieren wird. Gibt "weiter" oder "menue" (zurueck) zurueck."""
+    e = EXPERIMENTE[art]
+    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 310 + i * 68, TAFEL - 64, 56), gross=True)
+               for i, t in enumerate(e["antworten"])]
     knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (32, 642, 170, 44)))
 
     def zeichne(maus):
         _tafel()
         _kopfzeile("Was glaubst du?", 3)
-        y = _absatz(satz, 34, 166, train.font, TEXT)
-        _absatz(frage, 34, y + 10, train.font_hud, GOLD)
-        _absatz("Falsch tippen ist okay. Am Ende siehst du deinen Tipp nochmal.", 34, 500, train.font_klein, GRAU)
+        y = _absatz(e["satz"], 34, 166, train.font, TEXT)
+        _absatz(e["frage"], 34, y + 10, train.font_hud, GOLD)
+        _absatz("Falsch tippen ist okay. Gleich siehst du es.", 34, 524, train.font_klein, GRAU)
         train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     wahl = _warte(zeichne, knoepfe)
     if wahl == "menue":
         return "menue"
-    TIPP[3] = antworten[wahl]
+    TIPP[art] = wahl
     return "weiter"
+
+
+def aufloesung(art):
+    """Nach dem Zusehen: Was war los, und warum? Gibt das naechste Experiment, "nochmal", "selbst", "intro" (Auswahl)
+    oder "lektion" (alle gesehen) zurueck."""
+    e = EXPERIMENTE[art]
+    gesehen.add(art)
+    offen = [a for a in EXPERIMENTE if a not in gesehen]
+    knoepfe = [Knopf(f"Weiter: {EXPERIMENTE[offen[0]]['knopf']}" if offen else "Was habe ich gelernt?", pygame.K_RETURN,
+                     offen[0] if offen else "lektion", (32, 586, 380, 50), gross=True),
+               Knopf("Nochmal ansehen", pygame.K_r, "nochmal", (426, 586, 262, 50)),
+               Knopf("Auswahl", pygame.K_BACKSPACE, "intro", (32, 646, 170, 40))]
+    if art == "augen":
+        knoepfe.append(Knopf("Selbst Augen zuhalten", pygame.K_g, "selbst", (426, 646, 262, 40)))
+    richtig = TIPP.get(art) == e["richtig"]
+
+    def zeichne(maus):
+        _tafel()
+        _kopfzeile(e["titel"], 3)
+        y = 134
+        if art in TIPP:
+            schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "stimmt nicht."), (34, y),
+                     train.font, train.GRUEN if richtig else GOLD)
+        y += 42
+        for z in e["warum"]:
+            y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 9
+        y = _kasten(e["echt"], y - 6, TEXT, rand=GOLD)
+        _absatz(e["fach"], 34, y + 12, train.font_klein, FACH)
+        train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+
+    return _warte(zeichne, knoepfe)
 
 
 def _prozent(x):
@@ -408,10 +489,7 @@ def lektion(station):
         y = _absatz(fach, 34, y + 10, train.font_klein, FACH)
         if ergebnis:
             y = _kasten(ergebnis, y, TEXT, rand=GOLD)
-        if getippt:
-            _kasten(f"Dein Tipp vorher: „{getippt}“. Passt das zu dem, was du gesehen hast?", y, GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
-    getippt = TIPP.pop(station, None)
     ergebnis = dein_ergebnis(station)
     return _warte(zeichne, knoepfe)
