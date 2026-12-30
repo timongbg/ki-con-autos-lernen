@@ -56,10 +56,11 @@
 \newcommand{\zeile}[3]{{\winzig\color{grau}#1} & \rule[-3.6mm]{0pt}{12.6mm}#2 & \rule[-3.6mm]{0pt}{12.6mm}#3\\ \hline}
 \newcommand{\pfeil}{\hspace{2.5mm}\tikz[baseline=-5.6mm]{\fill (0,-0.9mm) rectangle (6mm,0.9mm); \fill (5.5mm,-3.2mm) -- (11mm,0) -- (5.5mm,3.2mm) -- cycle;}\hspace{2.5mm}}
 % Ergebnis: {Titel}{grosse Zahl}{Zusatz}{Diagramm}
+\newlength{\links}\setlength{\links}{92mm}
 \newcommand{\ergline}{\gdef\ergline{\linieoben\vspace{2.5mm}}}
 \newcommand{\ergebnis}[4]{%
   \ergline
   {\cond\fontsize{36}{38}\selectfont #1\par}\vspace{1mm}
-  \noindent\begin{minipage}[c]{92mm}\RaggedRight{\cond\color{rot}\fontsize{62}{62}\selectfont #2\par}\vspace{1.5mm}{\winzig #3\par}\end{minipage}\hfill
-  \begin{minipage}[c]{160mm}\raggedleft #4\end{minipage}\par}
+  \noindent\begin{minipage}[c]{\links}\RaggedRight{\cond\color{rot}\fontsize{62}{62}\selectfont #2\par}\vspace{1.5mm}{\winzig #3\par}\end{minipage}\hfill
+  \begin{minipage}[c]{\dimexpr\linewidth-\links-3mm}\raggedleft #4\end{minipage}\par}
 \input{werte.tex}
