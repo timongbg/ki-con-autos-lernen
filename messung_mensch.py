@@ -16,7 +16,7 @@ ueben:     Netz scheitert: 5 oder 10 s nachueben, 4 Punkte vor dem Crash oder ab
 duell:     Wie geht das Duell (duell.py) im Schnitt aus? Je Lauf ein NEAT-Training mit 20 Versuchen und ein Netz aus 30 s
            Vorfahren. Dann eine Runde auf der geuebten Strecke und auf 6 fremden (teststrecken/).
 fair:      Duell bei gleicher Fahrzeit: NEAT uebt nur, bis alle Autos zusammen so lange gefahren sind wie der Testfahrer
-           (30 s bis 3 min auf der Uhr, dazu 10 min). Dann eine Runde des besten Netzes bis dahin gegen das Netz aus Beispielen.
+           (30 s bis 5 min auf der Uhr, dazu 10 min). Dann eine Runde des besten Netzes bis dahin gegen das Netz aus Beispielen.
 Gemessen wird immer: Schafft das Netz die ganze Runde? Ergebnis: messdaten/mensch_*.csv
 """
 import csv
@@ -240,7 +240,7 @@ def messe_duell(laeufe=4):
           f"Crashs beim Vorfahren {median(x['crashs_vorfahren'] for x in eigene)}", flush=True)
 
 
-FAIR_SEKUNDEN = (30, 60, 120, 180, 600)      # auf der Uhr, in der Zeitlupe des Spiels
+FAIR_SEKUNDEN = (30, 60, 120, 180, 240, 300, 600)      # auf der Uhr, in der Zeitlupe des Spiels
 
 
 def _fair_lauf(auftrag):

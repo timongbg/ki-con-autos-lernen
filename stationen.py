@@ -43,7 +43,8 @@ EINFUEHRUNG = {
         "Erst tut sich wenig, dann kommen sie weiter. Ohne Beispiel!",
         "",
         "Wo sollen sie fahren?"],
-    2: ["Jetzt bist du der Lehrer: Du fährst bis zu 50 Sekunden mit W A S D.",
+    2: ["Jetzt bist du der Lehrer: Du fährst mit W A S D vor.",
+        "Wie lange, wählst du gleich selbst.",
         "Jeder Moment wird ein Beispiel: was die Augen sehen, was du tust.",
         "Erst sortiert die KI diese Situationen, ohne deine Tasten zu sehen.",
         "Dann lernt ein Netz von dir. Autos zeigen, was es schon kann:",
@@ -402,8 +403,9 @@ def einfuehrung(station, hat_strecke, hat_kamera):
             wahl.insert(0, ("Letzte Strecke", pygame.K_RETURN, "weiter"))
     if station == 4 and hat_strecke:
         import duell
-        if duell.netz_vorhanden():   # du kommst aus Station 2: gleich mit diesem Netz, oder nochmal vorfahren
-            wahl[0:1] = [("Netz aus Station 2", pygame.K_RETURN, "weiter"), ("Neu vorfahren", pygame.K_v, "vorfahren")]
+        wahl[0] = ("Vorfahren", pygame.K_RETURN, "vorfahren")   # auf der letzten Strecke, mit Zeitwahl
+        if duell.netz_vorhanden():   # du kommst aus Station 2 (oder einem Duell): auch gleich mit diesem Netz
+            wahl[0:1] = [("Neu vorfahren", pygame.K_RETURN, "vorfahren"), ("Letztes Netz", pygame.K_l, "weiter")]
     kb, kh, ky = (TAFEL - 64 - 14) // 2, 56, 500
     if len(wahl) > 4:
         kh, ky = 46, 466
@@ -494,25 +496,33 @@ def aufloesung(art):
     return _warte(zeichne, knoepfe)
 
 
-def fahrzeit_wahl():
-    """Vor dem Duell: Wie lange willst du vorfahren? Gibt die Sekunden zurueck oder "intro" (zurueck)."""
-    import duell
-    texte = {30: "30 Sekunden", 60: "1 Minute", 120: "2 Minuten", 180: "3 Minuten"}
-    knoepfe = [Knopf(texte[s] + (" (Enter)" if s == 120 else ""), pygame.K_1 + i, s, (32 + (i % 2) * 335, 400 + (i // 2) * 72, 321, 58), gross=True)
-               for i, s in enumerate(duell.VORFAHREN)]
+MINUTEN = (1, 2, 3, 4, 5)   # Auswahl, auf der Uhr. Taste = Zahl der Minuten
+FAHRZEIT_TEXT = {
+    2: ["Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
+        "Längeres Vorfahren gibt mehr Beispiele. Schneller wird das Netz dadurch nicht: Es übernimmt dein Gas.",
+        "Danach kannst du neu vorfahren und eine andere Zeit wählen."],
+    4: ["Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
+        "NEAT darf zuerst genauso lange üben wie du: Die Fahrzeit all seiner Autos zählt zusammen.",
+        "Danach übt NEAT viel länger. So siehst du, was mehr Übung bringt."],
+}
+
+
+def fahrzeit_wahl(station):
+    """Station 2 und Duell: Wie lange willst du vorfahren? Gibt die Sekunden zurueck oder "intro" (zurueck)."""
+    wahl = [("30 Sekunden", pygame.K_0, 30)] + [(f"{m} Minute" + "n" * (m > 1) + (" (Enter)" if m == 2 else ""), pygame.K_0 + m, 60 * m)
+                                                for m in MINUTEN]
+    knoepfe = [Knopf(t, k, w, (32 + (i % 2) * 335, 400 + (i // 2) * 68, 321, 56), gross=True) for i, (t, k, w) in enumerate(wahl)]
     unsichtbar = Knopf("", pygame.K_RETURN, 120, (0, 0, 0, 0))
     zurueck = Knopf("Zurück", pygame.K_BACKSPACE, "intro", (32, 642, 170, 44))
 
     def zeichne(maus):
         _tafel()
-        _kopfzeile("Wie lange übst du?", 4)
+        _kopfzeile("Wie lange fährst du vor?", station)
         y = 162
-        for z in ("Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
-                  "NEAT darf zuerst genauso lange üben wie du: Die Fahrzeit all seiner Autos zählt zusammen.",
-                  "Danach übt NEAT viel länger. So siehst du, was mehr Übung bringt."):
-            y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 12
-        schreibe("Du fährst in Zeitlupe: 2 Minuten sind im Spiel 1,2 Minuten.", (34, 338), train.font_klein, GRAU)
-        schreibe("Mit genug Beispielen kannst du früher aufhören.", (34, 362), train.font_klein, GRAU)
+        for z in FAHRZEIT_TEXT[station]:
+            y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10
+        schreibe("Du fährst in Zeitlupe: 2 Minuten sind im Spiel 1,2 Minuten.", (34, 342), train.font_klein, GRAU)
+        schreibe("Mit genug Beispielen kannst du früher aufhören.", (34, 364), train.font_klein, GRAU)
         for k in knoepfe + [zurueck]:
             _male_knopf(k, k.rect.collidepoint(maus))
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
@@ -527,7 +537,7 @@ def duell_ergebnis(erg):
     gedreht = all(n in erg for n in ("gleich_viel", "rennen")) and (
         duell.sieger(*erg["gleich_viel"]), duell.sieger(*erg["rennen"])) == ("Netz", "NEAT")
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 630, 280, 52), gross=True),
-               Knopf("Nochmal, neu vorfahren", pygame.K_r, "vorfahren", (326, 630, 362, 52), gross=True)]
+               Knopf("Neu vorfahren", pygame.K_v, "vorfahren", (326, 630, 362, 52), gross=True)]
 
     def zeichne(maus):
         _tafel()
@@ -580,9 +590,11 @@ def dein_ergebnis(station):
 
 
 def lektion(station):
-    """Ende einer Station: "Das hast du gelernt" in einem Satz, dann zurueck ins Menue."""
+    """Ende einer Station: "Das hast du gelernt" in einem Satz. Gibt "menue" oder "beispiele" (Station 2: neu vorfahren) zurueck."""
     satz, zeilen, fach = LEKTION[station]
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 600, 280, 56), gross=True)]
+    if station == 2:
+        knoepfe.append(Knopf("Neu vorfahren", pygame.K_v, "beispiele", (326, 600, 362, 56), gross=True))
 
     def zeichne(maus):
         _tafel()

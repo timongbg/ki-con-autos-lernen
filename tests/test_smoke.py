@@ -3,6 +3,7 @@ Start:  python tests/test_smoke.py
 """
 import math
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -429,3 +430,26 @@ if __name__ == "__main__":
         t()
         print("ok  ", t.__name__)
     print(len(tests), "Tests bestanden")
+
+
+def test_fahrzeit_wahl():
+    """Station 2 und Duell: Zahl = Minuten auf der Uhr, 0 = 30 s, Enter = 2 Minuten; danach kann man neu vorfahren."""
+    code = """
+import pygame, train, beispiele, stationen
+def druecke(taste):
+    pygame.event.clear()
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=taste))
+for station in (2, 4):
+    for taste, wert in ((pygame.K_0, 30), (pygame.K_5, 300), (pygame.K_RETURN, 120), (pygame.K_BACKSPACE, "intro")):
+        druecke(taste)
+        assert stationen.fahrzeit_wahl(station) == wert, (station, taste)
+druecke(pygame.K_v)
+assert stationen.lektion(2) == "beispiele"
+beispiele.neue_tasten = lambda: [pygame.K_v]
+train.sprung = True
+assert beispiele.ki_faehrt(beispiele.Netz(1), 10)[0] == "vorfahren"
+"""
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    ordner = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run([sys.executable, "-c", code], cwd=ordner, env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr[-2000:]

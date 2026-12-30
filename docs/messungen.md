@@ -230,9 +230,11 @@ Die Uhrzeit läuft in Zeitlupe: 2 Minuten sind 72 Sekunden im Spiel. 10 Minuten 
 | 1 min | 57 von 60 | 13,7 s | 17 | 0 von 60 | 8 % | 90 |
 | 2 min | 59 von 60 | 13,7 s | 34 | 0 von 60 | 11 % | 150 |
 | 3 min | 59 von 60 | 13,7 s | 50 | 0 von 60 | 14 % | 200 |
+| 4 min | 58 von 60 | 13,7 s | 68 | 4 von 60 | 15 % | 236 |
+| 5 min | 59 von 60 | 13,7 s | 85 | 5 von 60 | 23 % | 267 |
 | 10 min | 59 von 60 | 13,6 s | 170 | 20 von 60 | 53 % | 341 |
 
-Bis 3 Minuten kommt das Netz aus Beispielen in allen 240 Rennen weiter. Längeres Vorfahren macht es nicht schneller.
+Bis 3 Minuten kommt das Netz aus Beispielen in allen 240 Rennen weiter, bei 4 und 5 Minuten (im Spiel wählbar) in je 59 von 60. Längeres Vorfahren macht es nicht schneller.
 
 Verglichen wird die Fahrzeit, nicht die Zahl der Fahrten: Eine Fahrt kann nach einer Sekunde enden oder eine ganze Runde dauern. 20 Fahrten
 wären für NEAT nicht einmal ein Versuch mit 50 Autos. Gleich ist damit nur die Fahrzeit, nicht die Information: Das Netz

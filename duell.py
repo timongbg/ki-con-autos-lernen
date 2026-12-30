@@ -28,7 +28,6 @@ VERGLEICHE = {"gleich_viel": True,    # Rennen, sobald NEAT so lange geuebt hat 
               "aufwand": True,        # Tabelle: Fahrzeit, Fahrten, Crashs, Beispiele vom Menschen
               "rennen": True,         # beide fahren gleichzeitig eine Runde auf der geuebten Strecke
               "neue_strecke": True}   # beide fahren gleichzeitig eine Strecke, die keiner kennt
-VORFAHREN = (30, 60, 120, 180)        # Auswahl in Sekunden auf der Uhr (stationen.fahrzeit_wahl)
 VERSUCHE = 20                         # gemessen: Dann hat NEAT meist die erste Runde und wird noch schneller
 ZEITRAFFER = 12                       # beim Lernen von NEAT: nur jedes 12. Bild zeichnen
 NEUE_STRECKEN = ["teststrecken/t2_normal", "teststrecken/t5_kurvig", "teststrecken/t3_schmal"]   # reihum

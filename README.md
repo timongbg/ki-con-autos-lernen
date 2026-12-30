@@ -32,7 +32,7 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 | 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
 | 2 Mit Beispielen | selbst fahren (WASD), die KI sortiert die Lagen (Clustering), ein Netz macht es nach | KI lernt aus Beispielen und kann dabei auch Fehler übernehmen (überwachtes Lernen); Sortieren allein bringt ihr das Fahren nicht bei (unüberwachtes Lernen) |
 | 3 Wo KI scheitert | vier kurze Experimente: tippen, zusehen, Auflösung | KI lernt, was belohnt wird, nicht was gemeint ist; ohne passende Beispiele oder Sensoren scheitert sie |
-| 4 Duell | NEAT (Station 1) und das Netz aus der eigenen Fahrt (Station 2) lernen dieselbe Strecke und treten gegeneinander an, erst mit gleicher Fahrzeit (30 s bis 3 min wählbar), dann nach viel mehr Übung für NEAT | Mit Beispielen reicht wenig Fahrzeit; ohne Beispiele braucht es viel mehr, dafür zählt das Tempo |
+| 4 Duell | NEAT (Station 1) und das Netz aus der eigenen Fahrt (Station 2) lernen dieselbe Strecke und treten gegeneinander an, erst mit gleicher Fahrzeit (30 s bis 5 min wählbar), dann nach viel mehr Übung für NEAT | Mit Beispielen reicht wenig Fahrzeit; ohne Beispiele braucht es viel mehr, dafür zählt das Tempo |
 
 ```
 Menü  ->  Station (Erklärung -> Spiel)  ->  E = „Das hast du gelernt“  ->  Menü   (N = nächster Besucher)
@@ -47,7 +47,7 @@ Die einzelnen Teile:
    in der gewählten Breite (schmal, normal oder breit), sie hängt also nicht vom Stift ab.
    Ohne Papier geht es auch: Mit „Strecke malen“ (Taste **M**) malt man die Strecke direkt mit der Maus (`malen.py`), Loslassen startet das Lernen.
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
-4. **Selbst fahren (Station 2):** Der Besucher fährt die Strecke 30 Sekunden Spielzeit (1800 Bilder, wegen der Zeitlupe 50 Sekunden auf der Uhr) mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
+4. **Selbst fahren (Station 2):** Der Besucher wählt, wie lange er vorfährt (30 Sekunden bis 5 Minuten auf der Uhr, im Spiel wegen der Zeitlupe 0,6-mal so viel), und fährt mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
    per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
    Strecke an, übt ab dort noch einmal, und sie lernt neu aus allen Beispielen.
 5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 10 bis 30 Sekunden zu, danach

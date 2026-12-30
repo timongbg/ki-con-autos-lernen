@@ -7,7 +7,7 @@ Im Spiel: Station 2 im Menue von start.py.
 
 Ablauf:
   1. Selbst fahren:  A/D (oder Pfeil links/rechts) = lenken, W (hoch) = Gas, S (runter) = bremsen, Enter = fertig
-                     (sonst nach 1800 Bildern: 30 s Spielzeit, in der Zeitlupe 50 s auf der Uhr)
+                     (sonst nach der gewaehlten Zeit: 30 s bis 5 min auf der Uhr, im Spiel wegen der Zeitlupe 0,6-mal so viel)
   2. Sortieren:      k-Means gruppiert die Lagen ohne deine Tasten (sortieren.py, unueberwacht)
   3. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
   4. KI faehrt:      das gelernte Netz faehrt einmal allein, dann bleibt das Bild stehen.  E = zurueck
@@ -29,7 +29,7 @@ import train
 from train import schreibe, GOLD, GRUEN, TEXT, GRAU
 from sim import Auto, SENSOR_WINKEL
 
-FAHRZEIT = 30 * train.FPS   # so viele Frames darf man selbst fahren (30 s Spielzeit; mit ZEITLUPE 50 s auf der Uhr)
+FAHRZEIT = 30 * train.FPS   # Fahrzeit in den Messungen (30 s Spielzeit). Im Spiel waehlt man sie selbst (stationen.fahrzeit_wahl)
 MIN_BEISPIELE = 120         # weniger als 2 s Fahrt: zu wenig zum Lernen
 GENUG = 10 * train.FPS       # erst ab 10 s Spielzeit darf man "Fertig" druecken: nach 2 s Vorfahren schafft die KI
                             # nur 10 von 60 Runden, nach 10 s 53 von 60 (messungen.py lerntempo)
@@ -302,6 +302,7 @@ def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die K
 
 
 FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ zum Streifen)
+NEU_KNOPF = pygame.Rect(16, 514, 328, 42)
 
 
 def zeichne_fertig_knopf(genug):
@@ -652,7 +653,7 @@ ZULETZT = {"ergebnisse": [], "beispiele": 0, "fahrten": 0, "crashs": 0, "daten":
 
 def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
     """Schritt 4: Das gelernte Netz faehrt einmal allein, danach bleibt das Bild stehen. altes: das Netz von vor dem
-    Ueben, faehrt blass mit. Gibt ("ueben" oder "zurueck", Auto am Ende) zurueck."""
+    Ueben, faehrt blass mit. Gibt ("ueben", "zurueck" oder "vorfahren", Auto am Ende) zurueck."""
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
     train.sprung = False
     beste = getattr(netz, "anteil", 0.0)
@@ -662,6 +663,7 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
     while True:
         tasten = neue_tasten()
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        neu_geklickt = any(NEU_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
         train.klicks.clear()
         fertig = not auto.lebt
         weiter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt
@@ -669,6 +671,8 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
             ueben, ende = pygame.K_k in tasten, weiter or pygame.K_e in tasten
         else:
             ueben, ende = weiter and fertig, pygame.K_e in tasten
+        if fertig and (pygame.K_v in tasten or neu_geklickt):
+            return "vorfahren", auto
         if ueben or ende:
             verlauf.append(beste)
             return "ueben" if ueben else "zurueck", auto
@@ -718,6 +722,13 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
             zeichne_knopf("Diese Kurve üben", "zeig ihr, wie es geht")
             zeilen_unten(["Hier ist sie gescheitert", "Vielleicht fehlen ihr gute Beispiele für",
                           "diese Stelle. Du kannst sie ihr zeigen:", "Du startest kurz davor oder wo du willst."])
+        if fertig:
+            r = NEU_KNOPF.move(train.strecke.breite, 0)
+            ueber = r.collidepoint(pygame.mouse.get_pos())
+            pygame.draw.rect(train.fenster, train.KANTE if ueber else train.KARTE, r, border_radius=10)
+            pygame.draw.rect(train.fenster, GOLD if ueber else train.KANTE, r, 2, border_radius=10)
+            breite = train.taste_kaestchen("V", r.x + 16, r.y + 9)
+            schreibe("Neu vorfahren, Zeit wählen", (r.x + 28 + breite, r.y + 11), train.font_klein, TEXT)
         train.leiste(([("K", "Kurve üben") if auto.runde_fertig else ("Enter", "Kurve üben"), ("R", "nochmal ansehen")]
                       if fertig else []) + [("E", "Station beenden"), ("N", "Menü"), ("Esc", "Ende")])
         if not fertig:
@@ -726,8 +737,9 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
         train.uhr.tick(train.FPS)
 
 
-def spiele(namen=None):
-    """Ganzer Ablauf auf der aktuellen Strecke (oder namen laden). Kehrt zurueck, wenn jemand E drueckt."""
+def spiele(namen=None, sekunden=120):
+    """Ganzer Ablauf auf der aktuellen Strecke (oder namen laden). sekunden: so lange darf man vorfahren, auf der Uhr.
+    Gibt "zurueck" (E) oder "vorfahren" (von vorn, mit neuer Zeitwahl) zurueck."""
     global _alter_haken
     if namen:
         train.lade_strecke(namen)
@@ -743,7 +755,7 @@ def spiele(namen=None):
         nummer = 1
         hinweis = ""
         while len(X) < MIN_BEISPIELE:
-            fahre_selbst(X, Y, spur, nummer, hinweis)
+            fahre_selbst(X, Y, spur, nummer, hinweis, zeit=round(sekunden * train.FPS * ZEITLUPE))
             nummer += 1
             # z.B. nur eine Pfeiltaste gedrueckt gehalten: jede Fahrt endet sofort im Crash, alles wird
             # weggelassen (WEG_VOR_CRASH). Ohne Beispiele kann das Netz nichts lernen -> nochmal fahren.
@@ -758,16 +770,16 @@ def spiele(namen=None):
             ZULETZT["daten"] = {"strecke": train.strecke, "netz": netz, "anzahl": len(X), "bilder": len(spur),
                                 "fahrten": ZULETZT["fahrten"], "crashs": ZULETZT["crashs"]}
             wahl, ende = ki_faehrt(netz, len(X), ergebnisse, altes)
-            if wahl == "zurueck":
-                return
+            if wahl != "ueben":
+                return wahl
             neu = 0
             while neu < MIN_BEISPIELE:
                 nr = waehle_start(ende)
                 if nr is None:   # zurueck: die Fahrt der KI nochmal zeigen
                     ergebnisse.pop()
                     wahl, ende = ki_faehrt(netz, len(X), ergebnisse, altes)
-                    if wahl == "zurueck":
-                        return
+                    if wahl != "ueben":
+                        return wahl
                     continue
                 neu += uebe(nr, X, Y, spur)
             geuebt += neu

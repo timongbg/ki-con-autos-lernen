@@ -288,14 +288,16 @@ def main():
         elif wohin == "duell_ergebnis":
             wohin = stationen.duell_ergebnis(ergebnis)
         elif wohin == "vorfahren" or (wohin == "duell" and not duell.netz_vorhanden()):
-            sekunden = stationen.fahrzeit_wahl()
+            sekunden = stationen.fahrzeit_wahl(4)
             wohin = "intro" if sekunden == "intro" else "duell_neu"
+        elif wohin == "beispiele":
+            sekunden = stationen.fahrzeit_wahl(2)
+            wohin = "intro" if sekunden == "intro" else "beispiele_los"
         elif wohin == "wuerfeln":
             population = neue_evolution(train.namen)
             wohin = "evolution"
         elif wohin == "lektion":
-            stationen.lektion(station)
-            wohin = "menue"
+            wohin = stationen.lektion(station)
         elif wohin == "malen":   # Strecke mit der Maus malen; Backspace = zurueck zur Einfuehrung
             gemalt = malen.zeichne()
             if gemalt is None:
@@ -329,16 +331,14 @@ def main():
                     augen.spiele()
                     stationen.gesehen.add("selbst")   # danach fuehrt Enter weiter statt nochmal hierher
                     wohin = "aufloesung"
-                elif wohin == "duell":   # mit dem Netz aus Station 2
+                elif wohin == "duell":   # mit dem letzten Netz auf dieser Strecke
                     ergebnis = duell.spiele()
                     wohin = "duell_ergebnis"
                 elif wohin == "duell_neu":   # erst selbst vorfahren
                     ergebnis = duell.spiele(neu_vorfahren=True, sekunden=sekunden)
                     wohin = "duell_ergebnis"
-                elif wohin == "beispiele":
-                    station = 2
-                    beispiele.spiele()
-                    wohin = "lektion"
+                elif wohin == "beispiele_los":
+                    wohin = "beispiele" if beispiele.spiele(sekunden=sekunden) == "vorfahren" else "lektion"
                 else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
                     trainiere(population)
             except Weiter as w:

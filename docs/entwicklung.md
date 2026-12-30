@@ -8,11 +8,12 @@ Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehe
 **Problem.** NEAT übte im Duell im Median 63 Minuten (alle Autos zusammen), der Vorfahrende 30 Sekunden. Der Vergleich zeigte deshalb nur NEAT
 nach sehr viel Übung.
 
-**Änderung.** Die Fahrzeit ist wählbar: 30 Sekunden, 1, 2 oder 3 Minuten. NEAT übt zuerst genau so lange, alle Autos zusammengezählt. Dann kommt das
+**Änderung.** Die Fahrzeit ist wählbar, in Station 2 und im Duell: 30 Sekunden oder 1 bis 5 Minuten (Uhr, in Zeitlupe). Nach dem Lernen kann man
+mit „Neu vorfahren“ (Taste V) von vorn beginnen und eine andere Zeit wählen. NEAT übt zuerst genau so lange, alle Autos zusammengezählt. Dann kommt das
 erste Rennen. Danach übt NEAT weiter bis Versuch 20 und fährt noch einmal gegen dasselbe Netz, dann auf einer neuen Strecke.
 Die Tabelle am Ende zeigt NEAT kurz, NEAT lang und das eigene Netz nebeneinander.
 
-**Wirkung.** Bei gleicher Fahrzeit (bis 3 Minuten) kommt das Netz aus Beispielen in 240 von 240 Rennen weiter. Nach 20 Versuchen ist NEAT schneller
+**Wirkung.** Bei gleicher Fahrzeit (bis 3 Minuten) kommt das Netz aus Beispielen in 240 von 240 Rennen weiter (4 und 5 Minuten: je 59 von 60). Nach 20 Versuchen ist NEAT schneller
 (Median 7,9 gegen 13,6 s). Messung: [`messungen.md`](messungen.md), Duell.
 
 ## 30.12.2026, Abend: Station 2 lernt zuverlässig, Duell, Zeitraffer
