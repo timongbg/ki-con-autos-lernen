@@ -6,11 +6,11 @@ Zum Vorbereiten auf Nachfragen. Zahlen aus [`../docs/messungen.md`](../docs/mess
 ## Wie entwickelt sich das Netz bei NEAT?
 
 1. **Start:** 50 Netze. Jedes verbindet die 5 Abstände direkt mit Gas und Lenkung, mit zufälligen Gewichten. Versteckte Knoten gibt es noch keine.
-2. **Fahren:** Jedes Netz steuert ein Auto. Ein Crash beendet die Fahrt, mehr passiert nicht. Kein Netz erfährt, was falsch war.
+2. **Fahren:** Jedes Netz steuert ein Auto. Ein Crash oder 150 Bilder ohne neuen Checkpoint beenden die Fahrt. Kein Netz erfährt, was falsch war.
 3. **Punkte:** Je erreichtem Checkpoint 1 Punkt, dazu bis 0,5 für die Nähe zum nächsten. Nur wer die Runde schafft, bekommt einen Tempo-Bonus (bis 20).
 4. **Auswahl:** Die besten 20 % (10 von 50) werden Eltern. Die besten 2 kommen unverändert weiter.
 5. **Kinder:** Gewichte werden aus zwei Eltern gemischt. Danach ändern sie sich leicht (Schrittweite 0,2). Manchmal kommt eine Verbindung oder ein Knoten dazu.
-6. **Warum klappt das?** Ein Netz, das etwas früher gegenlenkt, kommt weiter, bekommt mehr Punkte und vererbt genau diese Gewichte. Nach vielen solchen Runden passt das Lenken zur Strecke.
+6. **Warum klappt das?** Ein Netz, das etwas früher gegenlenkt, kommt weiter, bekommt mehr Punkte und vererbt diese Gewichte, gemischt und leicht verändert. Nach vielen solchen Runden passt das Lenken zur Strecke.
 
 Sehr verschiedene Netze konkurrieren in getrennten Arten (Schwelle 2,0). Die Zahlen „10 Eltern, 2 unverändert“ gelten je Art.
 In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
@@ -21,7 +21,7 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 |---|---|---|
 | Zwei Lernwege am selben Auto | zeigt, was jeder braucht: Punkte oder Antworten | `duell.py` |
 | NEAT | braucht keine Beispiele, beginnt minimal, das Wachsen lässt sich zeichnen. Ein festes Netz hätte für diese Aufgabe auch gereicht (140 von 140 fremde Runden) | Stanley und Miikkulainen 2002; `lernkurve --fest` |
-| 5 Abstände statt Ort | ein Netz, das nur den Ort kennt, scheitert an der verlegten Kurve (0 von 30) | Station 3 |
+| 5 Abstände statt Ort | ein Netz, das nur den Ort kennt, scheitert an der verlegten Kurve (0 von 30). Netzgröße und Lernzeit waren dabei verschieden | Station 3 |
 | Checkpoints statt Meter | mit Metern kreisen 30 von 30, mit Checkpoints 0 von 30 | Station 3 |
 | Tempo-Bonus | sonst bringt eine schnellere Runde nichts | `sim.py` |
 | Kleine Startwerte und Mutationen | erste Runde im Median nach 9 statt 4 Versuchen, so sieht man das Lernen | `bremse` |
@@ -39,5 +39,5 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 
 - **„240 von 240: ist das fair?“** Gleich ist nur die Fahrzeit. Das Netz aus Beispielen bekommt zu jedem Bild eine Antwort, NEAT eine Punktzahl je Fahrt.
 - **„Warum fährt das Netz aus Beispielen öfter durch fremde Strecken?“** Nicht getrennt gemessen. Es fährt langsamer und lernt auch gespiegelte Beispiele.
-- **„Ist das Reinforcement Learning?“** Nein. Die Evolution bewertet ganze Fahrten, ohne Belohnung je Schritt und ohne Gradienten.
+- **„Ist das Reinforcement Learning?“** Nicht im engeren Sinn. Die Evolution bewertet ganze Fahrten, ohne Belohnung je Schritt und ohne Gradienten.
 - **„Warum NEAT, wenn ein festes Netz reicht?“** NEAT zeigt, wie ein Netz wächst. Nötig war es für diese Aufgabe nicht.
