@@ -29,7 +29,7 @@
 % ---------- Bausteine ----------
 \newcommand{\trenn}{{\color{linie}\hrule height 0.8mm}\vspace{3mm}}
 \newlength{\spalte}\setlength{\spalte}{255mm}
-\newlength{\spaltenhoehe}\setlength{\spaltenhoehe}{429mm}
+\newlength{\spaltenhoehe}\setlength{\spaltenhoehe}{444mm}
 \newlength{\bl}
 % Spaltentitel: rote Schrift, duenne Linie darunter
 \newcommand{\kopf}[1]{{\cond\color{rot}\fontsize{56}{56}\selectfont #1\strut\par}\vspace{2.5mm}%
@@ -42,6 +42,7 @@
   \begin{minipage}[t]{\dimexpr\linewidth-14mm}\RaggedRight{\cond\fontsize{34}{36}\selectfont #2\par}{\klein #3\par}\end{minipage}\par}
 \newcommand{\zeile}[3]{{\winzig\color{grau}#1} & \rule[-3.4mm]{0pt}{12mm}#2 & \rule[-3.4mm]{0pt}{12mm}#3\\ \hline}
 \newcommand{\vgl}[3]{{\winzig\color{grau}#1} & \rule[-2.8mm]{0pt}{10.4mm}\bfseries #2 & \rule[-2.8mm]{0pt}{10.4mm}\bfseries #3\\ \hline}
+\newcommand{\schritt}[3]{\noindent\makebox[11mm][l]{\cond\color{rot}\fontsize{38}{32}\selectfont #1}\parbox[t]{\dimexpr\linewidth-11mm}{\RaggedRight\textbf{#2} #3\strut}\par\vspace{0.5mm}}
 % Ergebnis 3: {Bild}{Titel}{Text}
 \newcommand{\befund}[3]{\noindent\begin{minipage}[c]{96mm}\includegraphics[width=96mm,height=35mm,keepaspectratio]{#1}\end{minipage}\hspace{6mm}%
   \begin{minipage}[c]{\dimexpr\linewidth-102mm}\RaggedRight{\cond\fontsize{34}{35}\selectfont #2\par}\vspace{1.5mm}{\klein #3\par}\end{minipage}\par}

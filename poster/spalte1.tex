@@ -2,37 +2,35 @@
 \kopf{Ziel und Idee}
 {\grund
 \frei{Problem}
-\p{Viele nutzen KI, wenige verstehen sie}
-\p{Große Netze sind kaum durchschaubar}
-\p{Die Forschung rät: selbst ausprobieren~[1]}
-\p{Lernwerkzeuge zeigen oft nur Beispiele~[2,\,3]}}
+\p{Viele nutzen KI, sehen aber nicht, wie sie lernt}
+\p{Große Netze: zu viele Gewichte zum Durchschauen}
+\p{Die Forschung rät zum Ausprobieren~[1]}
+\p{Werkzeuge wie [2,\,3] zeigen nur Lernen aus Beispielen}}
 \vfill
 \trenn
-\frei{Idee: ein Spiel mit drei Stationen}
-\station{1}{Ohne Beispiele}{50 Autos probieren, die besten vererben}
+\frei{Idee: drei Stationen und ein Duell}
+\station{1}{Ohne Beispiele}{50 Autos probieren, weil niemand vorfährt}
 \vspace{1mm}
-\station{2}{Mit Beispielen}{Du fährst vor, das Netz macht es nach}
+\station{2}{Mit Beispielen}{Du fährst vor, weil das Netz Antworten braucht}
 \vspace{1mm}
-\station{3}{Wo KI scheitert}{Vier Experimente zum Tippen und Zusehen}
+\station{3}{Wo KI scheitert}{Vier Experimente: Fehler zeigen, was gelernt wurde}
+\vspace{1mm}
+\station{~}{Duell}{Beide gegeneinander, bei gleicher Fahrzeit fair}
 \vfill
-\begin{minipage}[t]{85mm}
-\includegraphics[width=85mm,height=104mm]{fig/versuch1.png}\par\vspace{2mm}
+\begin{minipage}[t]{80mm}
+\includegraphics[width=80mm,height=98mm]{fig/versuch1.png}\par\vspace{2mm}
 \abb{1a}{50 Zufallsnetze}
 \end{minipage}\hfill
-\begin{minipage}[t]{162mm}
-\includegraphics[width=162mm,height=104mm]{fig/versuch11.png}\par\vspace{2mm}
+\begin{minipage}[t]{153mm}
+\includegraphics[width=153mm,height=98mm]{fig/versuch11.png}\par\vspace{2mm}
 \abb{1b}{In diesem Lauf: Runde in Versuch 11}
 \end{minipage}\par
-\vfill
-\vspace{4mm}
-\frei{Besonderheit}
-{\klein
-\p{Im Duell: Belohnung gegen Beispiele, gleiches Auto}}
 \vfill
 \trenn
 \frei{Umsetzung}
 {\klein
-\p{Python mit pygame, NumPy, neat-python~[5]}
-\p{Strecke malen oder vom Blatt scannen}
-\p{k-Means~[7] sortiert Fahrdaten, nur zur Anzeige}}
+\p{Python, pygame und neat-python~[5], weil frei verfügbar}
+\p{Strecke malen oder scannen: eigene Kurven testen}
+\p{Kleine Mutationen, damit man das Lernen sieht}
+\p{Zeitraffer statt Sprung, damit man alles sieht}}
 \end{minipage}
