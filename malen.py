@@ -1,7 +1,7 @@
 """Strecke mit der Maus malen: statt Papier und Webcam zeichnet man die Runde direkt am Bildschirm.
 
 Ablauf: linke Maustaste gedrueckt halten und eine geschlossene Runde malen, loslassen = fertig.
-Aus dem Strich wird (wie beim Scan) eine Strasse mit fester Breite, Start und Checkpoints (Datei gemalt.png/.json).
+Aus dem Strich wird (wie beim Scan) eine Strasse in der gewaehlten Breite, Start und Checkpoints (Datei gemalt.png/.json).
 Rechtsklick = nochmal von vorn, Backspace = abbrechen.
 """
 import math
@@ -18,7 +18,6 @@ from train import schreibe, GOLD, ROT, TEXT, GRAU
 NAME = "gemalt"
 MIN_ABSTAND = 5          # Mauspunkte naeher als so viele Pixel werden ignoriert
 MIN_LAENGE = 900         # kuerzere Striche sind keine Strecke
-RAND = scan.STRASSENBREITE // 2 + 6   # Abstand zum Bildrand, damit die Strasse im Bild bleibt
 
 
 def _gleichmaessig(punkte, anzahl):
@@ -42,8 +41,9 @@ def strecke_aus_punkten(roh, name=NAME):
     kern = np.ones(2 * k + 1) / (2 * k + 1)
     p = np.stack([np.convolve(erweitert[:, j], kern, mode="same")[k:-k] for j in (0, 1)], axis=1)
     p = _gleichmaessig(p, scan.PUNKTE)
-    p[:, 0] = np.clip(p[:, 0], RAND, scan.BREITE - RAND)
-    p[:, 1] = np.clip(p[:, 1], RAND, scan.HOEHE - RAND)
+    rand = scan.STRASSENBREITE // 2 + 6   # Abstand zum Bildrand, damit die Strasse im Bild bleibt
+    p[:, 0] = np.clip(p[:, 0], rand, scan.BREITE - rand)
+    p[:, 1] = np.clip(p[:, 1], rand, scan.HOEHE - rand)
     linie = [(float(x), float(y)) for x, y in p]
     if scan.zu_eng(linie):
         raise scan.ScanFehler("Die Strecke kreuzt sich oder ist irgendwo zu eng. Male sie nochmal mit mehr Platz.")
@@ -51,6 +51,36 @@ def strecke_aus_punkten(roh, name=NAME):
     return name
 
 
+def breiten_felder(y):
+    """Die drei Knoepfe schmal, normal, breit im Streifen rechts: [(Name, Taste, Rechteck)]."""
+    x0, b = scan.BREITE + 16, train.PANEL - 32
+    w = (b - 32 - 16) // 3
+    return [(name, taste, pygame.Rect(x0 + 16 + i * (w + 8), y + 38, w, 58))
+            for i, (name, taste) in enumerate(zip(scan.BREITEN, (pygame.K_1, pygame.K_2, pygame.K_3)))]
+
+
+def zeichne_breiten(y):
+    """Kasten "Straßenbreite": jeder Knopf zeigt ein Stueck Strasse in der echten Breite."""
+    train.karte(scan.BREITE + 16, y, train.PANEL - 32, 108, "Straßenbreite")
+    for i, (name, _, r) in enumerate(breiten_felder(y)):
+        an = scan.STRASSENBREITE == scan.BREITEN[name]
+        pygame.draw.rect(train.fenster, (52, 56, 72) if an else (30, 32, 42), r, border_radius=6)
+        pygame.draw.line(train.fenster, (150, 154, 166), (r.x + 12, r.y + 17), (r.right - 12, r.y + 17), scan.BREITEN[name] // 3)
+        pygame.draw.rect(train.fenster, GOLD if an else train.KANTE, r, 2, border_radius=6)
+        train.schreibe_mittig(f"{i + 1} {name}", r.centerx, r.y + 33, train.font_klein, TEXT if an else GRAU)
+
+
+def breite_geklickt(e, y):
+    """Maus oder Taste 1 bis 3: Breite umstellen. Gibt True zurueck, wenn das Ereignis hierher gehoerte."""
+    for name, taste, r in breiten_felder(y):
+        if (e.type == pygame.KEYDOWN and e.key == taste) or (e.type == pygame.MOUSEBUTTONDOWN and e.button == 1
+                                                             and r.collidepoint(e.pos)):
+            scan.waehle_breite(name)
+            return True
+    return False
+
+
+BREITE_Y = 318   # Kasten Strassenbreite im Mal-Bildschirm
 _rasen = None
 
 
@@ -89,9 +119,10 @@ def _zeichne(punkte, meldung, farbe):
         schreibe(z, (x0 + 40, 130 + i * 58), train.font, TEXT)
         schreibe(klein, (x0 + 40, 156 + i * 58), train.font_klein, GRAU)
     if meldung:
-        train.karte(x0, 318, b, 150, "Hinweis")
-        train.textblock(meldung, x0 + 16, 356, b - 32, train.font, farbe, 28, 3)
-    train.leiste([("Maus links", "malen"), ("Maus rechts", "von vorn"), ("Rück", "abbrechen"), ("Esc", "Ende")],
+        train.karte(x0, 438, b, 150, "Hinweis")
+        train.textblock(meldung, x0 + 16, 476, b - 32, train.font, farbe, 28, 3)
+    zeichne_breiten(BREITE_Y)
+    train.leiste([("Maus links", "malen"), ("1 2 3", "Breite"), ("Maus rechts", "von vorn"), ("Rück", "abbrechen"), ("Esc", "Ende")],
                  legende=False)
     pygame.display.flip()
 
@@ -135,6 +166,8 @@ def zeichne():
                 return None
             if e.type == pygame.KEYDOWN and e.key == pygame.K_f:
                 pygame.display.toggle_fullscreen()
+            if not malt and breite_geklickt(e, BREITE_Y):
+                continue
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 3:
                 punkte, malt = [], False
                 meldung, farbe = "Nochmal von vorn.", TEXT

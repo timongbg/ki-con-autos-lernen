@@ -215,19 +215,29 @@ def testfahrer(verzoegerung, fehlerquote, zufall, abdriften=0, drift_laenge=4):
     return tasten
 
 
-def sammle_beispiele(fahrer, frames=None, seitenwind=None):
+def sammle_beispiele(fahrer, frames=None, seitenwind=None, frueher=False):
     """Wie beispiele.fahre_selbst, nur ohne Fenster: 30 s fahren, Lenkung weich, kurz vor Crash weglassen.
+    frueher: Lernziel ist wie bis 30.12.2026 die weich nachlaufende Lenkung im selben Bild (Messungen zum Mitlenken).
     seitenwind = (alle, laenge, zufall): alle so viele Frames wird laenge Frames lang voll zur Seite gelenkt;
     als Beispiel gespeichert wird trotzdem, was der Fahrer lenkt (DART)."""
     import beispiele as B
     X, Y, fahrt, crashs = [], [], [], 0
+
+    def behalte(fahrt, crash):
+        if frueher:
+            fahrt = fahrt[:-B.WEG_VOR_CRASH] if crash else fahrt
+            X.extend(a for a, _, _ in fahrt)
+            Y.extend(z for _, z, _ in fahrt)
+        else:
+            B.merke(fahrt, crash, X, Y)
+
     auto, lenkung, stoss = Auto(train.strecke), 0.0, 0.0
     for f in range(frames or B.FAHRZEIT):
         augen = auto.messe_sensoren()
         ziel, gas_taste = fahrer(augen)
         lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
         gas = 1.0 if gas_taste else B.GAS_NORMAL
-        fahrt.append((augen, (lenkung, gas)))
+        fahrt.append((augen, (lenkung if frueher else ziel, gas), None))
         ausgefuehrt = lenkung
         if seitenwind:
             alle, laenge, zufall = seitenwind
@@ -237,14 +247,10 @@ def sammle_beispiele(fahrer, frames=None, seitenwind=None):
                 ausgefuehrt = stoss
         auto.schritt(ausgefuehrt, gas)
         if not auto.lebt:
-            if not auto.runde_fertig:
-                crashs += 1
-                fahrt = fahrt[:-B.WEG_VOR_CRASH]
-            X += [a for a, _ in fahrt]
-            Y += [z for _, z in fahrt]
+            crashs += not auto.runde_fertig
+            behalte(fahrt, not auto.runde_fertig)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
-    X += [a for a, _ in fahrt]
-    Y += [z for _, z in fahrt]
+    behalte(fahrt, False)
     return np.array(X), np.array(Y, float), crashs
 
 
@@ -259,8 +265,9 @@ def messe_beispiele(laeufe=20):
         for lauf in range(laeufe):
             X, Y, crashs = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften))
             netz = B.Netz()
+            Xa, Ya = B.lernbeispiele(X, Y, 0)
             for _ in range(B.EPOCHEN):
-                fehler = netz.lerne(X, Y)
+                fehler = netz.lerne(Xa, Ya)
             a = Auto(train.strecke)
             while a.lebt and a.frames < train.MAX_FRAMES:
                 aus = netz.aktiviere(a.messe_sensoren())
@@ -334,11 +341,12 @@ def messe_sortieren(laeufe=20):
     speichere_csv("sortieren", zeilen)
 
 
-def lerne_netz(X, Y):
+def lerne_netz(X, Y, samen=0, geuebt=0, frueher=False):
+    """Lernen wie im Spiel (Station 2). frueher: ohne gespiegelte Beispiele, 100 Lernrunden (bis 30.12.2026)."""
     import beispiele as B
-    netz = B.Netz()
-    X, Y = np.array(X), np.array(Y, float)
-    for _ in range(B.EPOCHEN):
+    netz = B.Netz(samen)
+    X, Y = (np.array(X), np.array(Y, float)) if frueher else B.lernbeispiele(X, Y, geuebt)
+    for _ in range(100 if frueher else B.EPOCHEN):
         netz.lerne(X, Y)
     return netz
 
@@ -414,18 +422,18 @@ def messe_korrigieren(laeufe=20):
                 f = testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften)
                 eingriffe = ""
                 if bedingung == "bc60":
-                    X, Y, crashs = sammle_beispiele(f, 2 * T)
+                    X, Y, crashs = sammle_beispiele(f, 2 * T, frueher=True)
                 elif bedingung == "dart":
-                    X, Y, crashs = sammle_beispiele(f, T, (90, 4, random.Random(500 + lauf)))
+                    X, Y, crashs = sammle_beispiele(f, T, (90, 4, random.Random(500 + lauf)), frueher=True)
                 else:
-                    X, Y, crashs = sammle_beispiele(f, T)
+                    X, Y, crashs = sammle_beispiele(f, T, frueher=True)
                 X, Y = list(X), [tuple(y) for y in Y]
                 if bedingung in ("dagger", "hg"):
                     eingriffe = 0
                     for _ in range(2):
-                        x2, y2, e = mitlenken(lerne_netz(X, Y), f, T // 2, nur_wenn_eng=bedingung == "hg")
+                        x2, y2, e = mitlenken(lerne_netz(X, Y, frueher=True), f, T // 2, nur_wenn_eng=bedingung == "hg")
                         X += x2; Y += y2; eingriffe += e
-                runde, anteil = teste_netz(lerne_netz(X, Y))
+                runde, anteil = teste_netz(lerne_netz(X, Y, frueher=True))
                 zeilen.append({"fahrer": name, "bedingung": bedingung, "lauf": lauf, "beispiele": len(X),
                                "crashs_fahrer": crashs, "eingriffe": eingriffe if bedingung == "hg" else "",
                                "runde": runde, "anteil": anteil})
@@ -447,13 +455,13 @@ def messe_reaktion(laeufe=20, reaktionen=(2, 4, 7, 12), ausgleiche=(0, 4)):
         for reaktion, ausgleich in [(r, a) for r in reaktionen for a in ausgleiche]:
             for lauf in range(laeufe):
                 f = testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften)
-                X, Y, _ = sammle_beispiele(f, T)
+                X, Y, _ = sammle_beispiele(f, T, frueher=True)
                 X, Y = list(X), [tuple(y) for y in Y]
                 for _ in range(2):
                     langsam = testfahrer(reaktion, fehlerquote, random.Random(700 + lauf), abdriften)
-                    x2, y2, _ = mitlenken(lerne_netz(X, Y), langsam, T // 2, ausgleich=ausgleich)
+                    x2, y2, _ = mitlenken(lerne_netz(X, Y, frueher=True), langsam, T // 2, ausgleich=ausgleich)
                     X += x2; Y += y2
-                runde, anteil = teste_netz(lerne_netz(X, Y))
+                runde, anteil = teste_netz(lerne_netz(X, Y, frueher=True))
                 zeilen.append({"fahrer": name, "reaktion_frames": reaktion, "ausgleich": ausgleich,
                                "lauf": lauf, "runde": runde, "anteil": anteil})
             teil = [z for z in zeilen if z["fahrer"] == name and z["reaktion_frames"] == reaktion
@@ -493,7 +501,7 @@ def messe_fremd(laeufe=10):
 
 
 TESTFAHRER = (("sauber", 2, 0.02, 0), ("schlampig", 3, 0.25, 0), ("ausrutscher", 2, 0.02, 90))
-LERNTEMPO_RUNDEN = (0, 10, 30, 100, 300, 1000, 1500)
+LERNTEMPO_RUNDEN = (0, 10, 30, 100, 200, 500, 1500)
 
 
 class LinearesModell:
@@ -518,10 +526,7 @@ def _lerntempo_lauf(auftrag):
                        "runde": runde, "anteil": anteil})
 
     def lerne(X, Y, samen=0):
-        netz = B.Netz(samen)
-        for _ in range(B.EPOCHEN):
-            netz.lerne(X, Y)
-        return netz
+        return lerne_netz(X, Y, samen)
 
     def fahre(strecke):
         train.lade_strecke([strecke])
@@ -530,10 +535,11 @@ def _lerntempo_lauf(auftrag):
     X1, Y1 = fahre("track1")
     X, Y = fahre("track2")   # ab hier ist track2 geladen: alle Tests laufen dort
     netz = B.Netz()
+    Xa, Ya = B.lernbeispiele(X, Y, 0)
     for e in range(max(LERNTEMPO_RUNDEN) + 1):
         if e in LERNTEMPO_RUNDEN:
             merke(f"lernrunden_{e}", netz, len(X))
-        netz.lerne(X, Y)
+        netz.lerne(Xa, Ya)
     merke("antworten_vertauscht", lerne(X, Y[np.random.default_rng(lauf).permutation(len(Y))]), len(X))
     for sekunden in (2, 5, 10):
         n = sekunden * train.FPS
@@ -602,12 +608,13 @@ def _lernrunden_lauf(auftrag):
     fremd = [Strecke(n) for n in ["track1"] + ["teststrecken/" + p[:-4] for p in sorted(os.listdir("teststrecken"))
                                                if p.endswith(".png")]]
     netz, zeilen = B.Netz(lauf + 1), []
+    Xa, Ya = B.lernbeispiele(X, Y, 0)
     for e in range(1, 1501):
-        netz.lerne(X, Y)
+        netz.lerne(Xa, Ya)
         if e not in (50, 75, 100, 150, 200, 300, 500, 1000, 1500):
             continue
         runden_fremd = ""
-        if e in (100, 1500):
+        if e in (B.EPOCHEN, 1500):
             runden_fremd = 0
             for s in fremd:
                 a = Auto(s)
@@ -684,15 +691,15 @@ def messe_faul(laeufe=20, reaktionen=(4, 7)):
                     ok = 0
                     for lauf in range(laeufe):
                         X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf),
-                                                              abdriften))
+                                                              abdriften), frueher=True)
                         X, Y = list(X), [tuple(y) for y in Y]
                         for _ in range(2):
                             helfer = testfahrer(reaktion, fehlerquote, random.Random(700 + lauf), abdriften)
-                            x2, y2, _ = mitlenken(lerne_netz(X, Y), helfer, B.KORREKTUR_ZEIT, ausgleich=B.AUSGLEICH,
+                            x2, y2, _ = mitlenken(lerne_netz(X, Y, frueher=True), helfer, B.KORREKTUR_ZEIT, ausgleich=B.AUSGLEICH,
                                                   faul=faul, bestaetigen=bestaetigen)
                             X += x2
                             Y += y2
-                        runde, anteil = teste_netz(lerne_netz(X, Y))
+                        runde, anteil = teste_netz(lerne_netz(X, Y, frueher=True))
                         ok += runde
                         zeilen.append({"mensch": "faul" if faul else "fleissig", "fahrer": name,
                                        "reaktion_frames": reaktion, "ohne_taste": "bestaetigen" if bestaetigen
@@ -894,11 +901,7 @@ def _kurve_lauf(auftrag):
     train.lade_strecke(["track2"])
 
     def lerne(X, Y, geuebt=0):
-        netz = B.Netz(lauf + 1)
-        Xa, Ya = B.lernbeispiele(X, Y, geuebt)
-        for _ in range(B.EPOCHEN):
-            netz.lerne(Xa, Ya)
-        return netz
+        return lerne_netz(X, Y, lauf + 1, geuebt)
 
     def nachueben(nr, frames):
         fahrer = testfahrer(verzoegerung, fehlerquote, random.Random(9000 + lauf), abdriften)
@@ -907,13 +910,14 @@ def _kurve_lauf(auftrag):
             augen = auto.messe_sensoren()
             ziel, gas_taste = fahrer(augen)
             lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
-            fahrt.append((augen, (lenkung, 1.0 if gas_taste else B.GAS_NORMAL)))
-            auto.schritt(*fahrt[-1][1])
+            gas = 1.0 if gas_taste else B.GAS_NORMAL
+            fahrt.append((augen, (ziel, gas), None))
+            auto.schritt(lenkung, gas)
             if not auto.lebt:
-                fahrt = fahrt[:-B.WEG_VOR_CRASH] if not auto.runde_fertig else fahrt
-                X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
+                B.merke(fahrt, not auto.runde_fertig, X, Y)
                 fahrt, auto, lenkung = [], B.auto_ab(train.strecke, nr), 0.0
-        return X + [a for a, _ in fahrt], Y + [z for _, z in fahrt]
+        B.merke(fahrt, False, X, Y)
+        return X, Y
 
     X, Y, _ = sammle_beispiele(testfahrer(verzoegerung, fehlerquote, random.Random(11 + lauf), abdriften), B.GENUG)
     X, Y = list(X), [tuple(y) for y in Y]
@@ -960,17 +964,14 @@ def _teilstrecke_lauf(auftrag):
         augen = auto.messe_sensoren()
         ziel, gas_taste = fahrer(augen)
         lenkung += max(-B.LENK_SCHRITT, min(B.LENK_SCHRITT, ziel - lenkung))
-        fahrt.append((augen, (lenkung, 1.0 if gas_taste else B.GAS_NORMAL)))
-        auto.schritt(*fahrt[-1][1])
+        gas = 1.0 if gas_taste else B.GAS_NORMAL
+        fahrt.append((augen, (ziel, gas), None))
+        auto.schritt(lenkung, gas)
         if not auto.lebt or auto.anteil() >= grenze:   # Grenze erreicht: zurueck an den Start
-            fahrt = fahrt[:-B.WEG_VOR_CRASH] if not auto.lebt and not auto.runde_fertig else fahrt
-            X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
+            B.merke(fahrt, not auto.lebt and not auto.runde_fertig, X, Y)
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
-    X += [a for a, _ in fahrt]; Y += [z for _, z in fahrt]
-    netz, X, Y = B.Netz(lauf + 1), np.array(X), np.array(Y, float)
-    for _ in range(B.EPOCHEN):
-        netz.lerne(X, Y)
-    runde, anteil = teste_netz(netz)
+    B.merke(fahrt, False, X, Y)
+    runde, anteil = teste_netz(lerne_netz(X, Y, lauf + 1))
     return {"fahrer": name, "lauf": lauf, "gesehen": grenze, "runde": runde, "anteil": anteil}
 
 

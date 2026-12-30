@@ -29,6 +29,7 @@ BLAU = (80, 160, 255)
 HELLROT = (240, 80, 70)
 HELLGRUEN = (70, 215, 110)
 ZU_AB = 120        # ab diesem Bild ist das Auge zu: 2 s normale Fahrt vorher, damit man den Unterschied sieht
+RUTSCHEN = 24      # so viele Bilder rollt ein gecrashtes Auto noch aus
 KREIS_FRAMES = 900  # feste Fahrzeit beim Kreisen (15 s), wie im Training
 
 
@@ -77,10 +78,18 @@ class Fahrer:
         self.netz, self.farbe, self.name, self.sicht = netz, farbe, name, sicht
         self.kreisen_erlaubt = kreisen_erlaubt
         self.auto, self.blind, self.weg, self.spur = Auto(strecke), set(), 0.0, []
+        self.rutscht = 0          # Bilder seit dem Crash (nur Anzeige)
 
     def schritt(self):
         a = self.auto
         if not a.lebt:
+            if self.gecrasht and self.name and self.rutscht < RUTSCHEN:
+                # Der Crash zaehlt, sobald die Mitte des Autos den Rand beruehrt. Nur im Bild rollt es noch ein Stueck
+                # weiter ins Gras, damit man sieht, wohin es rausfaehrt.
+                self.rutscht += 1
+                weit = 2.6 * (1 - self.rutscht / RUTSCHEN)
+                a.x += math.cos(math.radians(a.winkel)) * weit
+                a.y += math.sin(math.radians(a.winkel)) * weit
             return
         if self.kreisen_erlaubt:
             a.frames_seit_cp = 0          # keine Frist bis zum naechsten Checkpoint
@@ -112,7 +121,37 @@ def _male_augen(fahrer):
         pygame.draw.line(train.fenster, HELLROT, (a.x, a.y), ende, 3)
 
 
-def _bild(fahrer, titel, zeile, panel, spuren=(), augen_von=None, davor=None, fps=60):
+SCHILDER = ("Rot", "Grün", "NEAT", "Netz")   # diese Autos tragen ihren Namen
+
+
+def _schild(text, x, y, farbe, unten=False):
+    """Namensschild ueber (oder unter) einem Auto, immer ganz im Bild. Das zweite Auto traegt es unten: so ueberdecken
+    sich die Schilder nicht, wenn beide nebeneinander fahren."""
+    b = train.font_fett.size(text)[0] + 16
+    x = max(4, min(train.strecke.breite - b - 4, x - b / 2))
+    y = y + 24 if unten or y < 130 else y - 46
+    kasten = pygame.Surface((b, 25), pygame.SRCALPHA)
+    kasten.fill((12, 13, 19, 215))
+    train.fenster.blit(kasten, (x, y))
+    pygame.draw.rect(train.fenster, farbe, (x, y, 4, 25))
+    schreibe(text, (x + 10, y + 2), train.font_fett, TEXT)
+
+
+def _einblendung(titel, zeilen, farbe=GOLD):
+    """Grosser Kasten unten in der Mitte: ein Wort zum Merken, dazu ein bis zwei Zeilen."""
+    b = max([train.font_hud.size(titel)[0]] + [train.font.size(z)[0] for z in zeilen]) + 56
+    h = 58 + 28 * len(zeilen)
+    x, y = (train.strecke.breite - b) // 2, train.strecke.hoehe - h - 18
+    kasten = pygame.Surface((b, h), pygame.SRCALPHA)
+    kasten.fill((12, 13, 19, 232))
+    train.fenster.blit(kasten, (x, y))
+    pygame.draw.rect(train.fenster, farbe, (x, y, 6, h))
+    schreibe(titel, (x + 28, y + 9), train.font_hud, farbe)
+    for i, z in enumerate(zeilen):
+        schreibe(z, (x + 28, y + 48 + i * 28), train.font, TEXT)
+
+
+def _bild(fahrer, titel, zeile, panel, spuren=(), augen_von=None, davor=None, fps=60, schrift=None, punkte=None):
     """Ein Bild: Strecke, Spuren, Autos, oben links eine Zeile, rechts der Streifen (panel zeichnet ihn)."""
     f = train.fenster
     f.fill(train.HG)
@@ -124,18 +163,11 @@ def _bild(fahrer, titel, zeile, panel, spuren=(), augen_von=None, davor=None, fp
             pygame.draw.lines(f, g.farbe, False, g.spur, 3)
     if augen_von is not None:
         _male_augen(augen_von)
-    for g in fahrer:
-        if g.gecrasht:
-            train.male_auto(g.auto, (95, 95, 102), 200)
-    for g in fahrer:
-        if not g.gecrasht:
-            train.male_auto(g.auto, g.farbe)
-    for g in fahrer:
-        if g.gecrasht and g.name:                # Kreuz, wo ein benanntes Auto rausgeflogen ist
-            x, y = g.auto.x, g.auto.y
-            for d in (-1, 1):
-                pygame.draw.line(f, (15, 15, 20), (x - 15, y - 15 * d), (x + 15, y + 15 * d), 10)
-                pygame.draw.line(f, g.farbe, (x - 14, y - 14 * d), (x + 14, y + 14 * d), 6)
+    male_fahrer(fahrer)
+    if punkte is not None:      # Punktestand direkt am besten Auto: Man sieht, wofuer es Punkte gibt
+        _schild(f"{punkte.weg / 10:.0f} Punkte", punkte.auto.x, punkte.auto.y, GOLD)
+    if schrift:
+        _einblendung(*schrift)
     train.hud_titel(titel, zeile)
     pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
     panel(train.strecke.breite + 16, train.PANEL - 32)
@@ -143,6 +175,25 @@ def _bild(fahrer, titel, zeile, panel, spuren=(), augen_von=None, davor=None, fp
     pygame.display.flip()
     train.uhr.tick(fps)
     train.verarbeite_tasten()
+
+
+def male_fahrer(fahrer):
+    """Alle Autos, dazu Kreuz und Namensschild fuer die mit Namen."""
+    f = train.fenster
+    for g in fahrer:
+        if g.gecrasht:
+            train.male_auto(g.auto, (95, 95, 102), 200)
+    for g in fahrer:
+        if not g.gecrasht:
+            train.male_auto(g.auto, g.farbe)
+    for nr, g in enumerate(fahrer):
+        if g.gecrasht and g.name:                    # Kreuz, wo ein benanntes Auto rausgeflogen ist
+            x, y = g.auto.x, g.auto.y
+            for d in (-1, 1):
+                pygame.draw.line(f, (15, 15, 20), (x - 15, y - 15 * d), (x + 15, y + 15 * d), 10)
+                pygame.draw.line(f, g.farbe, (x - 14, y - 14 * d), (x + 14, y + 14 * d), 6)
+        if g.name in SCHILDER:
+            _schild(g.name + (" ist raus" if g.gecrasht else ""), g.auto.x, g.auto.y, g.farbe, unten=nr % 2 == 1)
 
 
 def _kopf(x, b, titel, tipp):
@@ -199,16 +250,29 @@ def kreisen(tipp):
             for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.",
                                    "Im Ziel gibt es nichts mehr."]):
                 schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
+        ziel, ueberholt = None, None      # Bild, in dem Blau ankommt, und in dem Gold mehr Punkte hat als Blau am Ziel
         for bild in range(frames):
             if not any(a.auto.lebt for a in alle):
                 break
             for a in alle:
                 a.schritt()
             bester = max(autos, key=lambda a: a.weg)
+            if normal and ziel is None and normal.auto.runde_fertig:
+                ziel = bild
+            if ziel is not None and ueberholt is None and bester.weg > normal.weg:
+                ueberholt = bild
+            schrift = None
+            if ziel is not None and bild - ziel < 210:
+                schrift = ("Blau ist im Ziel", [f"Eine Runde: {normal.weg / 10:.0f} Punkte. Mehr gibt es nicht."], BLAU)
+            elif ueberholt is not None and bild - max(ueberholt, ziel + 210) < 240:
+                schrift = ("Gold hat schon mehr Punkte", ["Dabei war es nie im Ziel. Es dreht einfach Kreise."], GOLD)
             _bild(alle, f"Versuch {versuch}: {texte[nr]}", f"{sum(a.auto.lebt for a in autos)} von 50 fahren noch", panel,
-                  spuren=[bester] + ([normal] if normal else []), fps=30 if nr == 0 else 60)
-        for _ in range(60 if nr < 2 else 120):
-            _bild(alle, f"Versuch {versuch}: {texte[nr]}", "", panel, spuren=[bester] + ([normal] if normal else []))
+                  spuren=[bester] + ([normal] if normal else []), fps=30 if nr == 0 else 60, schrift=schrift, punkte=bester)
+        schluss = [None, None, normal and ("Die Zeit ist um", [f"Im Kreis: {bester.weg / 10:.0f} Punkte. Runde ins Ziel: "
+                                                                f"{normal.weg / 10:.0f} Punkte."], GOLD)][nr]
+        for _ in range(75 if nr < 2 else 270):
+            _bild(alle, f"Versuch {versuch}: {texte[nr]}", "", panel, spuren=[bester] + ([normal] if normal else []),
+                  schrift=schluss, punkte=bester)
 
 
 def augen_netz():
@@ -250,22 +314,23 @@ def _paar(strecke, netze, namen, sicht=("augen", "augen")):
     return [Fahrer(n, strecke, farbe, name, s) for n, farbe, name, s in zip(netze, (HELLROT, HELLGRUEN), namen, sicht)]
 
 
-def _fahre_paar(paar, titel, zeile, panel, tempo, davor=None):
-    """Fahren, bis alle fertig sind. Crasht jemand, bleibt das Bild 2 Sekunden stehen."""
-    gesehen = False
-    while any(g.auto.lebt for g in paar):
-        for _ in range(tempo if gesehen or tempo < 3 else tempo):
-            for g in paar:
+def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
+    """Fahren bis zum Ziel oder bis eines rausfliegt. Dann steht alles still: Niemand faehrt weiter, sonst sieht es aus, als
+    waere nichts passiert. ende: Einblendung zum Schluss (Titel, Zeilen, Farbe), 4 s."""
+    while any(g.auto.lebt for g in autos) and not any(g.gecrasht for g in autos):
+        for _ in range(tempo):
+            for g in autos:
                 g.schritt()
-            if not gesehen and any(g.gecrasht for g in paar):
+            if any(g.gecrasht for g in autos):
                 break
-        _bild(paar, titel, zeile, panel, spuren=paar, davor=davor)
-        if not gesehen and any(g.gecrasht for g in paar):
-            gesehen, tempo = True, 4
-            for _ in range(120):
-                _bild(paar, titel, zeile, panel, spuren=paar, davor=davor)
-    for _ in range(80):
-        _bild(paar, titel, zeile, panel, spuren=paar, davor=davor)
+        _bild(autos, titel, zeile, panel, spuren=autos, davor=davor)
+    raus = [g for g in autos if g.gecrasht]
+    for _ in range(RUTSCHEN):
+        for g in raus:
+            g.schritt()
+        _bild(autos, titel, zeile, panel, spuren=autos, davor=davor)
+    for _ in range(240 if ende else 80):
+        _bild(autos, titel, zeile, panel, spuren=autos, davor=davor, schrift=ende)
 
 
 def einseitig(tipp):
@@ -274,15 +339,21 @@ def einseitig(tipp):
 
     def panel(x, b):
         _kopf(x, b, "Einseitig", tipp)
-        y = _legende(x, 196, b, [(HELLROT, "hat nur Linkskurven geübt"), (HELLGRUEN, "hat beide Richtungen geübt")])
+        y = _legende(x, 196, b, [(HELLROT, "Rot: nur Linkskurven geübt"), (HELLGRUEN, "Grün: beide Richtungen geübt")])
         train.karte(x, y, b, 128, "Fair verglichen")
         for i, z in enumerate(["Gleiches Netz, gleich viele Beispiele.", "Anders sind nur die Beispiele.",
                                "Vorgefahren hat ein Programm."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
+    # Immer nur ein Auto auf der Strecke: Fuehren beide zusammen, hielte man das gruene leicht fuer das rote
     strecke = _buehne("oval")
-    _fahre_paar(_paar(strecke, netze[:1], ["Rot"]), "Linksherum: so hat Rot geübt", "Das klappt.", panel, 2)
+    rot = _paar(strecke, netze, ["Rot", "Grün"])[:1]
+    _fahre(rot, "Linksherum: so hat Rot geübt", "Nur Linkskurven. Das kennt es.", panel, 2)
     strecke = _buehne("oval", rueckwaerts=True)
-    _fahre_paar(_paar(strecke, netze, ["Rot", "Grün"]), "Jetzt rechtsherum", "Rot sieht zum ersten Mal eine Rechtskurve.", panel, 1)
+    rot, gruen = _paar(strecke, netze, ["Rot", "Grün"])
+    _fahre([rot], "Rot fährt rechtsherum", "Zum ersten Mal kommt eine Rechtskurve.", panel, 1,
+           ende=("Rot ist raus", ["In seinen Beispielen gab es keine Rechtskurve."], HELLROT))
+    _fahre([gruen], "Grün fährt rechtsherum", "Grün hat beide Richtungen geübt.", panel, 2,
+           ende=("Grün kommt an", ["Es hatte Beispiele für beide Richtungen."], HELLGRUEN))
 
 
 def auswendig(tipp):
@@ -291,12 +362,12 @@ def auswendig(tipp):
 
     def panel(x, b):
         _kopf(x, b, "Auswendig", tipp)
-        y = _legende(x, 196, b, [(HELLROT, "kennt nur seinen Ort"), (HELLGRUEN, "sieht die Straße (5 Augen)")])
+        y = _legende(x, 196, b, [(HELLGRUEN, "Grün: sieht die Straße"), (HELLROT, "Rot: weiß nur, wo es ist")])
         train.karte(x, y, b, 154, "Geübt haben beide")
         for i, z in enumerate(["auf derselben Strecke,", "mit denselben Fahrten.", "Rot hat sogar ein größeres Netz", "und länger geübt."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
     alt = _buehne("track2")
-    _fahre_paar(_paar(alt, netze, ["Rot", "Grün"], ("ort", "augen")), "Die bekannte Strecke", "Beide schaffen sie.", panel, 3)
+    _fahre(_paar(alt, netze, ["Rot", "Grün"], ("ort", "augen")), "Hier haben beide geübt", "Beide schaffen die Runde.", panel, 3)
     neu = _buehne("baustelle")
     # Umriss der alten Strasse dort, wo jetzt keine mehr ist
     rand = (alt.maske & ~neu.maske).astype(np.uint8)
@@ -307,10 +378,14 @@ def auswendig(tipp):
         for k in umrisse:
             for i in range(0, len(k) - 8, 16):
                 pygame.draw.line(train.fenster, (255, 255, 255), k[i], k[i + 8], 3)
-    paar = _paar(neu, netze, ["Rot", "Grün"], ("ort", "augen"))
-    for _ in range(110):
-        _bild(paar, "Baustelle!", "Eine Kurve ist verlegt. Gestrichelt: die alte Straße.", panel, davor=alte_kurve)
-    _fahre_paar(paar, "Baustelle!", "Eine Kurve ist verlegt. Gestrichelt: die alte Straße.", panel, 1, davor=alte_kurve)
+    rot, gruen = _paar(neu, netze, ["Rot", "Grün"], ("ort", "augen"))
+    for _ in range(200):
+        _bild([], "Baustelle!", "Gestrichelt: hier war früher Straße.", panel, davor=alte_kurve,
+              schrift=("Eine Kurve ist verlegt", ["Diese Strecke haben beide noch nie gesehen."]))
+    _fahre([rot], "Rot auf der neuen Strecke", "Rot weiß nur, wo es ist.", panel, 1, davor=alte_kurve,
+           ende=("Rot ist raus", ["Es lenkt so, wie es an diesem Ort früher richtig war."], HELLROT))
+    _fahre([gruen], "Grün auf der neuen Strecke", "Grün sieht mit 5 Augen, wo Platz ist.", panel, 2, davor=alte_kurve,
+           ende=("Grün kommt an", ["Es reagiert auf Abstände. Die sieht es auch hier."], HELLGRUEN))
 
 
 ABLAUF = {"kreisen": kreisen, "augen": augen, "einseitig": einseitig, "auswendig": auswendig}

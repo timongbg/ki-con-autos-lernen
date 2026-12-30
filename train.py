@@ -289,6 +289,8 @@ legende_an = False   # Legende rechts in der Leiste (Farben der Autos, Crash-Fle
 
 def leiste(tasten=None, legende=None):
     """Leiste unten ueber die ganze Breite: links die Tasten, rechts die Legende."""
+    global _spulen_an
+    _spulen_an = False   # spul_knoepfe() schaltet sie nach der Leiste wieder ein
     y0 = strecke.hoehe
     pygame.draw.rect(fenster, HG, (0, y0, fenster.get_width(), LEISTE))
     pygame.draw.rect(fenster, AKZENT, (0, y0, fenster.get_width(), 3))
@@ -470,6 +472,12 @@ tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten rea
 REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
 klicks = []   # Mausklicks seit dem letzten Abholen (fuer Knoepfe, z.B. "Fertig" beim Selbstfahren)
+SPULEN = 6             # Zeitraffer: So viele Schritte je Bild, solange die Leertaste (oder der Knopf) gedrueckt ist
+SPUL_FELDER = [(590, 0, 238, 40), (836, 0, 164, 40)]   # in der Leiste: Zeitraffer, Springen
+_spulen_an = False     # stehen die beiden Knoepfe gerade im Bild?
+sprung = False         # Z gedrueckt: zum Ende springen (wer springt, setzt es wieder zurueck)
+_sprung_bis = None     # Station 1: bis zu welchem Versuch gesprungen wird (None = gar nicht)
+_sprung_bild = 0       # Zeitpunkt des letzten gezeichneten Bildes beim Springen
 erklaerung = None    # Text unten im Streifen rechts (start.py kann ihn pro Station setzen)
 
 
@@ -479,9 +487,35 @@ def melde(text, sekunden=4):
     toast = (text, pygame.time.get_ticks() + int(sekunden * 1000))
 
 
+def _spul_feld(i):
+    return pygame.Rect(SPUL_FELDER[i]).move(0, strecke.hoehe + 13)
+
+
+def spult():
+    """Wird gerade der Zeitraffer gehalten? Loslassen = wieder normales Tempo."""
+    if not _spulen_an or HEADLESS:
+        return False
+    return bool(pygame.key.get_pressed()[pygame.K_SPACE] or
+                (pygame.mouse.get_pressed()[0] and _spul_feld(0).collidepoint(pygame.mouse.get_pos())))
+
+
+def spul_knoepfe(ziel="zum Ende"):
+    """Zwei Knoepfe in der Leiste: Leertaste halten = Zeitraffer (man sieht weiter alles), Z = springen. Nach leiste() rufen."""
+    global _spulen_an
+    _spulen_an = True
+    maus = pygame.mouse.get_pos()
+    for i, (taste, text, an) in enumerate((("Leertaste", "halten: Zeitraffer", spult()), ("Z", ziel, _sprung_bis is not None))):
+        r = _spul_feld(i)
+        pygame.draw.rect(fenster, AKZENT if an else (46, 48, 62) if r.collidepoint(maus) else (30, 32, 42), r, border_radius=8)
+        pygame.draw.rect(fenster, GOLD if an else KANTE, r, 2, border_radius=8)
+        x = r.x + 8
+        x += taste_kaestchen(taste, x, r.y + 6) + 8
+        schreibe(text, (x, r.y + 9), font_klein, TEXT)
+
+
 def verarbeite_tasten():
     """Tasten abfragen (Esc, F, C, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
-    global SCHUMMEL
+    global SCHUMMEL, sprung
     for event in pygame.event.get():
         if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             pygame.quit()
@@ -489,7 +523,12 @@ def verarbeite_tasten():
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
             pygame.display.toggle_fullscreen()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            klicks.append(event.pos)
+            if _spulen_an and _spul_feld(1).collidepoint(event.pos):
+                sprung = True
+            elif not (_spulen_an and _spul_feld(0).collidepoint(event.pos)):
+                klicks.append(event.pos)
+        elif _spulen_an and event.type == pygame.KEYDOWN and event.key == pygame.K_z:
+            sprung = True
         elif REGLER_AKTIV and event.type == pygame.KEYDOWN and event.key == pygame.K_c:
             SCHUMMEL = 0.0 if SCHUMMEL else 1.0
             print("Schummel-Modus", "AN" if SCHUMMEL else "AUS")
@@ -735,6 +774,13 @@ def zeichne(autos, titel, bestes, genom, config):
         zeichne_zufall()
     zeichne_streifen(titel, genom, config, best, max(a.anteil() for a in autos))
     leiste()
+    if _sprung_bis is not None:
+        spul_knoepfe("anhalten")
+        hud_kasten(260, 300, 480, 96, (12, 12, 18, 240))
+        schreibe("SPULE VOR", (290, 308), font_hud, GOLD)
+        schreibe(f"{titel}. Alles wird gerechnet, nur nicht gezeigt.", (290, 350), font_klein, TEXT)
+    else:
+        spul_knoepfe("10 Versuche" if any(rundenzeiten) else "zur 1. Runde")
     pygame.display.flip()
     uhr.tick(ZUFALL_FPS if szene["wege"] and not szene["zufall_ende"] and f < 90 else FPS)
 
@@ -749,23 +795,25 @@ def zeichne_streifen(titel, genom, config, best, live):
         unter += f" mit {szene['arten']} Familien (Arten)"
     schreibe(unter, (x0 + 4, 60), font_klein, GRAU)
     # Lernkurve
-    karte(x0, 92, b, 196, "Lernkurve")
+    karte(x0, 92, b, 218, "Lernkurve: wie weit?")
     jetzt = f"{live * 100:.0f} %"
     schreibe_rechts(jetzt, x0 + b - 14, 92 + 2, font_zahl, GOLD)
     schreibe_rechts("jetzt:", x0 + b - 22 - font_zahl.size(jetzt)[0], 92 + 14, font_klein, GRAU)
     zeichne_lernkurve(x0 + 4, 92 + 44, b - 8, 122, live)
     zeiten = [t for t in rundenzeiten if t is not None]
     if zeiten:
-        schreibe(f"Rekordrunde {zahl(min(zeiten))} s", (x0 + 16, 92 + 168), font_fett, GOLD)
+        schreibe(f"Rekordrunde {zahl(min(zeiten))} s", (x0 + 16, 92 + 190), font_fett, GOLD)
         if rundenzeiten[-1] is not None:
-            schreibe_rechts(f"zuletzt {zahl(rundenzeiten[-1])} s", x0 + b - 14, 92 + 168, font_klein, GRAU)
+            schreibe_rechts(f"zuletzt {zahl(rundenzeiten[-1])} s", x0 + b - 14, 92 + 190, font_klein, GRAU)
     else:
-        pygame.draw.line(fenster, GOLD, (x0 + 16, 92 + 180), (x0 + 34, 92 + 180), 3)
-        schreibe("bestes Auto", (x0 + 40, 92 + 169), font_klein, GRAU)
-        pygame.draw.line(fenster, GRAU, (x0 + 140, 92 + 180), (x0 + 158, 92 + 180), 2)
-        schreibe("Durchschnitt aller 50", (x0 + 164, 92 + 169), font_klein, GRAU)
+        schreibe("100 % = eine ganze Runde", (x0 + 16, 92 + 190), font_klein, GRAU)
+    # Die Legende bleibt immer stehen: Sonst weiss spaeter niemand mehr, was die graue Linie ist
+    pygame.draw.line(fenster, GOLD, (x0 + 16, 92 + 179), (x0 + 34, 92 + 179), 3)
+    schreibe("bestes Auto", (x0 + 40, 92 + 168), font_klein, TEXT)
+    pygame.draw.line(fenster, GRAU, (x0 + 134, 92 + 179), (x0 + 152, 92 + 179), 2)
+    schreibe("Durchschnitt aller 50", (x0 + 158, 92 + 168), font_klein, TEXT)
     # Gehirn
-    zeichne_gehirn(genom, config, best, x0=x0, y0=300, b=b, h=290)
+    zeichne_gehirn(genom, config, best, x0=x0, y0=320, b=b, h=272)
     # Erklaerung
     if erklaerung is not None:
         zeilen = erklaerung
@@ -809,6 +857,36 @@ def art_farben(genomes):
     return [grafik.ART_FARBEN[(arten.get(gid, 1) - 1) % len(grafik.ART_FARBEN)] for gid, _ in genomes]
 
 
+def _springt():
+    """Station 1: Z springt bis zur ersten ganzen Runde (hoechstens 40 Versuche), danach je 10 Versuche weiter. Nochmal Z haelt an."""
+    global sprung, _sprung_bis
+    if HEADLESS:
+        return False
+    if sprung:
+        sprung = False
+        _sprung_bis = None if _sprung_bis is not None else len(verlauf) + (10 if any(rundenzeiten) else 40)
+    return _sprung_bis is not None
+
+
+def _bild_faellig(frame):
+    """Soll dieser Schritt gezeichnet werden? Normal jeder, im Zeitraffer jeder SPULEN-te, beim Springen 4 Bilder je Sekunde."""
+    global _sprung_bild
+    if _springt():
+        if pygame.time.get_ticks() - _sprung_bild < 250:
+            return False
+        _sprung_bild = pygame.time.get_ticks()
+        return True
+    return frame % SPULEN == 0 if spult() else True
+
+
+def _standbild(bilder, zeichne_eins):
+    """Bild stehen lassen. Zeitraffer verkuerzt es, Springen laesst es weg."""
+    i = 0
+    while i < bilder and not _springt():
+        zeichne_eins()
+        i += SPULEN if spult() else 1
+
+
 def fahre_lauf(netze, genomes, config, lauf, titel):
     """Alle Autos fahren einen Lauf (eine Strecke in einer Richtung). Gibt die Autos zurueck."""
     autos = [Auto(lauf) for _ in netze]
@@ -835,27 +913,30 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
                 lebende = [i for i, a in enumerate(autos) if a.lebt]
                 if lebende:       # Ring nur auf lebende Autos, sonst bleibt er an einem Wrack haengen
                     bestes = max(lebende, key=lambda i: punkte(autos[i]))
-            zeichne(autos, titel, bestes, genomes[bestes][1], config)
-            if frame == 0 and bewerte.zaehler == 1:   # allererster Versuch einer neuen Strecke: Startampel
+            if _bild_faellig(frame):
+                zeichne(autos, titel, bestes, genomes[bestes][1], config)
+            if frame == 0 and bewerte.zaehler == 1 and not _springt():   # allererster Versuch einer neuen Strecke: Startampel
                 startampel()
         elif not HEADLESS and frame % 10 == 0:
             verarbeite_tasten()   # mehrere Strecken auf einmal (python train.py track1 track2): nur die erste sieht man
     if zeigen:
         sieger = max(range(len(autos)), key=lambda i: punkte(autos[i]))
+
+        def stehen():
+            szene["frame"] += 1
+            zeichne(autos, titel, sieger, genomes[sieger][1], config)
         if szene["wege"]:
             szene["zufall_ende"] = True
-            for _ in range(5 * FPS):
-                szene["frame"] += 1
-                zeichne(autos, titel, sieger, genomes[sieger][1], config)
+            _standbild(5 * FPS, stehen)
         if szene["banner"] is not None:
             # Runde geschafft: das Bild kurz stehen lassen, damit man die Einblendung lesen kann
-            for _ in range(NACHLAUF):
-                szene["frame"] += 1
-                zeichne(autos, titel, sieger, genomes[sieger][1], config)
+            _standbild(NACHLAUF, stehen)
     return autos
 
 
 def bewerte(genomes, config):
+    global _sprung_bis
+    vorher = any(rundenzeiten)
     generation = bewerte.zaehler
     bewerte.zaehler += 1
     netze = [neat.nn.FeedForwardNetwork.create(g, config) for _, g in genomes]
@@ -872,6 +953,8 @@ def bewerte(genomes, config):
     mittelwerte.append(sum(a.anteil() for a in sichtbar) / len(sichtbar))
     zeiten = [a.frames / FPS for a in sichtbar if a.runde_fertig]
     rundenzeiten.append(min(zeiten) if zeiten else None)
+    if _sprung_bis is not None and (len(verlauf) >= _sprung_bis or (zeiten and not vorher)):
+        _sprung_bis = None   # angekommen: Der naechste Versuch laeuft wieder normal
     # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle Strecken
     schnitt = max(sum(autos[i].anteil() for autos in alle) / len(alle) for i in range(len(genomes)))
 
@@ -901,7 +984,8 @@ bewerte.rekord = float("-inf")
 
 def lade_strecke(neue_namen):
     """Andere Strecke(n) laden und das Training von vorn beginnen (fuer start.py: naechster Besucher)."""
-    global namen, laeufe, strecke, hintergrund, SCHUMMEL
+    global namen, laeufe, strecke, hintergrund, SCHUMMEL, sprung, _sprung_bis
+    sprung, _sprung_bis = False, None
     SCHUMMEL = 0.0   # jeder neue Besucher startet normal
     namen = neue_namen
     laeufe = [Strecke(n) for n in namen]

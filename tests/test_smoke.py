@@ -1,6 +1,7 @@
 """Schnelltests: laeuft die Simulation, das Training (ohne Fenster) und der Scan?
 Start:  python tests/test_smoke.py
 """
+import math
 import os
 import sys
 import tempfile
@@ -357,7 +358,59 @@ def test_ab_jeder_stelle_ueben():
         ende.cp_gesamt = 10
         assert B.vorschlag(s, ende) == 10 - B.VOR_DEM_CRASH
     X, Y = B.lernbeispiele([[0] * 5, [1] * 5], [(0, 0), (1, 1)], 1)
-    assert len(X) == len(Y) == 1 + B.UEBEN_ZAEHLT and X[:, 0].sum() == B.UEBEN_ZAEHLT
+    n = 1 + B.UEBEN_ZAEHLT
+    assert len(X) == len(Y) == 2 * n and X[:n, 0].sum() == B.UEBEN_ZAEHLT   # zweite Haelfte: gespiegelt
+
+
+def test_lernziel_ist_die_taste():
+    """Station 2: Gelernt wird die Taste 3 Bilder spaeter, Bilder vor dem Crash fallen weg, Spiegeln dreht die Lenkung um."""
+    import beispiele as B
+    B.ORTE.clear()
+    fahrt = [([i, 0, 0, 0, -i], (1.0 if i >= 20 else 0.0, -0.7), (i, i)) for i in range(60)]
+    X, Y = [], []
+    assert B.merke(fahrt, True, X, Y) == 60 - B.WEG_VOR_CRASH == len(X) == len(Y) == len(B.ORTE)
+    assert Y[20 - B.TASTE_VORAUS][0] == 1.0 and Y[19 - B.TASTE_VORAUS][0] == 0.0
+    assert B.merke(fahrt[:2], False, X, Y) == 0
+    Xa, Ya = B.lernbeispiele(X, Y, 0)
+    assert list(Xa[len(X) + 5]) == [-5, 0, 0, 0, 5] and Ya[len(X) + 30][0] == -1.0 and Ya[len(X) + 30][1] == -0.7
+    B.ORTE.clear()
+
+
+def test_strassenbreite():
+    """Die gewaehlte Breite landet in der Strecke, und danach gilt wieder normal."""
+    import malen
+    import scan
+    kreis = [(500 + 330 * math.cos(t / 40 * math.pi), 350 + 220 * math.sin(t / 40 * math.pi)) for t in range(80)]
+    flaeche = {}
+    with tempfile.TemporaryDirectory() as ordner:
+        for name in scan.BREITEN:
+            scan.waehle_breite(name)
+            flaeche[name] = Strecke(malen.strecke_aus_punkten(kreis, os.path.join(ordner, name))).maske.sum()
+    scan.waehle_breite("normal")
+    assert flaeche["schmal"] * 1.15 < flaeche["normal"] < flaeche["breit"] / 1.25
+    assert scan.STRASSENBREITE == 40
+
+
+def test_duell():
+    """Duell: Beide lernen, die Wertung stimmt, und jeder Vergleich laesst sich abschalten."""
+    import duell
+    s = Strecke("track1")
+    netz, stand = duell.lerne_neat(s, versuche=2, samen=1)
+    assert stand["fahrten"] == 100 and len(stand["beste"]) == 2 and stand["crashs"] > 0 and len(netz([1.0] * 5)) == 2
+    a, b = Auto(s), Auto(s)
+    a.runde_fertig, a.frames, b.frames = True, 900, 100
+    assert duell.sieger(a, b) == "NEAT" and duell.sieger(b, a) == "Netz"
+    b.runde_fertig = True
+    assert duell.sieger(a, b) == "Netz"
+    erg = {"stand": stand, "daten": {"bilder": 60, "fahrten": 1, "crashs": 0, "anzahl": 60}, "rennen": (a, b), "neue_strecke": (b, a)}
+    assert len(duell.zeilen(erg)) == 3 and duell.aktiv()
+    merken = dict(duell.VERGLEICHE)
+    duell.VERGLEICHE.update(aufwand=False)
+    del erg["rennen"]
+    assert len(duell.zeilen(erg)) == 1
+    duell.VERGLEICHE.update(rennen=False, neue_strecke=False)
+    assert not duell.aktiv()
+    duell.VERGLEICHE.update(merken)
 
 
 if __name__ == "__main__":

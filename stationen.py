@@ -3,6 +3,7 @@
   1  Ohne Beispiele:      Strecke malen/scannen, 50 Autos lernen durch Ausprobieren (Evolution, train.py)
   2  Mit Beispielen:      Besucher faehrt vor, die KI sortiert die Lagen (sortieren.py), ein Netz macht ihn nach (beispiele.py)
   3  Wo KI scheitert:      vier Experimente zum Tippen und Zusehen (experimente.py)
+  4  Duell:                Ausprobieren (1) gegen Nachmachen (2) auf derselben Strecke (duell.py), abschaltbar
 
 Jede Station beginnt mit einer kurzen Erklaerung und endet mit "Das hast du gelernt".
 Hier stehen nur die Bildschirme (Menue, Einfuehrung, Lektion); den Ablauf steuert start.py.
@@ -30,6 +31,9 @@ STATIONEN = {
     3: {"titel": "Wo KI scheitert",
         "kurz": ["Vier kurze Experimente.", "Du tippst, was passiert,", "dann siehst du es", "und erfährst, warum."],
         "fach": "Reward Hacking, Ablation, Data Bias, Distribution Shift"},
+    4: {"titel": "Duell",
+        "kurz": ["NEAT aus Station 1 gegen", "dein Netz aus Station 2.", "Gleiche Strecke, gleiches Auto."],
+        "fach": "Neuroevolution gegen Imitationslernen"},
 }
 
 EINFUEHRUNG = {
@@ -55,11 +59,18 @@ EINFUEHRUNG = {
         "Auge zu: Ein Sensor fällt aus.",
         "Einseitig geübt: In den Beispielen fehlt etwas.",
         "Auswendig gelernt: Die Strecke ändert sich."],
+    4: ["Gleiches Auto, gleiche Strecke, zwei Lernwege.",
+        "NEAT (Station 1) probiert aus: 20 Versuche mit je 50 Autos.",
+        "Dein Netz (Station 2) macht nach: Es lernt nur aus deiner Fahrt.",
+        "Danach vergleichen wir die beiden.",
+        "",
+        "Wo sollen sie fahren?"],
 }
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
     2: "Sortieren: Clustering (k-Means). Lernen: Netz 5-8-2, Backpropagation und Gradientenabstieg (Adam)",
     3: "Die Netze sind vorher trainiert und werden hier abgespielt.",
+    4: "Beide starten mit Zufallszahlen. Eingaben (5 Augen) und Ausgaben (Lenken, Gas) sind gleich.",
 }
 
 LEKTION = {
@@ -74,9 +85,9 @@ LEKTION = {
         ["In Station 1 lernte sie aus Belohnung, hier aus deiner Fahrt.",
          "Erst rät das Netz. Beim Lernen wird es dir immer ähnlicher.",
          "Fehler, die du immer wiederholst, kann sie mitlernen.",
-         "Scheitert sie an einer Stelle, helfen oft Beispiele von dort.",
+         "Scheitert sie, können mehr Beispiele helfen. Sicher ist es nicht.",
          "Sortieren allein bringt ihr das Fahren nicht bei."],
-        "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Eine Stelle nachüben: gezielt Daten sammeln."),
+        "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Spiegelbilder dazulegen: Data Augmentation."),
     3: ("Eine KI macht, was sie gelernt hat, nicht was du meinst.",
         ["Falsche Belohnung: Sie sammelt Punkte statt ans Ziel zu kommen.",
          "Fehlende Beispiele: Was sie nie gesehen hat, kann sie oft nicht.",
@@ -91,7 +102,8 @@ LEKTION = {
 # hin und merkt, wenn die KI ihn ueberrascht. Alle Zahlen in den Texten stehen in docs/messungen.md.
 EXPERIMENTE = {
     "kreisen": {
-        "knopf": "Falsch belohnt", "satz": "Die Autos bekommen Punkte für jeden gefahrenen Meter.", "frage": "Was lernen sie?",
+        "knopf": "Falsch belohnt", "satz": "Die Autos bekommen Punkte für jeden gefahrenen Meter.", "wer": [("Die Idee", "Wer weit fährt, fährt bestimmt gut. Oder?")],
+        "frage": "Was lernen sie?",
         "antworten": ["Schnelle Runden fahren", "Im Kreis fahren", "Ganz langsam kriechen"], "richtig": 1,
         "titel": "Sie fahren im Kreis",
         "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
@@ -102,8 +114,9 @@ EXPERIMENTE = {
                 "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
     "augen": {
-        "knopf": "Auge zu", "satz": "Ein fertiges Auto fährt sauber. Dann halten wir ihm das Auge schräg links zu.",
-        "frage": "Was passiert?",
+        "knopf": "Auge zu", "satz": "Zwei Autos mit demselben fertigen Netz. Beide fahren sauber.",
+        "wer": [("Grün", "behält alle 5 Augen."), ("Rot", "bekommt das Auge schräg links zugehalten.")],
+        "frage": "Was macht Rot?",
         "antworten": ["Es fährt weiter wie vorher", "Es fährt links von der Straße", "Es fährt rechts von der Straße"], "richtig": 1,
         "titel": "Es fährt zur blinden Seite",
         "warum": ["Das zugehaltene Auge meldet: alles frei. Also lenkt es dorthin.",
@@ -114,21 +127,25 @@ EXPERIMENTE = {
         "echt": "Wozu das gut ist: Man schaltet einen Teil ab und sieht, wofür die KI ihn braucht.",
         "fach": "Fachbegriffe: Ablation, Sensorausfall"},
     "einseitig": {
-        "knopf": "Einseitig geübt", "satz": "Rot hat nur Linkskurven geübt. Jetzt kommt die erste Rechtskurve.",
-        "frage": "Was macht das Auto?",
+        "knopf": "Einseitig geübt", "satz": "Zwei Autos haben an Beispielen geübt. Beide hatten gleich viele.",
+        "wer": [("Grün", "hat Linkskurven und Rechtskurven geübt."),
+                ("Rot", "hat nur Linkskurven geübt. Jetzt kommt seine erste Rechtskurve.")],
+        "frage": "Was macht Rot?",
         "antworten": ["Es lenkt einfach andersherum", "Es bremst und tastet sich vor", "Es fährt geradeaus oder links raus"], "richtig": 2,
         "titel": "Es fährt raus",
         "warum": ["In seinen Beispielen kam nie eine Rechtskurve vor.",
                   "Dass rechts nur gespiegelt ist, weiß das Netz nicht.",
-                  "Grün hat beides geübt, mit gleich vielen Beispielen.",
+                  "In Station 2 legen wir darum Spiegelbilder dazu.",
                   "Von je 30 Netzen schafften die Runde: Rot linksherum 22,",
                   "rechtsherum 0. Grün rechtsherum 23."],
         "echt": "In echt: 2018 erkannten Programme das Geschlecht auf Fotos dunkelhäutiger Frauen bis zu 34,7 % falsch, "
                 "bei hellhäutigen Männern höchstens 0,8 % (Gender Shades). Beispiele müssen alle Fälle zeigen.",
         "fach": "Fachbegriff: Data Bias (Verzerrung durch einseitige Daten)"},
     "auswendig": {
-        "knopf": "Auswendig gelernt", "satz": "Rot hat keine Augen. Es weiß nur, wo es gerade ist. Nun wird eine Kurve verlegt.",
-        "frage": "Was macht Rot?",
+        "knopf": "Auswendig gelernt", "satz": "Beide übten auf derselben Strecke. Jetzt wird eine Kurve verlegt.",
+        "wer": [("Grün", "sieht mit 5 Augen. Es lernte: Bei diesen Abständen lenke ich so."),
+                ("Rot", "hat keine Augen, weiß aber, wo es ist. Es lernte: An diesem Ort lenke ich so.")],
+        "frage": "Wie fährt Rot auf der neuen Strecke?",
         "antworten": ["Es folgt der neuen Straße", "Es fährt dort, wo früher Straße war", "Es bleibt stehen"], "richtig": 1,
         "titel": "Es fährt die alte Straße",
         "warum": ["Rot hat gelernt: An diesem Ort lenke ich so.",
@@ -136,7 +153,8 @@ EXPERIMENTE = {
                   "Grün sieht Abstände. Seine Regel passt auch hier.",
                   "Je 30 Netze: Rot schaffte die alte Strecke 24 mal, die neue nie.",
                   "Grün schaffte beide immer."],
-        "echt": "Darum prüft man eine KI immer mit Beispielen, die sie beim Üben nicht gesehen hat.",
+        "echt": "In echt: 2018 suchten Netze Lungenentzündung auf Röntgenbildern. In 3 von 5 Vergleichen waren sie bei "
+                "Bildern aus fremden Krankenhäusern schlechter (Zech u. a.). Darum prüft man eine KI mit neuen Daten.",
         "fach": "Fachbegriffe: Distribution Shift, fehlende Generalisierung"},
 }
 gesehen = set()   # welche Experimente dieser Besucher schon hatte (start.py leert das im Menue)
@@ -323,11 +341,15 @@ def _kopfzeile(titel, nummer=None):
 
 
 def menue():
-    """Startbildschirm: links die drei Stationen als Liste (wie die Zeitentafel bei einem Rennen), rechts fahren
-    echte Autos mit einem gelernten Netz. Gibt 1, 2 oder 3 zurueck."""
+    """Startbildschirm: links die Stationen (und das Duell, falls eingeschaltet) als Liste (wie die Zeitentafel bei einem Rennen), rechts fahren
+    echte Autos mit einem gelernten Netz. Gibt die Nummer zurueck."""
+    import duell
     breite = TAFEL
-    zeilen_h, abstand, y0 = 140, 14, 178
-    reihen = {n: pygame.Rect(32, y0 + (n - 1) * (zeilen_h + abstand), breite - 64, zeilen_h) for n in STATIONEN}
+    liste = [n for n in STATIONEN if n != 4 or duell.aktiv()]
+    eng = len(liste) > 3
+    zeilen_h, abstand, y0 = (120, 9, 172) if eng else (140, 14, 178)
+    dy = (7, 39, 27, 93) if eng else (12, 50, 28, 110)   # Titel, Text, Zeilenabstand, Fachbegriff
+    reihen = {n: pygame.Rect(32, y0 + (n - 1) * (zeilen_h + abstand), breite - 64, zeilen_h) for n in liste}
     knoepfe = [Knopf("", pygame.K_1 + n - 1, n, r) for n, r in reihen.items()]
 
     global _deko
@@ -349,10 +371,10 @@ def menue():
             if ueber:
                 pygame.draw.rect(f, GOLD, r, 2, border_radius=6)
             x = r.x + 86
-            schreibe(m["titel"].upper(), (x, r.y + 12), train.font_hud, GOLD if ueber else TEXT)
+            schreibe(m["titel"].upper(), (x, r.y + dy[0]), train.font_hud, GOLD if ueber else TEXT)
             for i, z in enumerate(_ausgeglichen(" ".join(m["kurz"]), train.font, r.right - x - 24)[:2]):
-                schreibe(z, (x, r.y + 50 + i * 28), train.font, (214, 216, 226))
-            schreibe(m["fach"], (x, r.y + 110), train.font_klein, FACH)
+                schreibe(z, (x, r.y + dy[1] + i * dy[2]), train.font, (214, 216, 226))
+            schreibe(m["fach"], (x, r.y + dy[3]), train.font_klein, FACH)
         hinweis = "Live: Diese Autos lenkt ein Netz, das fahren gelernt hat."
         b = train.font_klein.size(hinweis)[0] + 28
         x = f.get_width() - b - 24
@@ -361,7 +383,7 @@ def menue():
         f.blit(etikett, (x, 646))
         pygame.draw.circle(f, train.AKZENT, (x + 14, 663), 5)
         schreibe(hinweis, (x + 26, 653), train.font_klein, TEXT)
-        train.leiste([("1 2 3", "Station wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+        train.leiste([(" ".join(map(str, liste)), "Station wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe, knoepfe_malen=False)
 
@@ -378,8 +400,14 @@ def einfuehrung(station, hat_strecke, hat_kamera):
             wahl.append(("Papier scannen", pygame.K_SPACE, "scan"))
         if hat_strecke:
             wahl.insert(0, ("Letzte Strecke", pygame.K_RETURN, "weiter"))
-    kb, kh = (TAFEL - 64 - 14) // 2, 56
-    knoepfe = [Knopf(t, k, w, (32 + (i % 2) * (kb + 14), 500 + (i // 2) * (kh + 12), kb, kh), gross=True)
+    if station == 4 and hat_strecke:
+        import duell
+        if duell.netz_vorhanden():   # du kommst aus Station 2: gleich mit diesem Netz, oder nochmal vorfahren
+            wahl[0:1] = [("Netz aus Station 2", pygame.K_RETURN, "weiter"), ("Neu vorfahren", pygame.K_v, "vorfahren")]
+    kb, kh, ky = (TAFEL - 64 - 14) // 2, 56, 500
+    if len(wahl) > 4:
+        kh, ky = 46, 466
+    knoepfe = [Knopf(t, k, w, (32 + (i % 2) * (kb + 14), ky + (i // 2) * (kh + 12), kb, kh), gross=True)
                for i, (t, k, w) in enumerate(wahl)]
     knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (32, 642, 170, 44)))
 
@@ -392,7 +420,7 @@ def einfuehrung(station, hat_strecke, hat_kamera):
                 y += 14
                 continue
             y = _absatz(z, 34, y, train.font, GOLD if z.endswith("?") else TEXT, abstand=27) + 10
-        _absatz(EINFUEHRUNG_FACH[station], 34, max(y + 8, 440), train.font_klein, FACH)
+        _absatz(EINFUEHRUNG_FACH[station], 34, max(y + 8, ky - 60), train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)
@@ -401,16 +429,27 @@ def einfuehrung(station, hat_strecke, hat_kamera):
 def tipp(art):
     """Vor dem Zusehen: Besucher tippt, was passieren wird. Gibt "weiter" oder "menue" (zurueck) zurueck."""
     e = EXPERIMENTE[art]
-    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 310 + i * 68, TAFEL - 64, 56), gross=True)
+    farben = {"Grün": (70, 215, 110), "Rot": (240, 80, 70)}
+    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 424 + i * 62, TAFEL - 64, 52), gross=True)
                for i, t in enumerate(e["antworten"])]
     knoepfe.append(Knopf("Zurück", pygame.K_BACKSPACE, "menue", (32, 642, 170, 44)))
 
     def zeichne(maus):
         _tafel()
         _kopfzeile("Was glaubst du?", 3)
-        y = _absatz(e["satz"], 34, 166, train.font, TEXT)
-        _absatz(e["frage"], 34, y + 10, train.font_hud, GOLD)
-        _absatz("Falsch tippen ist okay. Gleich siehst du es.", 34, 524, train.font_klein, GRAU)
+        y = _absatz(e["satz"], 34, 142, train.font, TEXT) + 8
+        for name, text in e["wer"]:          # wer faehrt gleich, und was hat das Auto geuebt?
+            farbe = farben.get(name, GOLD)
+            zeilen = _ausgeglichen(text, train.font, TAFEL - 200)
+            h = 20 + 28 * len(zeilen)
+            pygame.draw.rect(train.fenster, (36, 38, 50), (32, y, TAFEL - 64, h), border_radius=6)
+            pygame.draw.rect(train.fenster, farbe, (32, y, 6, h))
+            schreibe(name, (52, y + 9), train.font, farbe)
+            for i, z in enumerate(zeilen):
+                schreibe(z, (138, y + 9 + i * 28), train.font, TEXT)
+            y += h + 8
+        _absatz(e["frage"], 34, y + 6, train.font_hud, GOLD)
+        schreibe("Falsch tippen ist okay. Gleich siehst du es.", (222, 654), train.font_klein, GRAU)
         train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     wahl = _warte(zeichne, knoepfe)
@@ -430,8 +469,12 @@ def aufloesung(art):
                      offen[0] if offen else "lektion", (32, 586, 380, 50), gross=True),
                Knopf("Nochmal ansehen", pygame.K_r, "nochmal", (426, 586, 262, 50)),
                Knopf("Auswahl", pygame.K_BACKSPACE, "intro", (32, 646, 170, 40))]
-    if art == "augen":
-        knoepfe.append(Knopf("Selbst Augen zuhalten", pygame.K_g, "selbst", (426, 646, 262, 40)))
+    if art == "augen" and "selbst" not in gesehen:   # erst selbst ausprobieren, dann weiter: Enter fuehrt ins freie Spiel mit allen Augen
+        weiter = knoepfe[0]
+        weiter.taste, weiter.gross, weiter.rect = pygame.K_w, False, pygame.Rect(216, 646, 472, 40)
+        knoepfe.append(Knopf("Jetzt du: Augen zuhalten", pygame.K_RETURN, "selbst", (32, 586, 380, 50), gross=True))
+    elif art == "augen":
+        knoepfe.append(Knopf("Nochmal selbst Augen zuhalten", pygame.K_g, "selbst", (216, 646, 472, 40)))
     richtig = TIPP.get(art) == e["richtig"]
 
     def zeichne(maus):
@@ -446,6 +489,39 @@ def aufloesung(art):
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 9
         y = _kasten(e["echt"], y - 6, TEXT, rand=GOLD)
         _absatz(e["fach"], 34, y + 12, train.font_klein, FACH)
+        train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+
+    return _warte(zeichne, knoepfe)
+
+
+def duell_ergebnis(erg):
+    """Nach dem Duell: eine Tabelle je Vergleich. Gibt "menue" oder "vorfahren" (nochmal) zurueck."""
+    import duell
+    from experimente import BLAU
+    bloecke = duell.zeilen(erg)
+    knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 630, 280, 52), gross=True),
+               Knopf("Nochmal, neu vorfahren", pygame.K_r, "vorfahren", (326, 630, 362, 52), gross=True)]
+
+    def zeichne(maus):
+        _tafel()
+        _kopfzeile("Ergebnis", 4)
+        s1, s2, y = 520, TAFEL - 34, 118
+        train.schreibe_rechts("NEAT", s1, y, train.font_hud, BLAU)
+        train.schreibe_rechts("Dein Netz", s2, y, train.font_hud, GOLD)
+        y += 38
+        for titel, werte, satz in bloecke:
+            schreibe(titel, (34, y), train.font, GOLD)
+            y += 30
+            for name, a, b in werte:
+                pygame.draw.line(train.fenster, (44, 46, 60), (34, y + 25), (s2, y + 25))
+                schreibe(name, (34, y + 1), train.font_klein, (214, 216, 226))
+                train.schreibe_rechts(str(a), s1, y, train.font_fett, TEXT)
+                train.schreibe_rechts(str(b), s2, y, train.font_fett, TEXT)
+                y += 27
+            y = _absatz(satz, 34, y + 3, train.font_klein, TEXT) + 10
+        if duell.VERGLEICHE["aufwand"]:
+            _kasten("NEAT brauchte keine Beispiele, aber viele Crashs. Dein Netz brauchte wenig Fahrzeit, aber deine Beispiele.",
+                    y - 12, TEXT, rand=GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)

@@ -5,7 +5,8 @@ Es faehrt dasselbe Netz wie im Experiment "Auge zu" (station3/augen.pkl). Es ist
 16 Fahrten auf den 8 Strecken, und jedes seitliche Auge fehlt ihm. Andere Netze kommen ohne manches Auge aus.
 
 Start:  python augen.py
-In start.py: nach dem Experiment "Auge zu" in Station 3. Nach SPIELZEIT ist Schluss, E = frueher zurueck.
+In start.py: nach dem Experiment "Auge zu" in Station 3. Man spielt, so lange man will. E = zurueck.
+Liegt die Tastatur PAUSE_ZEIT lang still, geht es von selbst zurueck (der Besucher ist gegangen).
 
 Tasten:  1-5 = Auge aus/an (links ... rechts),  0 = alle Augen wieder an,  E = Ende
 """
@@ -35,7 +36,7 @@ def _haken(taste):
 
 
 REFERENZ = os.path.join(train.ordner, "referenz_netz.pkl")   # faehrt im Menue im Hintergrund (stationen.DekoRennen)
-SPIELZEIT = 60 * train.FPS   # nach 60 s geht es von selbst zurueck, damit es nicht endlos laeuft
+PAUSE_ZEIT = 90 * train.FPS   # so lange ohne Taste oder Klick: zurueck, damit es am Stand nicht endlos laeuft
 
 
 def lade_netz():
@@ -62,6 +63,11 @@ def fahre(netz, auto, blind):
     auto.schritt(aus[0], aus[1] if len(aus) > 1 else None)
 
 
+def schalter(i):
+    """Zeile von Auge i im Kasten: ein Klick darauf schaltet es um."""
+    return pygame.Rect(train.strecke.breite + 22, 235 + i * 25, train.PANEL - 44, 25)
+
+
 def zeichne(auto, genom, config, blind, stand):
     """Strecke, Auto mit Strahlen, rechts das Gehirn mit Kreuzen an den abgeschalteten Augen."""
     f = train.fenster
@@ -71,7 +77,7 @@ def zeichne(auto, genom, config, blind, stand):
         train.male_strahlen(auto)
     farbe = GOLD if auto.runde_fertig else (grafik.ART_FARBEN[0] if auto.lebt else (95, 95, 102))
     train.male_auto(auto, farbe)
-    train.hud_titel("Drück 1 bis 5", "Ein Auge zu. Fährt das Auto noch?")
+    train.hud_titel("Probier es aus", "Klick auf ein Auge oder drück 1 bis 5. Auch mehrere gehen.")
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, train.strecke.hoehe))
     schreibe("AUGEN ZUHALTEN", (x0 + 2, 4), train.font_gross)
@@ -101,7 +107,7 @@ def zeichne(auto, genom, config, blind, stand):
 
 
 def spiele(namen=None):
-    """Ganzer Ablauf auf track2. Kehrt nach SPIELZEIT zurueck, oder wenn jemand E drueckt."""
+    """Ganzer Ablauf auf track2. Endet mit E, oder wenn PAUSE_ZEIT lang niemand etwas drueckt."""
     global _alter_haken
     import experimente
     merken = train.strecke, train.hintergrund
@@ -109,10 +115,11 @@ def spiele(namen=None):
         train.lade_strecke(namen)
     else:
         experimente._buehne("track2")   # die Strecke des Besuchers bleibt unberuehrt
+    train.klicks.clear()
     _alter_haken = train.tastenhaken if train.tastenhaken is not _haken else _alter_haken
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # C und Pfeil hoch/runter sollen hier nichts an der Belohnung aendern
-    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "fertig"), ("N", "Menü"),
+    train.tasten_hilfe = [("1-5", "Auge aus/an"), ("0", "alle an"), ("E", "zurück zur Auflösung"), ("N", "Menü"),
                           ("Esc", "Ende")]
     train.legende_an = False
     try:
@@ -130,12 +137,13 @@ def spiele(namen=None):
             while True:
                 _tasten.clear()
                 train.verarbeite_tasten()
-                bilder += 1
-                if pygame.K_e in _tasten or pygame.K_BACKSPACE in _tasten or bilder > SPIELZEIT:
+                bilder = 0 if _tasten or train.klicks else bilder + 1
+                if pygame.K_e in _tasten or pygame.K_BACKSPACE in _tasten or bilder > PAUSE_ZEIT:
                     return
                 for i, taste in enumerate(TASTEN):
-                    if taste in _tasten:
+                    if taste in _tasten or any(schalter(i).collidepoint(p) for p in train.klicks):
                         blind ^= {i}   # Auge umschalten
+                train.klicks.clear()
                 if pygame.K_0 in _tasten:
                     blind.clear()
                 if auto.lebt and auto.frames < MAX_FRAMES:
@@ -153,6 +161,7 @@ def spiele(namen=None):
     finally:
         if not namen:
             train.strecke, train.hintergrund = merken
+        train.klicks.clear()
         train.tastenhaken = _alter_haken
         train.REGLER_AKTIV = True
 

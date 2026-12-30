@@ -36,11 +36,12 @@ GENUG = 10 * train.FPS       # erst ab 10 s Spielzeit darf man "Fertig" druecken
 WEG_VOR_CRASH = 15          # die letzten Frames vor einem Crash sind schlechte Beispiele -> weglassen
 GAS_NORMAL = -0.7           # ohne Taste: gemuetliches Tempo, ca. 2,8 px pro Frame (schneller war zu schwer)
 LENK_SCHRITT = 0.3          # Lenkung folgt der Taste weich (0.2 war zu traege, 1.0 = sofort volle 6 Grad pro Frame)
+TASTE_VORAUS = 3            # Lernziel: die Taste, die du 3 Bilder spaeter drueckst (0,05 s Spielzeit). Du siehst die Kurve kommen, das
+                            # Netz kennt nur 5 Abstaende von jetzt und lenkt sonst zu spaet (messungen.py mensch)
 VERSTECKT = 8               # Knoten in der versteckten Schicht: Netz 5 -> 8 -> 2
-EPOCHEN = 100               # so oft sieht das Netz alle Beispiele. Gemessen: 100 fahren besser als 1500, obwohl der Fehler
-                            # danach noch weiter sinkt (messungen.py lernrunden)
-STUFE = 10                  # alle 10 Lernrunden faehrt ein Auto mit dem Zwischenstand los (0, 10, ..., 100)
-BILDER_PRO_EPOCHE = 6       # Lernen gebremst, damit man es sieht: 1 Lernrunde = 0,1 s, zusammen 10 s (Rechnen: ca. 0,02 s)
+EPOCHEN = 200               # so oft sieht das Netz alle Beispiele. Gemessen: mehr bringt kaum noch etwas (messungen.py mensch)
+STUFE = 20                  # alle 20 Lernrunden faehrt ein Auto mit dem Zwischenstand los (0, 20, ..., 200)
+BILDER_PRO_EPOCHE = 3       # Lernen gebremst, damit man es sieht: 1 Lernrunde = 0,05 s, zusammen 10 s (Rechnen: ca. 0,05 s)
 ZEITRAFFER = 2              # die Autos der Zwischenstaende fahren doppelt so schnell wie sonst
 LERNRATE = 0.03
 BLAU = (80, 160, 255)
@@ -229,12 +230,24 @@ def lenken_und_gas(gedrueckt):
     return float(bool(rechts)) - float(bool(links)), gas
 
 
-def fahre_selbst(X, Y, spur, nummer, hinweis=""):
+def merke(fahrt, crash, X, Y):
+    """Eine Fahrt [(Augen, (Lenktaste, Gas), Ort), ...] als Beispiele anhaengen. Vor einem Crash fallen die letzten Bilder weg.
+    Gelernt wird die Taste selbst (-1, 0, 1), nicht die weich nachlaufende Lenkung: Die ist im Schnitt zu schwach und zu spaet."""
+    ende = len(fahrt) - (WEG_VOR_CRASH if crash else 0)
+    ende = max(0, min(ende, len(fahrt) - TASTE_VORAUS))
+    for i in range(ende):
+        X.append(fahrt[i][0])
+        Y.append((fahrt[i + TASTE_VORAUS][1][0], fahrt[i][1][1]))
+        ORTE.append(fahrt[i][2])
+    return ende
+
+
+def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die KI schaut dir zu"):
     """Schritt 1: Besucher faehrt mit den Pfeiltasten. Jedes Bild wird ein Beispiel (Augen -> Lenken, Gas)."""
     auto = Auto(train.strecke)
     lenkung, frame = 0.0, 0
     fahrt = []   # Beispiele dieser Fahrt seit dem letzten Start (fuer WEG_VOR_CRASH)
-    crashs = 0
+    crashs, fahrten = 0, 1
     while frame < FAHRZEIT:
         tasten = neue_tasten()
         enter = pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
@@ -246,24 +259,20 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
         ziel, gas = lenken_und_gas(gedrueckt)
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
         augen = auto.messe_sensoren()
-        fahrt.append((augen, (lenkung, gas), (auto.x, auto.y)))   # Ort dazu: fuer die Punkte beim Sortieren
+        fahrt.append((augen, (ziel, gas), (auto.x, auto.y)))   # Ort dazu: fuer die Punkte beim Sortieren
         auto.schritt(lenkung, gas)
         spur.append((auto.x, auto.y))
         frame += 1
         if not auto.lebt:
-            if not auto.runde_fertig:
-                crashs += 1
-                fahrt = fahrt[:-WEG_VOR_CRASH]   # kurz vor dem Crash: schlechte Beispiele
-            for a, z, ort in fahrt:
-                X.append(a)
-                Y.append(z)
-                ORTE.append(ort)
+            crashs += not auto.runde_fertig
+            merke(fahrt, not auto.runde_fertig, X, Y)   # kurz vor dem Crash: schlechte Beispiele, zaehlen nicht
             fahrt, auto, lenkung = [], Auto(train.strecke), 0.0
+            fahrten += 1
             if crashs >= 3 and len(X) < MIN_BEISPIELE:   # haelt z. B. eine Taste dauernd: frueh helfen
                 hinweis = "Zu wenige Beispiele! Bleib auf der Straße."
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
         titel_kasten(f"Fahr selbst! ({nummer}. Fahrt)", "Fahr sauber: Die KI kann auch deine Fehler lernen.")
-        x0, b = streifen("Du fährst vor", "Schritt 1 von 5: Die KI schaut dir zu")
+        x0, b = streifen("Du fährst vor", schritt)
         rest = 1 - frame / FAHRZEIT
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * FAHRZEIT / (train.FPS * ZEITLUPE):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -275,20 +284,19 @@ def fahre_selbst(X, Y, spur, nummer, hinweis=""):
             kasten.fill((150, 14, 36, 225))
             train.fenster.blit(kasten, (10, 82))
             schreibe(hinweis, (24, 88), train.font_fett)
-        zeichne_netz_eingabe(augen, lenkung, gas, 200)
+        zeichne_netz_eingabe(augen, ziel, gas, 200)
         zeichne_fertig_knopf(len(X) + len(fahrt) >= GENUG)
         zeilen_unten(["Jedes Bild ist ein Beispiel:", "was die Augen sehen (helle Strahlen)",
-                      "und was du in dem Moment drückst.", "Kurz vor einem Crash zählt nicht."])
+                      "und wohin du gleich darauf lenkst.", "Kurz vor einem Crash zählt nicht."])
         train.leiste([("A D", "lenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
         pygame.display.flip()
         if frame == 1:   # Beginn einer Fahrt: Startampel
             train.startampel()
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))   # Zeitlupe: weniger Bilder pro Sekunde
-    for a, z, ort in fahrt:   # letzte Fahrt (ohne Crash) auch behalten
-        X.append(a)
-        Y.append(z)
-        ORTE.append(ort)
+    merke(fahrt, False, X, Y)   # letzte Fahrt (ohne Crash) auch behalten
+    ZULETZT["fahrten"] += fahrten
+    ZULETZT["crashs"] += crashs
 
 
 FERTIG_KNOPF = pygame.Rect(16, 444, 328, 64)   # im rechten Streifen (x relativ zum Streifen)
@@ -435,13 +443,6 @@ def uebe(nr, X, Y, spur):
     """Der Besucher faehrt ab Startpunkt nr. Haengt die neuen Beispiele an X, Y an (und ihre Orte an ORTE)."""
     train.klicks.clear()
     auto, lenkung, frame, fahrt, neu, crashs = auto_ab(train.strecke, nr), 0.0, 0, [], 0, 0
-
-    def behalte(teil):
-        for augen, z, ort in teil:
-            X.append(augen)
-            Y.append(z)
-            ORTE.append(ort)
-        return len(teil)
     while frame < UEBUNGSZEIT or neu + len(fahrt) < MIN_BEISPIELE:
         tasten = neue_tasten()
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
@@ -453,16 +454,16 @@ def uebe(nr, X, Y, spur):
         ziel, gas = lenken_und_gas(pygame.key.get_pressed())
         lenkung += max(-LENK_SCHRITT, min(LENK_SCHRITT, ziel - lenkung))
         augen = auto.messe_sensoren()
-        fahrt.append((augen, (lenkung, gas), (auto.x, auto.y)))
+        fahrt.append((augen, (ziel, gas), (auto.x, auto.y)))
         auto.schritt(lenkung, gas)
         spur.append((auto.x, auto.y))
         frame += 1
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
         if not auto.lebt:
-            if not auto.runde_fertig:
-                crashs += 1
-                fahrt = fahrt[:-WEG_VOR_CRASH]
-            neu += behalte(fahrt)
+            crashs += not auto.runde_fertig
+            ZULETZT["fahrten"] += 1
+            ZULETZT["crashs"] += not auto.runde_fertig
+            neu += merke(fahrt, not auto.runde_fertig, X, Y)
             fahrt, auto, lenkung = [], auto_ab(train.strecke, nr), 0.0
         titel_kasten("Du übst ab hier", "Fahr sauber, dann lernt sie es richtig." if not crashs else
                      ("Starte etwas früher: Rück drücken." if crashs >= 3 and neu < MIN_BEISPIELE else "Nach einem Crash geht es hier wieder los."))
@@ -473,7 +474,7 @@ def uebe(nr, X, Y, spur):
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
         schreibe(f"Neue Beispiele: {neu + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)
-        zeichne_netz_eingabe(augen, lenkung, gas, 200)
+        zeichne_netz_eingabe(augen, ziel, gas, 200)
         if neu + len(fahrt) >= UEBEN_GENUG:
             zeichne_knopf("Fertig: neu lernen lassen", "oder hier klicken")
         else:
@@ -486,7 +487,8 @@ def uebe(nr, X, Y, spur):
         if frame == 1:
             train.startampel()
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))
-    return neu + behalte(fahrt)
+    ZULETZT["fahrten"] += 1
+    return neu + merke(fahrt, False, X, Y)
 
 
 def _stufen_farbe(stufe):
@@ -533,11 +535,14 @@ def _balken(gestartet, y0, h=138):
 
 
 def lernbeispiele(X, Y, geuebt):
-    """Alle Beispiele als Felder. Die letzten `geuebt` Stueck stehen mehrfach darin und wiegen beim Lernen so mehr."""
+    """Alle Beispiele als Felder. Die letzten `geuebt` Stueck stehen mehrfach darin und wiegen beim Lernen so mehr.
+    Jedes Beispiel kommt auch gespiegelt dazu (Augen links und rechts vertauscht, andersherum gelenkt): Eine Linkskurve
+    ist im Spiegel eine Rechtskurve. Fachbegriff: Data Augmentation."""
     mal = np.ones(len(X), int)
     if geuebt:
         mal[-geuebt:] = UEBEN_ZAEHLT
-    return np.repeat(np.array(X), mal, axis=0), np.repeat(np.array(Y, float), mal, axis=0)
+    X, Y = np.repeat(np.array(X, float), mal, axis=0), np.repeat(np.array(Y, float), mal, axis=0)
+    return np.vstack([X, X[:, ::-1]]), np.vstack([Y, Y * (-1, 1)])
 
 
 def lerne(X, Y, spur, geuebt=0):
@@ -551,15 +556,13 @@ def lerne(X, Y, spur, geuebt=0):
     # Ein festes Beispiel mit starker Lenkung: daran sieht man, wie die Antwort des Netzes zu deiner Taste wandert
     probe = int(np.argmax(np.abs(Ya[:, 0])))
     train.klicks.clear()
+    train.sprung = False
     bild = 0
-    while True:
-        tasten = neue_tasten()
-        geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
-        train.klicks.clear()
+
+    def schritt():
+        """1/60 Sekunde: vielleicht ein Auto losschicken, vielleicht eine Lernrunde, alle Autos ein Stueck weiter."""
+        nonlocal bild
         runde = len(fehler)
-        fertig = runde >= EPOCHEN and EPOCHEN in netze
-        if fertig and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt):
-            break
         if runde % STUFE == 0 and runde not in netze:   # neuer Zwischenstand: Kopie des Netzes faehrt los
             netze[runde] = copy.deepcopy(netz)
             gestartet.append((runde, Auto(train.strecke)))
@@ -571,6 +574,21 @@ def lerne(X, Y, spur, geuebt=0):
                     aus = netze[stufe].aktiviere(a.messe_sensoren())
                     a.schritt(aus[0], aus[1])
         bild += 1
+
+    while True:
+        tasten = neue_tasten()
+        geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
+        train.klicks.clear()
+        for _ in range(train.SPULEN if train.spult() else 1):
+            schritt()
+        if train.sprung:   # Z: alles zu Ende rechnen, dann das fertige Bild zeigen
+            train.sprung = False
+            while len(fehler) < EPOCHEN or EPOCHEN not in netze or any(a.lebt for _, a in gestartet):
+                schritt()
+        runde = len(fehler)
+        fertig = runde >= EPOCHEN and EPOCHEN in netze
+        if fertig and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten or geklickt):
+            break
         zeichne_strecke([], spur=spur)
         _male_stufen(gestartet)
         titel_kasten("Die KI lernt von dir …" if not fertig else "Fertig gelernt",
@@ -584,8 +602,11 @@ def lerne(X, Y, spur, geuebt=0):
                 zeilen = ["Die KI fängt noch einmal von vorn an", "Mit denselben Zufallszahlen wie vorher,",
                           "aber mit mehr Beispielen. Die neuen", "aus deiner Kurve zählen dreifach."]
             elif runde < 3 * STUFE:
-                zeilen = ["Am Anfang rät das Netz nur", "Ring = so hast du gelenkt, Punkt = das Netz.",
+                zeilen = ["Am Anfang rät das Netz nur", "Ring = deine Taste, Punkt = das Netz.",
                           "Jede Lernrunde ändert seine 66 Zahlen ein", "bisschen, damit der Punkt näher kommt."]
+            elif runde < 6 * STUFE:
+                zeilen = ["Jedes Beispiel zählt auch gespiegelt", "Aus deiner Linkskurve wird im Spiegel eine",
+                          "Rechtskurve. So lernt das Netz beide", "Richtungen, auch wenn eine selten war."]
             else:
                 zeilen = ["Jedes Auto ist ein Zwischenstand", f"Alle {STUFE} Lernrunden startet ein Auto mit",
                           "dem Netz von genau diesem Moment.", "So siehst du, was es schon kann."]
@@ -610,6 +631,8 @@ def lerne(X, Y, spur, geuebt=0):
                            "nie gezeigt hast. Die kannst du gleich üben."]
         zeilen_unten(zeilen)
         train.leiste(([("Enter", "weiter")] if fertig else []) + [("N", "Menü"), ("Esc", "Ende")])
+        if not fertig or any(a.lebt for _, a in gestartet):
+            train.spul_knoepfe()
         pygame.display.flip()
         train.uhr.tick(train.FPS)
     a = gestartet[-1][1]
@@ -621,13 +644,15 @@ def lerne(X, Y, spur, geuebt=0):
     return netz
 
 
-ZULETZT = {"ergebnisse": [], "beispiele": 0}   # fuer "Das hast du gelernt": was deine KI geschafft hat
+# Fuer "Das hast du gelernt": was deine KI geschafft hat. daten: das letzte Netz und was es gekostet hat (duell.py)
+ZULETZT = {"ergebnisse": [], "beispiele": 0, "fahrten": 0, "crashs": 0, "daten": None}
 
 
 def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
     """Schritt 4: Das gelernte Netz faehrt einmal allein, danach bleibt das Bild stehen. altes: das Netz von vor dem
     Ueben, faehrt blass mit. Gibt ("ueben" oder "zurueck", Auto am Ende) zurueck."""
     train.klicks.clear()   # Klicks aus der Lernphase sollen nichts ausloesen
+    train.sprung = False
     beste = getattr(netz, "anteil", 0.0)
     verlauf = verlauf if verlauf is not None else []
     vorher = verlauf[-3:]   # Ergebnisse der frueheren Lernrunden
@@ -647,13 +672,17 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
             return "ueben" if ueben else "zurueck", auto
         if pygame.K_r in tasten and fertig:   # dieselbe Fahrt nochmal ansehen
             auto, geist = Auto(train.strecke), Auto(train.strecke) if altes else None
+        schritte = train.SPULEN if train.spult() else 1
+        if train.sprung:   # Z: bis zum Ende der Fahrt rechnen
+            train.sprung, schritte = False, 10 ** 6
+        while schritte and (auto.lebt or (geist and geist.lebt)):
+            schritte -= 1
+            if auto.lebt:
+                auto.schritt(*netz.aktiviere(auto.messe_sensoren()))
+            if geist and geist.lebt:
+                geist.schritt(*altes.aktiviere(geist.messe_sensoren()))
         augen = auto.messe_sensoren() if auto.lebt else auto.sensoren
         aus = netz.aktiviere(augen)
-        if auto.lebt:
-            auto.schritt(aus[0], aus[1])
-        if geist and geist.lebt:
-            g = altes.aktiviere(geist.messe_sensoren())
-            geist.schritt(g[0], g[1])
         zeichne_strecke([], strahlen_von=auto)
         if geist:
             train.male_auto(geist, (190, 192, 200), 130)
@@ -689,6 +718,8 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
                           "diese Stelle. Du kannst sie ihr zeigen:", "Du startest kurz davor oder wo du willst."])
         train.leiste(([("K", "Kurve üben") if auto.runde_fertig else ("Enter", "Kurve üben"), ("R", "nochmal ansehen")]
                       if fertig else []) + [("E", "Station beenden"), ("N", "Menü"), ("Esc", "Ende")])
+        if not fertig:
+            train.spul_knoepfe()
         pygame.display.flip()
         train.uhr.tick(train.FPS)
 
@@ -702,7 +733,7 @@ def spiele(namen=None):
     train.tastenhaken = _haken
     train.REGLER_AKTIV = False   # hier lernt die KI aus Beispielen, nicht aus Belohnung: kein Schummeln
     train.legende_an = False   # Tasten setzt jeder Schritt selbst (fahren, lernen, KI faehrt)
-    ZULETZT.update(ergebnisse=[], beispiele=0)   # nicht die Zahlen des vorigen Besuchers zeigen
+    ZULETZT.update(ergebnisse=[], beispiele=0, fahrten=0, crashs=0, daten=None)   # nicht die Zahlen des vorigen Besuchers zeigen
     ORTE.clear()
     SAMEN[0] = random.SystemRandom().randrange(10 ** 6)
     try:
@@ -722,6 +753,8 @@ def spiele(namen=None):
         while True:
             ZULETZT["beispiele"] = len(X)
             altes, netz = netz, lerne(X, Y, spur, geuebt)
+            ZULETZT["daten"] = {"strecke": train.strecke, "netz": netz, "anzahl": len(X), "bilder": len(spur),
+                                "fahrten": ZULETZT["fahrten"], "crashs": ZULETZT["crashs"]}
             wahl, ende = ki_faehrt(netz, len(X), ergebnisse, altes)
             if wahl == "zurueck":
                 return

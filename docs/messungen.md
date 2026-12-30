@@ -1,7 +1,7 @@
 # Messungen im Detail
 
 Alle Messungen laufen ohne Fenster mit `python messungen.py <name>` und schreiben ihre Rohdaten nach `messdaten/`.
-Stand der Zahlen: 30.12.2026, mit den Einstellungen aus `config-neat.txt` und 100 Lernrunden in Station 2. Die Gründe
+Stand der Zahlen: 30.12.2026, mit den Einstellungen aus `config-neat.txt` und 200 Lernrunden in Station 2. Die Gründe
 für beides stehen in [`entwicklung.md`](entwicklung.md).
 
 „Ganze Runde“ heißt: einmal um die Strecke ohne Crash. Wo nichts anderes steht, wurde auf `track2` gefahren.
@@ -65,77 +65,100 @@ damit nichts verborgen passiert.
 
 ## Station 2: Lernen aus Beispielen
 
-Gemessen mit drei programmierten Testfahrern, nicht mit Menschen. Je 20 Läufe:
+Gemessen mit programmierten Testfahrern, nicht mit Menschen. Es gibt zwei Sorten:
 
-- **sauber**: reagiert schnell, selten Fehler
-- **schlampig**: reagiert spät, etwa 6 Crashs in 30 Sekunden
-- **Ausrutscher**: fährt sauber, lenkt aber alle 1,5 Sekunden kurz zur Seite
+- **Regelfahrer** (`messungen.py`): Sie lenken direkt nach den 5 Augen. Das Netz sieht dasselbe wie sie, das Nachmachen ist
+  deshalb leicht. *Sauber* reagiert schnell und macht selten Fehler, *schlampig* reagiert spät und crasht etwa 6-mal in
+  30 Sekunden, *Ausrutscher* lenkt alle 1,5 Sekunden kurz zur Seite.
+- **Vorausschauer** (`messung_mensch.py`): Sie schauen wie ein Mensch auf die Straße voraus statt auf die 5 Augen, schätzen
+  die Richtung ungenau und können Tasten nur an- und ausschalten. Fünf Fahrweisen von geübt bis Anfänger, drei Strecken
+  (`track2`, eine gemalte, eine vom Papier gescannte). Sie crashen im Median 13-mal in 30 Sekunden und haben keine Reaktionszeit.
+  Damit sind sie ein harter Prüfstein, aber kein Ersatz für echte Fahrten.
 
 30 Sekunden Vorfahren sind Spielzeit (1800 Bilder). Wegen der Zeitlupe dauern sie 50 Sekunden.
 
-### Lernt das Netz wirklich aus den Beispielen? (`lerntempo`)
+### Welche Antwort soll das Netz lernen? (`lernziel`, 300 Läufe je Zeile, 30 s Vorfahren)
 
-| | ganze Runden von 60 |
+| Lernziel | ganze Runden von 300 | mit gespiegelten Beispielen |
+|---|---|---|
+| Lenkung im selben Bild (bis 30.12.) | 12 | 2 |
+| Taste im selben Bild | 150 | 147 |
+| Taste 1 Bild später | 185 | 205 |
+| Taste 2 Bilder später | 207 | 239 |
+| Taste 3 Bilder später | 199 | **249** |
+| Taste 4 Bilder später | 146 | 216 |
+| Taste 6 Bilder später | 14 | 58 |
+
+Alle mit 100 Lernrunden. Im Spiel gilt jetzt: Taste 3 Bilder später, gespiegelt, 200 Lernrunden. Damit sind es 277 von 300
+(`track2` 83, gemalt 99, Papier 95 von je 100).
+
+### Hilft längeres Vorfahren? (`fahrzeit`, 300 Läufe je Feld)
+
+| Vorfahren | früheres Lernziel | jetzt |
+|---|---|---|
+| 10 s | 14 | 272 |
+| 30 s | 12 | 277 |
+| 60 s | 7 | 287 |
+| 120 s | 5 | 289 |
+
+Mit dem früheren Lernziel halfen auch zwei Minuten Beispiele nicht: Mehr Daten beheben ein falsches Lernziel nicht.
+
+### Wie viele Lernrunden?
+
+| Lernrunden | Vorausschauer (`runden`, von 300) | Regelfahrer (`lernrunden`, sauber / schlampig / Ausrutscher, von je 20) |
+|---|---|---|
+| 0 | 0 | 0 / 0 / 0 |
+| 50 | 112 | 9 / 19 / 18 |
+| 100 | 249 | 20 / 20 / 20 |
+| 200 (im Spiel) | 277 | 20 / 20 / 20 |
+| 400 | 288 | |
+| 500 | | 14 / 10 / 18 |
+| 1500 | 291 | 18 / 16 / 16 |
+
+200 ist ein Kompromiss: für beide Sorten gut und auf dem Bildschirm in 10 Sekunden zu sehen. Gerechnet sind 200 Lernrunden in etwa
+0,07 Sekunden. Warum die Regelfahrer bei 500 Lernrunden schlechter abschneiden, ist nicht untersucht.
+
+### Lernt das Netz wirklich aus den Beispielen? (`lerntempo`, Regelfahrer, von 60)
+
+| | ganze Runden |
 |---|---|
 | ohne Lernen | 0 |
 | 10 Lernrunden | 0 |
-| 30 Lernrunden | 3 |
-| 100 Lernrunden | 54 |
+| 30 Lernrunden | 37 |
+| 200 Lernrunden | 59 |
 | Antworten zufällig vertauscht | 0 |
+| lineares Modell statt Netz | 1 |
 
-Das Netz startet mit Zufallszahlen, geladen wird nichts. 100 Lernrunden rechnet der Computer in etwa 0,02 Sekunden. Das
-Spiel streckt sie auf 10 Sekunden, damit man zuschauen kann.
+Das Netz startet mit Zufallszahlen, geladen wird nichts. Nach 2 Sekunden Vorfahren schafft es 39 von 60 Runden, nach 5 Sekunden 56, nach
+10 Sekunden 60. Der Knopf „Fertig“ erscheint nach 10 Sekunden.
 
-Wie lange muss man vorfahren? Nach 2 Sekunden Spielzeit schafft das Netz 10 von 60 Runden, nach 5 Sekunden 30, nach
-10 Sekunden 53. Der Knopf „Fertig“ erscheint deshalb nach 10 Sekunden.
+### Eine Stelle nachüben (`ueben`, Vorausschauer)
 
-### Wie viele Lernrunden? (`lernrunden`, neue Testfahrten und Startgewichte)
+Von 300 Netzen scheitern 23. Nach dem Üben schaffen die Runde: 5 s kurz vor dem Crash 8, 10 s dort 9, 5 s ab Start 9, 10 s ab
+Start 11. Mehr Beispiele helfen also einem Teil der Netze. Dass die Stelle vor dem Crash besser ist als der Start, zeigt diese Messung nicht.
+Mit dem früheren Lernziel half Üben kaum: 5, 3, 2 und 5 von 288.
 
-| Lernrunden | sauber | schlampig | Ausrutscher |
-|---|---|---|---|
-| 50 | 5 | 10 | 6 |
-| 100 | 20 | 20 | 16 |
-| 300 | 11 | 20 | 11 |
-| 1500 | 7 | 8 | 1 |
+Bei den Regelfahrern (`kurve`, 10 s Vorfahren) scheitern nur noch 3 von 240 Netzen, zu wenige für einen Vergleich. In der
+früheren Fassung waren es 55, davon schafften nach dem Üben 4 Punkte vor dem Crash 50 die Runde, ab dem Startstrich 3.
 
-Ganze Runden von 20. 100 gegen 1500 Lernrunden: 56 gegen 16 von 60 (Fisher-Test p < 0,001). Auf 7 fremden Strecken 417
-gegen 346 von 420. Der Fehler sinkt nach 100 Lernrunden weiter, auch auf einer Fahrt, die das Netz nie gesehen hat
-(sauber: 0,105 auf 0,073). Warum längeres Lernen schlechter fährt, ist nicht untersucht.
-
-### Eine Stelle nachüben (`kurve`, 80 Läufe je Testfahrer)
-
-Hier fährt der Testfahrer nur 10 Sekunden vor, damit genug Netze scheitern. Das passiert in 55 von 240 Läufen (sauber 22,
-schlampig 0, Ausrutscher 33). Dann übt er 5 Sekunden nach, und ein neues Netz mit denselben Startzahlen lernt aus allen Beispielen.
-
-| Nachüben | neue Beispiele zählen | ganze Runden von 55 |
-|---|---|---|
-| wieder ab dem Startstrich | dreifach | 3 |
-| 2 Punkte vor dem Crash | dreifach | 17 |
-| 4 Punkte vor dem Crash | einfach | 44 |
-| 4 Punkte vor dem Crash (so im Spiel) | dreifach | 50 |
-
-Die Strecke hat 40 Punkte. 4 Punkte Vorlauf wurden an 40 anderen gescheiterten Netzen ausgesucht. Einfach oder dreifach macht keinen
-klaren Unterschied (Fisher-Test p = 0,18), 4 Punkte Vorlauf statt Startstrich schon (p < 0,001). Alles auf `track2`.
-
-### Warum schafft die KI eine Runde, die der Mensch nicht schafft? (`teilstrecke`, 20 Läufe je Testfahrer)
+### Warum schafft die KI eine Runde, die der Mensch nicht schafft? (`teilstrecke`, 20 Läufe je Regelfahrer)
 
 Der Testfahrer wird immer wieder an den Start gesetzt, bevor er die Runde beendet. Das Netz sieht nur diesen Teil der Strecke.
 
 | gesehen | sauber | schlampig | Ausrutscher |
 |---|---|---|---|
-| ganze Strecke | 18 | 20 | 17 |
-| erste 75 % | 18 | 20 | 15 |
-| erste 50 % | 0 | 20 | 9 |
-| erste 25 % | 0 | 20 | 7 |
-| erste 15 % | 0 | 19 | 0 |
+| ganze Strecke | 20 | 19 | 20 |
+| erste 50 % | 20 | 19 | 20 |
+| erste 25 % | 19 | 20 | 20 |
+| erste 15 % | 19 | 20 | 20 |
 
-Ganze Runden von 20. Das Netz kann die Runde also schaffen, ohne je eine gesehen zu haben. Es lernt aus einzelnen Momenten, welche
-Lenkung zu welchen Abständen gehört. Beim schlampigen Fahrer reicht wenig, beim sauberen nicht. Naheliegend ist, dass der schlampige
-mehr verschiedene Lagen zeigt; geprüft ist dieser Grund nicht.
+Das Netz schafft die Runde also, ohne je eine gesehen zu haben. Es lernt aus einzelnen Momenten, welche Lenkung zu welchen Abständen gehört.
+Früher, ohne gespiegelte Beispiele und mit der alten Lenkung als Ziel, schafften die Netze des sauberen Fahrers nach 50 % der Strecke
+0 von 20.
 
 ### Mitlenken und andere Verfahren (`korrigieren`)
 
-Mitlenken war bis zum 30.12. im Spiel. Jetzt übt man stattdessen eine Stelle nach.
+Mitlenken war bis zum 30.12. im Spiel. Diese Zahlen gelten für das frühere Lernziel und 100 Lernrunden.
 
 | | sauber | schlampig | Ausrutscher |
 |---|---|---|---|
@@ -156,16 +179,34 @@ Ganze Runden von 20. Mitlenken ist hier nicht messbar besser als genauso lang we
 
 ### Fremde Strecken (`fremd`, je 10 Netze)
 
-Gelernt auf `track2`, gefahren auf 7 anderen Strecken vorwärts und rückwärts: 140 / 139 / 140 von 140 Runden.
+Gelernt auf `track2`, gefahren auf 7 anderen Strecken vorwärts und rückwärts: 140 / 140 / 140 von 140 Runden (Regelfahrer).
 
 ### Sortieren (`sortieren`, k-Means mit 3 Gruppen)
 
-- Die Gruppen unterscheiden sich im Lenken: Abstand zwischen kleinstem und größtem mittleren Lenken 0,66 / 0,94 / 0,63
+- Die Gruppen unterscheiden sich im Lenken: Abstand zwischen kleinstem und größtem mittleren Lenken 0,72 / 1,51 / 0,85
   (Median, Skala −1 bis 1).
-- Sie erklären nur 14 / 20 / 15 % der Unterschiede im Lenken (eta²). Sortieren allein reicht also nicht zum Fahren.
+- Sie erklären nur 11 / 36 / 19 % der Unterschiede im Lenken (eta²). Sortieren allein reicht also nicht zum Fahren.
 - Ein zweiter Durchlauf findet in 55 von 60 Läufen dieselben Gruppen. Darum startet das Spiel 5-mal und behält die engste
   Lösung.
 - 3 Gruppen sind unsere Wahl. Einen klaren Knick, der eine Zahl vorgibt, zeigen die Daten nicht.
+
+## Duell: NEAT gegen Nachmachen (`messung_mensch.py duell`)
+
+60 Paare: je ein eigenes NEAT-Training mit 20 Versuchen und ein Netz aus 30 Sekunden eines Vorausschauers, auf drei Strecken. Danach fahren
+beide die geübte Strecke und 6 fremde (`teststrecken/`).
+
+| | NEAT | Netz aus Beispielen |
+|---|---|---|
+| Fahrzeit zum Lernen (Median) | 63 Minuten, alle Autos zusammen | 30 Sekunden |
+| Crashs beim Lernen (Median) | 803 | 13 |
+| Beispiele | keine | bis zu 1800 |
+| Runde auf der geübten Strecke | 57 von 60 | 59 von 60 |
+| Rundenzeit dort (Median) | 7,9 s | 13,6 s |
+| Runden auf fremden Strecken | 228 von 360 | 311 von 360 |
+
+NEAT fährt schneller, denn schnelle Runden geben mehr Punkte. Das andere Netz wird nicht belohnt, es übernimmt das Gas vom Vorfahren. Auf
+fremden Strecken kommt es öfter an. Warum, ist nicht getrennt gemessen: Es fährt langsamer und lernt auch aus gespiegelten Beispielen.
+Die erste ganze Runde schafft NEAT hier im Median in Versuch 8, in 3 von 60 Trainings gar nicht.
 
 ## Station 3: Wo KI scheitert
 

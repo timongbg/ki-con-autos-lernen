@@ -6,6 +6,7 @@ Ablauf (stationen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
   Menue  -> Station 1 "Ohne Beispiele": Strecke malen/scannen/fertige, 50 Autos lernen (Evolution)
          -> Station 2 "Mit Beispielen":     selbst fahren, ein Netz macht es nach (beispiele.py)
          -> Station 3 "Wo KI scheitert":     vier Experimente: tippen, zusehen, Aufloesung (experimente.py)
+         -> Duell:                          NEAT gegen dein Netz auf derselben Strecke (duell.py)
   E beendet eine Station und zeigt, was man gelernt hat; danach wieder das Menue.
   Tasten im Training: N = naechster Besucher (Menue), E = Station beenden, W in Versuch 1 = neue Gehirne wuerfeln,
   F = Vollbild, Esc = Ende
@@ -27,6 +28,7 @@ import neat
 import pygame
 import augen
 import beispiele
+import duell
 import experimente
 import malen
 import stationen
@@ -114,6 +116,9 @@ def merke_fehlerbild(bild):
     cv2.imwrite(namen[0], bild)
 
 
+BREITE_Y = 426   # Kasten Strassenbreite im Scan-Bildschirm
+
+
 def scan_bildschirm(kamera, meldung):
     """Zeigt die Kamera wie einen Spiegel und sucht dabei laufend die Strecke. Leertaste = erkannte Strecke nehmen.
     Gibt die Streckennamen zurueck, auf denen trainiert werden soll."""
@@ -129,6 +134,9 @@ def scan_bildschirm(kamera, meldung):
             for e in pygame.event.get():
                 if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                     beenden(kamera)
+                if malen.breite_geklickt(e, BREITE_Y):
+                    sucher.treffer = None   # mit der neuen Breite nochmal suchen
+                    continue
                 if e.type != pygame.KEYDOWN:
                     continue
                 if e.key == pygame.K_f:
@@ -206,10 +214,11 @@ def zeige(fenster, foto, meldung, farbe, info, erkannt):
     for i, (z, da) in enumerate((("Blatt", info.get("ecken") is not None), ("Strecke", erkannt))):
         pygame.draw.circle(fenster, GRUEN if da else train.KANTE, (x0 + 30, 359 + i * 32), 10)
         schreibe(z, (x0 + 54, 347 + i * 32), train.font, TEXT if da else GRAU)
+    malen.zeichne_breiten(BREITE_Y)
     if meldung:
-        train.karte(x0, 426, b, 190, "Hinweis")
-        train.textblock(meldung, x0 + 16, 464, b - 32, train.font, farbe, 28, 5)
-    train.leiste([("Leertaste", "Strecke nehmen"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
+        train.karte(x0, 546, b, 150, "Hinweis")
+        train.textblock(meldung, x0 + 16, 580, b - 32, train.font, farbe, 27, 4)
+    train.leiste([("Leertaste", "Strecke nehmen"), ("1 2 3", "Breite"), ("M", "mit der Maus malen"), ("B", "fertige Strecke"), ("Rück", "zurück"),
                   ("Esc", "Ende")], legende=False)
     pygame.display.flip()
 
@@ -233,6 +242,7 @@ def trainiere(population):
     # Der abgebrochene Versuch hat den Zaehler schon erhoeht, wird aber jetzt wiederholt
     train.bewerte.zaehler = len(train.verlauf)
     im_training = True
+    train.sprung, train._sprung_bis = False, None
     try:
         population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
     finally:
@@ -247,17 +257,20 @@ def main():
     population = None
     station = 1
     experiment = None        # laufendes Experiment in Station 3
+    ergebnis = None          # letztes Duell
     danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Station 2: selbst fahren)
     wohin = "menue"
     while True:
         if wohin == "menue":
             stationen.gesehen.clear()   # neuer Besucher: alle Experimente wieder offen
             stationen.TIPP.clear()
+            scan.waehle_breite("normal")
             station = stationen.menue()
             wohin = "intro"
         elif wohin == "intro":
             wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
-            danach = "beispiele" if station == 2 else "evolution"
+            # Duell auf einer neu gewaehlten Strecke: immer selbst vorfahren, nie still das Netz von vorher nehmen
+            danach = "beispiele" if station == 2 else "evolution" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
             if wahl in stationen.EXPERIMENTE:
                 experiment, wohin = wahl, "tippen"
             else:
@@ -272,6 +285,8 @@ def main():
                 experiment, wohin = wohin, "tippen"
             elif wohin == "nochmal":
                 wohin = "experiment"
+        elif wohin == "duell_ergebnis":
+            wohin = stationen.duell_ergebnis(ergebnis)
         elif wohin == "wuerfeln":
             population = neue_evolution(train.namen)
             wohin = "evolution"
@@ -309,7 +324,11 @@ def main():
                     wohin = "aufloesung"
                 elif wohin == "selbst":   # Augen selbst an- und ausschalten
                     augen.spiele()
+                    stationen.gesehen.add("selbst")   # danach fuehrt Enter weiter statt nochmal hierher
                     wohin = "aufloesung"
+                elif wohin in ("duell", "vorfahren"):   # vorfahren: Duell, aber mit einer neuen Fahrt von dir
+                    ergebnis = duell.spiele(neu_vorfahren=wohin == "vorfahren")
+                    wohin = "duell_ergebnis"
                 elif wohin == "beispiele":
                     station = 2
                     beispiele.spiele()
@@ -318,6 +337,9 @@ def main():
                     trainiere(population)
             except Weiter as w:
                 wohin = w.wohin
+                if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht
+                    beispiele.ZULETZT["daten"] = None
+                    stationen.gesehen.clear()
 
 
 if __name__ == "__main__":

@@ -3,6 +3,47 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 30.12.2026, Abend: Station 2 lernt zuverlässig, Duell, Zeitraffer
+
+### Station 2: Das Netz lernt jetzt die Taste, nicht die nachlaufende Lenkung
+
+**Problem.** Beim Selbstfahren scheiterte das Netz oft schon in der ersten Kurve, auch nach dem Üben dieser Kurve. Die bisherigen
+Testfahrer zeigten das nicht, weil sie genau nach den 5 Augen lenken, die auch das Netz sieht. Ein neuer Testfahrer, der wie ein Mensch auf die
+Straße vorausschaut, macht den Fehler sichtbar: 12 von 300 Runden.
+
+**Ursache.** Gespeichert wurde nicht die Taste, sondern die weiche Lenkung, die ihr hinterherläuft. Sie kommt zu spät und ist im Schnitt zu
+schwach. Dazu kommt: Der Mensch sieht die Kurve früher als das Netz mit seinen 5 Abständen von jetzt. Mehr Fahrzeit half nicht (120 s: 5 von 300).
+
+**Änderung.** Lernziel ist die Taste, die 3 Bilder (0,05 s Spielzeit) später gedrückt wird. Jedes Beispiel kommt auch gespiegelt dazu
+(Data Augmentation). 200 statt 100 Lernrunden.
+
+**Wirkung.** 277 von 300 Runden, auch mit nur 10 Sekunden Vorfahren 272. Alle Vergleiche: [`messungen.md`](messungen.md), Station 2.
+
+### Neu: Duell NEAT gegen das Netz aus Beispielen (`duell.py`)
+
+Beide lernen auf derselben Strecke. Verglichen wird, was das Lernen gekostet hat, wer schneller fährt und wer eine unbekannte Strecke schafft.
+Jeder Vergleich lässt sich in `duell.VERGLEICHE` einzeln abschalten. Sind alle aus, verschwindet das Duell aus dem Menü.
+
+### Zeitraffer und Springen
+
+Leertaste halten: sechsfaches Tempo, man sieht weiter alles, beim Loslassen geht es normal weiter. Z springt in Station 1 bis zur ersten ganzen
+Runde, danach je 10 Versuche weiter, in Station 2 und im Duell ans Ende. Gerechnet wird in jedem Fall dasselbe.
+
+### Station 1 und Strecke
+
+- Die graue Linie (Durchschnitt aller 50 Autos) bleibt beschriftet. Vorher verschwand die Legende nach der ersten ganzen Runde.
+- Die Straße gibt es schmal (32 Pixel), normal (40) und breit (56), beim Malen und beim Scannen.
+
+### Station 3
+
+- **Einseitig, Auswendig:** Vor dem Tipp steht, wer Rot und Grün sind und woraus sie gelernt haben. Es fährt immer nur ein Auto. Fliegt Rot raus,
+  bleibt das Bild stehen, erst danach fährt Grün. Vorher fuhr Grün weiter und wirkte wie das rausgeflogene Auto. Das Ausrollen ins Gras
+  ist nur gezeichnet, der Crash zählt am Straßenrand.
+- **Falsch belohnt:** Der Punktestand steht am besten Auto. Einblendungen zeigen, wann Blau im Ziel ist und wann Gold mehr Punkte hat.
+- **Auge zu:** Danach kann man alle Augen beliebig lange selbst an- und ausschalten.
+- **Auswendig:** Beispiel aus der Praxis: Netze für Lungenentzündung waren in 3 von 5 Vergleichen auf Röntgenbildern fremder Krankenhäuser
+  schlechter (Zech u. a. 2018, PLOS Medicine 15(11), e1002683).
+
 ## 30.12.2026 abends: Scan bei Gegenlicht
 
 **Problem.** Vor einer echten Laptop-Kamera wurde das Blatt erkannt, die Strecke aber nicht. Auf dem gespeicherten Kamerabild sieht

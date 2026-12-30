@@ -22,7 +22,8 @@ import numpy as np
 import make_vorlage as V
 
 BREITE, HOEHE = 1000, 700          # Groesse der Strecke (wie make_track.py)
-STRASSENBREITE = 40                # immer gleich breit, egal welcher Stift
+BREITEN = {"schmal": 32, "normal": 40, "breit": 56}   # Strassenbreite in Pixeln, der Besucher waehlt (waehle_breite)
+STRASSENBREITE = BREITEN["normal"]                    # haengt nicht vom Stift ab
 PUNKTE = 240                       # so viele Punkte hat die Mittellinie
 CHECKPOINT_ABSTAND = 6
 SKALA = BREITE / V.FELD_B          # Vorlage-Pixel -> Strecken-Pixel
@@ -139,6 +140,12 @@ def mittellinie(maske):
     ziele = np.linspace(0, weg[-1], PUNKTE, endpoint=False)
     geschlossen = np.vstack([mitte, mitte[:1]])
     return [(float(np.interp(z, weg, geschlossen[:, 0])), float(np.interp(z, weg, geschlossen[:, 1]))) for z in ziele]
+
+
+def waehle_breite(name):
+    """Breite fuer die naechste gemalte oder gescannte Strecke: schmal, normal oder breit."""
+    global STRASSENBREITE
+    STRASSENBREITE = BREITEN[name]
 
 
 def zu_eng(linie):
