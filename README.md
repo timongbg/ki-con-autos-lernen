@@ -159,6 +159,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz, das im Menü fährt (trainiert am 21.12. mit den damaligen NEAT-Werten, schafft alle 16 Runden auf den 8 Strecken) |
 | [`stationen.py`](stationen.py) | Menü, Erklärungen und „Das hast du gelernt“ der drei Stationen |
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Station 1, Taste M) |
+| [`messung_breite.py`](messung_breite.py) | Station 1 auf schmaler, normaler und breiter Straße |
 | [`messung_mensch.py`](messung_mensch.py) | Station 2 und Duell mit einem Testfahrer, der auf die Straße vorausschaut |
 | [`messungen.py`](messungen.py) | alle Messungen (Lernkurve, Verallgemeinerung, Augen zuhalten, Gehirne, Lernen aus Beispielen, eine Stelle nachüben, nur Teile der Strecke sehen, frühere Fassungen mit Schummel-Belohnung und Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit, Lerntempo, Lernrunden, Bremse) |
 | [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |

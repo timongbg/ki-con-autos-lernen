@@ -36,6 +36,16 @@ Ein Versuch ist eine Generation: 50 Autos, jedes fährt einmal. Diese Fahrt sieh
 | nur kleine Mutationen | 4 | 1 bis 19 |
 | beides klein (jetzt) | 9 | 6 bis 20 |
 
+### Wie viel macht die Straßenbreite aus? (`messung_breite.py`, 12 Läufe je Feld)
+
+Versuche bis zur ersten ganzen Runde, Median. Die Mittellinie ist jeweils dieselbe.
+
+| Strecke | schmal (32 px) | normal (40 px) | breit (56 px) |
+|---|---|---|---|
+| `track2` | 12,5 (2 von 12 nie in 30 Versuchen) | 8,5 | 5 |
+| gemalt | 5,5 | 5,5 | 4 |
+| vom Papier | 11 | 8 | 6 |
+
 ### Zufallsnetze ohne Lernen (`lerntempo`)
 
 0 von 2000 zufälligen Startnetzen schaffen die Runde. Mit den alten Startwerten waren es 4 von 2000.
