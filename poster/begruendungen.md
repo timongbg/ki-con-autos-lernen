@@ -41,7 +41,7 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 | Rot und Grün in einem Bild | im Spiel fahren erst acht rote, dann acht grüne Autos. Das Bild zeigt je eine Spur zum Vergleich, das Kreuz markiert den Crash | Gestaltung |
 | Drei von vier Experimenten | „Auge zu“ zeigt einen Sensorausfall an einem ausgesuchten Netz, darum keine Zahl auf dem Poster | `messungen.md` |
 | Zeitraffer | sechsfaches Tempo, gerechnet wird dasselbe. Gezeichnet wird jedes 6. Bild, das Eltern-Bild entfällt | `train.py` |
-| Linien im Netz | Auf dem Poster: Dicke = Stärke des Gewichts, Vorzeichen nicht gezeigt (im Spiel: Blau verstärkt, Orange hemmt). Rot beim Kind: mindestens 0,05 anders als A | `eltern.py` |
+| Linien im Netz | Auf dem Poster: Dicke = Stärke des Gewichts, Vorzeichen nicht gezeigt (im Spiel: Blau = plus, also rechts oder mehr Gas, Orange = minus). Rot beim Kind: mindestens 0,05 anders als A | `eltern.py` |
 
 ## Fragen, die kommen können
 
@@ -58,3 +58,5 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 - **„Verraten die Checkpoints nicht schon die Lösung?“** Zum Teil. Sie liegen auf der Mittellinie und belohnen den Weg, das ist Vorwissen. Das Netz sieht sie nicht, es bekommt nur 5 Abstände. Nur Punkte für die ganze Runde: nicht gemessen.
 - **„Wäre Deep RL wie PPO besser, und ginge das mit echten Autos?“** Beides nicht gemessen. Die Simulation ist einfach: keine Trägheit, kein Rutschen, kein Sensorrauschen, keine anderen Autos. Die Ergebnisse gelten nur für dieses Spiel.
 - **„Im Spiel steht 0 von 8, auf dem Poster 0 von 30. Was stimmt?“** Beides. Im Spiel fährt ein Netz acht Autos, leicht verschieden aufgestellt. Auf dem Poster sind es 30 einzeln trainierte Netze.
+- **„Auf meiner Strecke klappt es schon im 1. Versuch. Lernt die KI überhaupt?“** Auf leichten Strecken kann eines von 50 Zufallsnetzen zufällig passen, das sagt das Spiel dann auch. Mit engeren Kurven muss sie lernen. Die 9 Versuche gelten für unsere Teststrecke.
+- **„Kreisen die Autos auch auf meiner Strecke?“** Meist. Das Spiel malt dafür eine runde Fläche an die Straße. In einem Test mit 16 zufälligen Strecken kreisten sie am Ende bei 15. Sonst sagt das Spiel das und zeigt eine Aufzeichnung.
