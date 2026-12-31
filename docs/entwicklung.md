@@ -3,6 +3,11 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Unerwarteter Fehler am Stand
+
+- Statt das Programm zu beenden, zeigt `start.py` den Fehler im Terminal und geht ins Menü zurück. Beim dritten Fehler
+  innerhalb einer Minute bricht es wie bisher ab. Mit einem absichtlich ausgelösten Fehler getestet, nicht unter Windows.
+
 ## 31.12.2026: Aussagen an die Streckenstudie angepasst
 
 - Die Studie zeigt, dass auf leichten Strecken Versuch 1 oft schon eine Runde schafft. Die Texte im Spiel sagen jetzt

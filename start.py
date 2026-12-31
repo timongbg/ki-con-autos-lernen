@@ -176,7 +176,10 @@ def scan_bildschirm(kamera, meldung):
                     except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
                         traceback.print_exc()
                         meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
-                    merke_fehlerbild(bild)
+                    try:
+                        merke_fehlerbild(bild)
+                    except OSError:   # z. B. vom Virenscanner gesperrt: nur das Nachschau-Bild fehlt dann
+                        traceback.print_exc()
             if kamera:
                 ok, bild = kamera.read()
                 if ok:
@@ -284,6 +287,7 @@ def main():
     ergebnis = None          # letztes Duell
     danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Station 2: selbst fahren)
     wohin = "menue"
+    fehlerzeiten = []
     while True:
         try:
             if wohin == "menue":
@@ -383,6 +387,16 @@ def main():
             beispiele.ZULETZT["daten"] = None
             wohin = "menue"
         except stationen.Leerlauf:   # lange nichts gedrueckt: Der Besucher ist weg, der naechste faengt frisch an
+            beispiele.ZULETZT["daten"] = None
+            population = None
+            train.lade_strecke(["track2"])
+            wohin = "menue"
+        except Exception:   # unerwarteter Fehler: Bericht ins Terminal, der Stand laeuft weiter
+            traceback.print_exc()
+            fehlerzeiten = [t for t in fehlerzeiten if time.time() - t < 60] + [time.time()]
+            if len(fehlerzeiten) >= 3:   # dreimal in einer Minute: nicht endlos im Kreis
+                raise
+            train.tastenhaken = taste_im_training
             beispiele.ZULETZT["daten"] = None
             population = None
             train.lade_strecke(["track2"])

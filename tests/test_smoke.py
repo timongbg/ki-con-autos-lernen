@@ -542,3 +542,21 @@ except S.Leerlauf:
         for datei in glob.glob("test_eigen*"):
             os.remove(datei)
     assert r.stdout.strip().endswith("ok"), r.stderr[-800:]
+
+
+def test_fehler_fuehrt_ins_menue():
+    """Ein unerwarteter Fehler beendet den Stand nicht; erst der dritte in einer Minute."""
+    code = """
+import start, stationen
+n = [0]
+def menue():
+    n[0] += 1
+    print("menue", n[0], flush=True)
+    raise RuntimeError("Probe")
+stationen.menue = menue
+start.oeffne_kamera = lambda: None
+start.main()
+"""
+    umgebung = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=umgebung)
+    assert "menue 3" in r.stdout and "menue 4" not in r.stdout and r.returncode != 0, r.stderr[-800:]
