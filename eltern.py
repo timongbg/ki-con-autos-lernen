@@ -113,15 +113,15 @@ def zeige(kind, anteil, vater, mutter, versuch, dauer=None):
         _gehirn(kind, 330, 334, 340, 200, wie, namen=True)
         neu, aus = sum(v != "weg" for v in wie.values()), sum(v == "weg" for v in wie.values())
         erster = "diesem Elternteil" if gleich else "Elternteil A"
-        train.schreibe_mittig(f"Weiß umrandet: {neu} anders als bei {erster}" + (f", {aus} abgeschaltet" if aus else "")
-                              if wie else f"Gleich wie bei {erster}",
+        train.schreibe_mittig(f"Weiß umrandet: {neu} deutlich anders als bei {erster}" + (f", {aus} weg" if aus else "")
+                              if wie else f"Kaum anders als bei {erster}",
                               500, 540, train.font_klein, TEXT)
         worte = _worte(kind, vater[0], wie)
         if worte:
             train.schreibe_mittig("z. B. " + "; ".join(worte), 500, 562, train.font_klein, GRAU)
         schreibe("Mischung und Änderungen sind Zufall. Kein Auto versteht, warum es crasht.", (40, 596), train.font, TEXT)
         schreibe("Wer zufällig besser lenkt, kommt weiter und bekommt wieder Kinder.", (40, 626), train.font, TEXT)
-        schreibe("Blau verstärkt, Orange hemmt, dick = stark", (40, 664), train.font_klein, GRAU)
+        schreibe("Blau = plus (rechts, mehr Gas), Orange = minus (links, weniger Gas), dick = stark", (40, 664), train.font_klein, GRAU)
         train.spul_knoepfe("weiter")
         pygame.display.flip()
         train.verarbeite_tasten()

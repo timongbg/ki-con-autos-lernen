@@ -6,7 +6,7 @@ Ein Rennspiel, in dem man selbst erlebt, wie eine KI lernt: einmal ohne Beispiel
 Beispielen (Station 2), und wo beides scheitert (Station 3). In Station 1 zeichnen Besucher eine Rennstrecke
 (mit der Maus oder auf Papier mit Kamera-Scan), und 50 simulierte Autos lernen live, diese Strecke zu fahren.
 Niemand programmiert ihnen das Fahren ein: Die besten Autos jedes Versuchs bekommen „Kinder“ (gemischte und leicht
-veränderte Kopien ihrer Gehirne). Anfangs tut sich wenig, meist nach 6 bis 21 Versuchen schafft das erste Auto die Runde.
+veränderte Kopien ihrer Gehirne). Anfangs tut sich wenig, auf unserer Teststrecke meist nach 6 bis 21 Versuchen schafft das erste Auto die Runde.
 
 | Station 1, Versuch 1: reiner Zufall, alle fliegen raus | Station 1, Versuch 9: In Versuch 8 kam das erste Auto ganz herum |
 |---|---|
@@ -49,10 +49,10 @@ Die einzelnen Teile:
 3. **Lernen:** 50 Autos fahren gleichzeitig. Rechts im Bild sieht man, wie weit das beste Auto kommt, und sein „Gehirn“ live.
 4. **Selbst fahren (Station 2):** Der Besucher wählt, wie lange er vorfährt (30 Sekunden bis 5 Minuten auf der Uhr, im Spiel wegen der Zeitlupe 0,6-mal so viel), und fährt mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
    per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
-   Strecke an, übt ab dort noch einmal, und sie lernt neu aus allen Beispielen.
+   Strecke an, übt ab dort noch einmal, und sie lernt mit alten und neuen Beispielen weiter.
 5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 20 bis 50 Sekunden zu, danach
    steht da, warum es so kam (Methode: Predict-Observe-Explain). „Punkte fürs Fahren“ lernt live mit neuen Zufallszahlen; die anderen Netze sind vorher trainiert. „Auge zu“ und „Einseitig geübt“ gehen auch auf einer selbst gemalten Strecke.
-   - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Die Autos drehen Kreise, statt ins Ziel zu fahren.
+   - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Auf einer Strecke mit runder Fläche drehen die Autos Kreise, statt ins Ziel zu fahren.
    - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man selbst beliebig Augen zuhalten.
    - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.
    - **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Eine Kurve wird verlegt, und es fährt die alte Straße.
@@ -92,13 +92,13 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 | Frage | Ergebnis |
 |---|---|
 | Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 30 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde |
-| Wann klappt in Station 1 die erste ganze Runde? | nach 6 bis 21 Versuchen, Median 9 (29 von 30 Läufen, einer schaffte es in 40 Versuchen nicht) |
+| Wann klappt in Station 1 die erste ganze Runde? | auf unserer Teststrecke nach 6 bis 21 Versuchen, Median 9 (29 von 30 Läufen, einer schaffte es in 40 Versuchen nicht) |
 | Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 37, nach 200 Lernrunden 59 |
-| Klappt das auch bei schwierigen Fahrern? | Testfahrer, der wie ein Mensch vorausschaut und oft crasht: 277 von 300 Runden. Mit dem früheren Lernziel waren es 12 |
+| Klappt das auch bei schwierigen Fahrern? | Testfahrer, der wie ein Mensch vorausschaut und oft crasht: 277 von 300 Runden. Früher waren es 12 (anderes Lernziel, ohne Spiegeln, weniger Lernrunden) |
 | Hilft es, eine Stelle nachzuüben? | oft: programmierte Testfahrer kommen nach zwei Runden in 163 von 176 Fällen über die Stelle, mit Menschen nicht geprüft (docs/messungen.md, „Kurve üben: hilft das?“) |
-| NEAT oder Nachmachen? | NEAT fährt schneller (7,9 gegen 13,6 s), das Netz aus Beispielen schafft öfter fremde Strecken (311 gegen 228 von 360) |
-| Was passiert mit falscher Belohnung? | Punkte pro Meter: In 30 von 30 Trainings fahren die Autos im Kreis |
+| NEAT oder Nachmachen? | NEAT nach 20 Versuchen (Median 63 Minuten Fahrzeit aller Autos) fährt gegen das Netz aus 30 s Vorfahren schneller (7,9 gegen 13,6 s), das Netz aus Beispielen schafft öfter fremde Strecken (311 gegen 228 von 360) |
+| Was passiert mit falscher Belohnung? | Punkte pro Meter: Mit runder Fläche an der Straße fahren die Autos in 30 von 30 Trainings im Kreis |
 | Was, wenn Beispiele fehlen? | Nur Linkskurven geübt: rechtsherum 0 von 30 Netzen, mit beiden Richtungen 23 von 30 |
 | Was, wenn sich die Strecke ändert? | Netz ohne Augen: 0 von 30 auf verlegter Straße, mit Augen 30 von 30 |
 | Braucht das Auto alle Augen? | ganze Runden von 20: alle Augen an 17, eines aus je nach Auge 0 bis 13 |

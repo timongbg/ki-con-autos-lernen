@@ -260,7 +260,7 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
                 B.zeilen_unten(["Beispiele sparen Fahrzeit", "Dein Netz sah in jedem Moment, was du", "drückst. NEAT bekommt nur Punkte je Fahrt",
                                 "und braucht mehr Fahrzeit."])
             elif gleich:
-                B.zeilen_unten(["Das passiert selten", "NEAT fand früh ein gutes Netz, oder deine", "Beispiele reichten noch nicht."])
+                B.zeilen_unten(["In unseren Tests selten", "NEAT fand früh ein gutes Netz, oder deine", "Beispiele reichten noch nicht."])
             elif a.runde_fertig and b.runde_fertig and wer != "NEAT":
                 B.zeilen_unten(["Dein Netz hält mit", "Es hat dein Gas übernommen. NEAT bekommt", "Punkte für schnelle Runden, ist aber nach",
                                 f"{VERSUCHE} Versuchen noch nicht am Ende."])

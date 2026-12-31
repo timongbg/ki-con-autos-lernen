@@ -155,7 +155,7 @@ def zeilen_unten(zeilen, erste_farbe=GOLD):
 
 def zeichne_netz(netz, y0, augen=None, aus=None, h=250, soll=None):
     """Das Netz rechts im Fenster: Augen links, 8 versteckte Knoten, rechts Gas (oben) und Lenken (unten).
-    Linien blau = verstaerkt, orange = hemmt, dicker = wichtiger (wie beim Gehirn in train.py).
+    Linien blau = plus, orange = minus, dicker = wichtiger (wie beim Gehirn in train.py).
     soll: deine Lenkung in diesem Beispiel, als weisser Ring neben der Antwort des Netzes (gelber Punkt)."""
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     train.karte(x0, y0, b, h, "Gehirn der KI (feste Form)")
@@ -513,7 +513,7 @@ def uebe(nr, X, Y, spur, netz=None):
         schreibe(f"Neue Beispiele: {neu + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)
         zeichne_netz_eingabe(augen, ziel, gas, 200)
         if neu + len(fahrt) >= UEBEN_GENUG:
-            zeichne_knopf("Fertig: neu lernen lassen", "oder hier klicken")
+            zeichne_knopf("Fertig: weiterlernen", "oder hier klicken")
         else:
             zeichne_fertig_knopf(False)
         zeilen_unten(["Rette sie durch diese Kurve" if netz else "Gezielt neue Beispiele",
@@ -585,8 +585,8 @@ def _noch_laenger(anzahl):
         x0 = links + 16
         train.karte(x0, 92, train.PANEL - 32, 120, "Genug geübt?")
         schreibe(f"Neue Beispiele: {anzahl}", (x0 + 16, 132), train.font_fett, TEXT)
-        schreibe("Mehr gute Fahrten helfen der KI.", (x0 + 16, 164), train.font_klein, TEXT)
-        zeichne_knopf("Reicht: neu lernen lassen", "oder hier klicken")
+        schreibe("Mehr gute Fahrten können helfen.", (x0 + 16, 164), train.font_klein, TEXT)
+        zeichne_knopf("Reicht: weiterlernen", "oder hier klicken")
         r = knopf.move(links, 0)
         pygame.draw.rect(train.fenster, train.KARTE, r, border_radius=10)
         pygame.draw.rect(train.fenster, GOLD, r, 2, border_radius=10)
@@ -905,7 +905,7 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
         elif auto.runde_fertig:
             zeichne_knopf("Was habe ich gelernt?", "oder K: eine Stelle üben")
             zeilen_unten(["Geschafft: eine ganze Runde!", "Sie lernt aus einzelnen Momenten, was",
-                          "bei welchem Abstand zu tun ist.", "Deine Crashs zählen nicht."])
+                          "bei welchem Abstand zu tun ist.", "Der Moment vor einem Crash zählt nicht."])
         elif vorher and beste < vorher[-1] - 0.05:
             zeichne_knopf("Nochmal üben", "zeig ihr eine Stelle genauer")
             zeilen_unten(["Vorher fuhr sie besser", "Das kommt vor: Ändert man eine Stelle,",

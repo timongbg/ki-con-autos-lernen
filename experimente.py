@@ -511,7 +511,7 @@ def einseitig(tipp):
         _kopf(x, b, "Einseitig", tipp)
         y = _legende(x, 196, b, [(HELLROT, "Rot: nur Linkskurven geübt"), (HELLGRUEN, "Grün: beide Richtungen geübt")])
         train.karte(x, y, b, 128, "Fair verglichen")
-        for i, z in enumerate(["Gleiches Netz, gleich viele Beispiele.", "Anders sind nur die Beispiele.",
+        for i, z in enumerate(["Gleich groß, gleich viele Beispiele.", "Anders sind nur die Beispiele.",
                                "Vorgefahren hat ein Programm."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
     # Immer nur eine Farbe auf der Strecke: Fuehren beide zusammen, hielte man Gruen leicht fuer Rot
@@ -534,7 +534,7 @@ def auswendig(tipp):
 
     def panel(x, b):
         _kopf(x, b, "Auswendig", tipp)
-        y = _legende(x, 196, b, [(HELLGRUEN, "Grün: sieht die Straße"), (HELLROT, "Rot: weiß nur, wo es ist")])
+        y = _legende(x, 196, b, [(HELLGRUEN, "Grün: sieht die Straße"), (HELLROT, "Rot: kennt nur seinen Ort")])
         train.karte(x, y, b, 154, "Geübt haben beide")
         for i, z in enumerate(["auf derselben Strecke,", "mit denselben Fahrten.", "Rot hat sogar ein größeres Netz", "und länger geübt."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
@@ -553,7 +553,7 @@ def auswendig(tipp):
     for _ in range(200):
         _bild([], "Baustelle!", "Gestrichelt: hier war früher Straße.", panel, davor=alte_kurve,
               schrift=("Eine Kurve ist verlegt", ["Diese Strecke haben beide noch nie gesehen."]))
-    _fahre_schwarm(_schwarm(neu, netze[0], HELLROT, "ort"), "Rot auf der neuen Strecke", "Rot weiß nur, wo es ist.", panel, 1,
+    _fahre_schwarm(_schwarm(neu, netze[0], HELLROT, "ort"), "Rot auf der neuen Strecke", "Rot kennt nur Ort und Richtung.", panel, 1,
                    ("Es lenkt so, wie es an diesem Ort früher richtig war.", "Diesmal hat es bei den meisten gereicht."),
                    davor=alte_kurve)
     _fahre_schwarm(_schwarm(neu, netze[1], HELLGRUEN, "augen"), "Grün auf der neuen Strecke", "Grün sieht, wo Platz ist.", panel, 2,

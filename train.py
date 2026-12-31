@@ -461,9 +461,9 @@ def gehirn_spalten(x0, y0, x_denken, x_handeln):
 def gehirn_legende(x, y):
     """Eine Zeile unter dem Gehirn: was die Farben der Linien bedeuten."""
     pygame.draw.line(fenster, POSITIV, (x, y + 11), (x + 20, y + 11), 4)
-    schreibe("verstärkt", (x + 26, y), font_klein, GRAU)
+    schreibe("plus", (x + 26, y), font_klein, GRAU)
     pygame.draw.line(fenster, NEGATIV, (x + 106, y + 11), (x + 126, y + 11), 4)
-    schreibe("hemmt", (x + 132, y), font_klein, GRAU)
+    schreibe("minus", (x + 132, y), font_klein, GRAU)
     schreibe("dick = stark", (x + 200, y), font_klein, GRAU)
 
 
@@ -844,7 +844,7 @@ def zeichne_streifen(titel, genom, config, best, live):
                   "Gehirne gemischt, leicht verändert.", "Was hilft, bleibt erhalten."]
     else:
         zeilen = ["Warum klappt die ganze Runde?", "Das Gehirn speichert keine Strecke, nur eine",
-                  "Regel: Was tun bei welchem Abstand?", "Die hilft auch in der nächsten Kurve."]
+                  "Regel: Was tun bei welchem Abstand?", "Die hilft oft auch in der nächsten Kurve."]
     for i, zeile in enumerate(zeilen):
         schreibe(zeile, (x0 + 2, 604 + i * 22), font_fett if i == 0 else font_klein,
                  (ROT if SCHUMMEL else GOLD) if i == 0 else (205, 207, 220))

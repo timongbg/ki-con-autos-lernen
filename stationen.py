@@ -107,7 +107,7 @@ EXPERIMENTE = {
         "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
                   "Kreisen bringt in 15 Sekunden meist über doppelt so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
-                  "In 30 von 30 Trainings lernten sie das Kreisen."],
+                  "Mit runder Fläche an der Straße: in 30 von 30 Trainings."],
         "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele auf der Strecke. "
                 "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
@@ -142,7 +142,7 @@ EXPERIMENTE = {
     "auswendig": {
         "knopf": "Auswendig gelernt", "satz": "Beide übten auf derselben Strecke. Jetzt wird eine Kurve verlegt.",
         "wer": [("Grün", "sieht mit 5 Augen. Es lernte: Bei diesen Abständen lenke ich so."),
-                ("Rot", "hat keine Augen, weiß aber, wo es ist. Es lernte: An diesem Ort lenke ich so.")],
+                ("Rot", "hat keine Augen, kennt aber Ort und Richtung. Es lernte: Hier lenke ich so.")],
         "frage": "Wie fährt Rot auf der neuen Strecke?",
         "antworten": ["Es folgt der neuen Straße", "Es fährt dort, wo früher Straße war", "Es bleibt stehen"], "richtig": 1,
         "titel": "Es fährt die alte Straße",
@@ -524,7 +524,7 @@ def aufloesung(art):
 MINUTEN = (1, 2, 3, 4, 5)   # Auswahl, auf der Uhr. Taste = Zahl der Minuten
 FAHRZEIT_TEXT = {
     2: ["Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
-        "Längeres Vorfahren gibt mehr Beispiele. Schneller wird das Netz dadurch nicht: Es übernimmt dein Gas.",
+        "Längeres Vorfahren gibt mehr Beispiele. In unseren Tests wurde das Netz dadurch kaum schneller.",
         "Danach kannst du neu vorfahren und eine andere Zeit wählen."],
     4: ["Du fährst vor. Dein Netz lernt nur aus dieser Zeit.",
         "NEAT darf zuerst genauso lange üben wie du: Die Fahrzeit all seiner Autos zählt zusammen.",
