@@ -11,9 +11,8 @@ Ablauf:
   2. Sortieren:      k-Means gruppiert die Lagen ohne deine Tasten (sortieren.py, unueberwacht)
   3. Lernen:         das Netz lernt aus deinen Beispielen, man sieht die Fehlerkurve sinken
   4. KI faehrt:      das gelernte Netz faehrt einmal allein, dann bleibt das Bild stehen.  E = zurueck
-  5. Kurve ueben:    Enter (oder Knopf): du klickst an, wo auf der Strecke du starten willst (vorgeschlagen: kurz vor dem
-                     Crash der KI), und faehrst ab dort bis zu 10 s Spielzeit. Dann lernt ein neues Netz aus allen Beispielen,
-                     die neuen zaehlen dreifach, und faehrt wieder die ganze Runde (messungen.py kurve).
+  5. Kurve ueben:    Enter (crashnahe Stelle) oder eine Kurvenzahl: 15, 30 oder 60 s waehlen, dort von der KI uebernehmen.
+                     Das Netz lernt vom alten Stand weiter, die neuen Beispiele zaehlen dreifach (messung_ueben.py).
 
 Das Netz startet immer mit Zufallszahlen, es wird kein fertiges Netz geladen. Ohne Lernen schafft es keine Runde
 (messungen.py lerntempo).
@@ -34,7 +33,7 @@ from sim import Auto, SENSOR_WINKEL
 FAHRZEIT = 30 * train.FPS   # Fahrzeit in den Messungen (30 s Spielzeit). Im Spiel waehlt man sie selbst (stationen.fahrzeit_wahl)
 MIN_BEISPIELE = 120         # weniger als 2 s Fahrt: zu wenig zum Lernen
 GENUG = 10 * train.FPS       # erst ab 10 s Spielzeit darf man "Fertig" druecken: nach 2 s Vorfahren schafft die KI
-                            # nur 10 von 60 Runden, nach 10 s 53 von 60 (messungen.py lerntempo)
+                            # nur 39 von 60 Runden, nach 10 s 60 von 60 (messungen.py lerntempo)
 WEG_VOR_CRASH = 15          # die letzten Frames vor einem Crash sind schlechte Beispiele -> weglassen
 GAS_NORMAL = -0.7           # ohne Taste: gemuetliches Tempo, ca. 2,8 px pro Frame (schneller war zu schwer)
 LENK_SCHRITT = 0.3          # Lenkung folgt der Taste weich (0.2 war zu traege, 1.0 = sofort volle 6 Grad pro Frame)
@@ -435,8 +434,8 @@ def waehle_start(ende):
         titel_kasten("Wo willst du starten?", "Kurvenzahl tippen, auf die Straße klicken oder A und D.")
         x0, b = streifen("Kurve üben", "Schritt 5 von 5: Zeig ihr eine Stelle nochmal")
         train.karte(x0, 92, b, 220, "So geht's")
-        zeilen = ["Such dir eine Stelle aus.", "Fahr ab dort bis zu "
-                  f"{UEBUNGSZEIT / (train.FPS * ZEITLUPE):.0f} Sekunden.", "Danach lernt die KI weiter:",
+        zeilen = ["Such dir eine Stelle aus.", "Wie lange, wählst du gleich.",
+                  "Danach lernt die KI weiter:",
                   "alte und neue Beispiele zusammen.", "Neue zählen dreifach."]
         for i, z in enumerate(zeilen):
             schreibe(z, (x0 + 16, 132 + i * 32), train.font_klein, TEXT)
@@ -465,7 +464,8 @@ def uebe(nr, X, Y, spur, netz=None):
     lagen = lagen or schiefe_starts(train.strecke, nr)
     versuch = 0
     auto, lenkung, frame, fahrt, neu, crashs = copy.copy(lagen[0]), 0.0, 0, [], 0, 0
-    start_cp = auto.cp_gesamt
+    start_cp, meldung = auto.cp_gesamt, ""
+    ende_cp = next((k["letzter"] + 1 for k in nummern if k["start"] == nr), 0)   # getippte Kurve: erst an ihrem Ende neu
     zeit, warte = runde_lang, 0
     while True:
         if frame >= zeit and neu + len(fahrt) >= MIN_BEISPIELE:   # Zeit um: selbst entscheiden
@@ -488,20 +488,21 @@ def uebe(nr, X, Y, spur, netz=None):
         auto.schritt(lenkung, gas)
         spur.append((auto.x, auto.y))
         frame += 1
-        zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
-        if kurve:
-            kurven.male(nummern, kurve)
-            train.male_auto(auto, BLAU)
-        if not auto.lebt or auto.cp_gesamt - start_cp >= UEBEN_STUECK:   # Crash oder Stelle geschafft: nochmal
+        if not auto.lebt or auto.cp_gesamt >= max(start_cp + UEBEN_STUECK, ende_cp):   # Crash oder Stelle geschafft: nochmal
             crash = not auto.lebt and not auto.runde_fertig
             crashs += crash
+            meldung = "Crash. Gleich nochmal von vorn." if crash else "Geschafft. Gleich nochmal von vorn."
             ZULETZT["fahrten"] += 1
             ZULETZT["crashs"] += crash
             neu += merke(fahrt, crash, X, Y)
             versuch += 1
             fahrt, auto, lenkung, warte = [], copy.copy(lagen[versuch % len(lagen)]), 0.0, 40
             start_cp = auto.cp_gesamt
-        titel_kasten("Du übernimmst" if netz else "Du übst ab hier", "Fahr sauber, dann lernt sie es richtig." if not crashs else
+        zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
+        if kurve:
+            kurven.male(nummern, kurve)
+            train.male_auto(auto, BLAU)
+        titel_kasten("Du übernimmst" if netz else "Du übst ab hier", meldung if warte else "Fahr sauber, dann lernt sie es richtig." if not crashs else
                      ("Starte etwas früher: Rück drücken." if crashs >= 3 and neu < MIN_BEISPIELE else "Danach geht es hier nochmal los."))
         x0, b = streifen(f"Kurve {kurve} üben" if kurve else "Kurve üben", "Schritt 5 von 5: Zeig ihr, wie es geht")
         rest = max(0.0, 1 - frame / zeit)

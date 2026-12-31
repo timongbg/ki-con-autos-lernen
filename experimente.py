@@ -1,6 +1,6 @@
 """Station 3 "Wo KI scheitert": vier kurze Experimente. Jedes laeuft gleich ab:
   1. tippen   (stationen.tipp)      Was wird passieren?
-  2. zusehen  (zeige)               15 bis 30 Sekunden, dann ist von selbst Schluss
+  2. zusehen  (zeige)               20 bis 50 Sekunden, dann ist von selbst Schluss
   3. Aufloesung (stationen.aufloesung)  Was war los, warum, und wo passiert das in echt?
 
 "kreisen" trainiert beim Zusehen; die anderen Netze sind vorher trainiert und werden hier abgespielt (Ordner station3/, erzeugt mit station3_erzeugen.py).
@@ -503,7 +503,7 @@ def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
 
 
 def einseitig(tipp):
-    AUSGANG["gruen_raus"] = False
+    AUSGANG["gruen_raus"] = None
     daten = _lade("einseitig")
     netze = [_beispielnetz(daten["problem"]), _beispielnetz(daten["vergleich"])]
 

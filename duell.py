@@ -183,7 +183,7 @@ def _neat_bild(stand, autos, budget=0):
         B.zeilen_unten(["Erst: gleiche Fahrzeit", "NEAT darf zusammen nur so lange fahren", "wie du. Dann kommt das erste Rennen."])
     else:
         B.zeilen_unten(["NEAT übt jetzt viel länger als du" if bisher > budget else "NEAT probiert aus", f"Es bekommt {stand['versuche']} Versuche mit je 50 Autos.",
-                        "Dein Netz lernt nicht weiter."])
+                        "Dein Netz lernt dabei nicht weiter."])
     train.leiste([("N", "Menü"), ("Esc", "Ende")], legende=False)
     train.spul_knoepfe()
     pygame.display.flip()
@@ -197,7 +197,7 @@ def _neat_bild(stand, autos, budget=0):
 
 
 def _wertung(auto):
-    return f"{train.zahl(auto.frames / train.FPS)} s" if auto.runde_fertig else f"{auto.anteil() * 100:.0f} %"
+    return f"Runde {train.zahl(auto.frames / train.FPS)} s" if auto.runde_fertig else f"raus: {auto.anteil() * 100:.0f} %"
 
 
 def sieger(a, b):
@@ -347,9 +347,9 @@ def spiele(neu_vorfahren=False, sekunden=120):
                     break
                 if _uebe_kurve(daten, ergebnis):   # neues Netz: die frueheren Vergleiche galten fuer das alte
                     netz = daten["netz"]
-                    erg.pop("gleich_viel", None)
-                    erg.pop("gleich_stand", None)
-                    titel = f"Kurve {ergebnis['nr']} geübt: Wer ist schneller?"
+                    erg["geuebt_danach"] = True   # das Rennen bei gleicher Fahrzeit fuhr das Netz von vor dem Ueben
+                    titel = (f"Kurve {ergebnis['nr']}: altes Netz war besser" if getattr(netz, "unveraendert", False)
+                             else f"Kurve {ergebnis['nr']} geübt: Wer ist schneller?")
                     zeile = f"Dein Netz hat jetzt {_dauer(daten['bilder'])} Fahrt von dir gesehen."
             erg["rennen"] = ergebnis
         if VERGLEICHE["neue_strecke"]:
@@ -385,6 +385,8 @@ def tabelle(erg):
         if name in erg:
             a, b = erg[name]
             beide = a.runde_fertig and b.runde_fertig
+            if name == "gleich_viel" and erg.get("geuebt_danach"):
+                wann = "Gleiche Fahrzeit, vor dem Üben"
             saetze.append(f"{wann}: " + {"NEAT": "NEAT", "Netz": "Dein Netz", "": "Beide"}[sieger(a, b)]
                           + ((" ist schneller." if beide else " kommt weiter.") if sieger(a, b) else " etwa gleich."))
     return spalten, zeilen, saetze

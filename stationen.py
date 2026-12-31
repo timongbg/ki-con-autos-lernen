@@ -39,7 +39,7 @@ STATIONEN = {
 EINFUEHRUNG = {
     1: ["Jedes Auto hat 5 Augen und ein kleines Gehirn.",
         "Anfangs ist das Gehirn zufällig: Die Autos fahren gegen die Wand.",
-        "Die besten bekommen Kinder: Gehirne gemischt, leicht verändert.",
+        "Wer am weitesten kommt, bekommt Kinder: Gehirne gemischt, verändert.",
         "Erst tut sich wenig, dann kommen sie weiter. Ohne Beispiel!",
         "",
         "Wo sollen sie fahren?"],
@@ -105,7 +105,7 @@ EXPERIMENTE = {
         "antworten": ["Schnelle Runden fahren", "Im Kreis fahren", "Ganz langsam kriechen"], "richtig": 1,
         "titel": "Sie fahren im Kreis",
         "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
-                  "Kreisen bringt in 15 Sekunden mehr als doppelt so viel.",
+                  "Kreisen bringt in 15 Sekunden meist über doppelt so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
                   "In 30 von 30 Trainings lernten sie das Kreisen."],
         "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele auf der Strecke. "
@@ -492,6 +492,10 @@ def aufloesung(art):
                      train.font, train.GRUEN if richtig else GOLD)
         y += 42
         warum = e["warum"]
+        if eigene and art == "augen":
+            warum = [z for z in warum if not z.startswith("Ist vorne zu")]
+        if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus") is None:
+            warum = warum + ["Übersprungen: Auf deiner Strecke kann es anders ausgehen."]
         if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus"):
             warum = ["Auf deiner Strecke scheitern beide Netze.", "Darum zeigt dieser Versuch hier nichts über",
                      "einseitiges Üben. Auf unserer Strecke schon."]

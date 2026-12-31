@@ -50,9 +50,9 @@ Die einzelnen Teile:
 4. **Selbst fahren (Station 2):** Der Besucher wählt, wie lange er vorfährt (30 Sekunden bis 5 Minuten auf der Uhr, im Spiel wegen der Zeitlupe 0,6-mal so viel), und fährt mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
    per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
    Strecke an, übt ab dort noch einmal, und sie lernt neu aus allen Beispielen.
-5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 10 bis 30 Sekunden zu, danach
+5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 20 bis 50 Sekunden zu, danach
    steht da, warum es so kam (Methode: Predict-Observe-Explain). „Punkte fürs Fahren“ lernt live mit neuen Zufallszahlen; die anderen Netze sind vorher trainiert. „Auge zu“ und „Einseitig geübt“ gehen auch auf einer selbst gemalten Strecke.
-   - **Falsch belohnt:** 1 Punkt pro gefahrenem Meter. Die Autos drehen Kreise, statt ins Ziel zu fahren.
+   - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Die Autos drehen Kreise, statt ins Ziel zu fahren.
    - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man selbst beliebig Augen zuhalten.
    - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.
    - **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Eine Kurve wird verlegt, und es fährt die alte Straße.
@@ -175,7 +175,7 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 
 ## Stand
 
-- Fertig: geführtes Spiel mit 3 Stationen und Duell (Evolution, Sortieren, Nachmachen und gezieltes Üben, vier Experimente zum Scheitern), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen mit 10 bis 20 Läufen.
+- Fertig: geführtes Spiel mit 3 Stationen und Duell (Evolution, Sortieren, Nachmachen und gezieltes Üben, vier Experimente zum Scheitern), Rennstrecken-Grafik, Strecke malen, Scan, Zeichenvorlage, Messungen (Umfang je Messung in docs/messungen.md).
 - Noch offen: Scan mit mehr echten Kameras und Räumen testen (bisher ein echtes Kamerabild, sonst nachgestellte). Alle Messungen zum Nachmachen nutzen programmierte Testfahrer: Ob Menschen genauso gut vorfahren und üben, ist noch nicht geprüft.
 
 ## Lizenz

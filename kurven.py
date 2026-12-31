@@ -51,7 +51,7 @@ def finde(strecke):
     for g in gruppen:
         grad = sum(w[i] for i in g)
         if g and abs(grad) >= MIN_GRAD:
-            kurven.append({"erster": g[0], "mitte": p[g[len(g) // 2]], "grad": grad})
+            kurven.append({"erster": g[0], "letzter": g[-1], "mitte": p[g[len(g) // 2]], "grad": grad})
     kurven.sort(key=lambda k: k["erster"])   # ab Start gezaehlt
     for nr, k in enumerate(kurven, 1):
         k["nr"] = nr

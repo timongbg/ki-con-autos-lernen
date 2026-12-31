@@ -3,6 +3,13 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Dritte Prüfrunde
+
+- Lange Kurven: Der Neustart nach 5 Streckenpunkten lag teils mitten in der Kurve. Eine getippte Kurve wird jetzt bis zu ihrem Ende geübt.
+- Vor dem Neustart steht das Auto schon sichtbar an der Startlage, mit Meldung.
+- Duell: Üben löscht das Ergebnis bei gleicher Fahrzeit nicht mehr, es steht als „vor dem Üben“ da. War das alte Netz besser, steht das im Titel.
+- Sätze berichtigt, die nicht zum Spiel passten (u. a. „mehr als doppelt so viel“, „10 bis 30 Sekunden“).
+
 ## 31.12.2026: Üben beginnt nach 5 Streckenpunkten von vorn
 
 Wer sauber fährt, crasht beim Üben selten und war den größten Teil der Zeit weit hinter der Stelle. Jetzt geht es nach 5 Streckenpunkten
