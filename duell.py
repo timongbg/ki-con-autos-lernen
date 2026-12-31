@@ -219,14 +219,14 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
     B.neue_tasten()
     nummern = kurven.finde(train.strecke) if ueben else []
     bild = 0
-    zuletzt = pygame.time.get_ticks()
+    zuletzt, maus = pygame.time.get_ticks(), pygame.mouse.get_pos()
     while True:
         tasten = B.neue_tasten()
         klick = any(B.FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
         train.klicks.clear()
         weiter = klick or pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten
-        jetzt = pygame.time.get_ticks()
-        if tasten or klick or not all(not g.auto.lebt or g.auto.frames >= train.MAX_FRAMES for g in paar):
+        jetzt, maus_vorher, maus = pygame.time.get_ticks(), maus, pygame.mouse.get_pos()
+        if tasten or klick or maus != maus_vorher or not all(not g.auto.lebt or g.auto.frames >= train.MAX_FRAMES for g in paar):
             zuletzt = jetzt
         elif jetzt - zuletzt > stationen.LEERLAUF * 1000:   # Ergebnis steht, niemand mehr da
             raise stationen.Leerlauf

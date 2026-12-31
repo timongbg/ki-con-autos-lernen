@@ -74,7 +74,7 @@ def zeichne_breiten(y):
 def breite_geklickt(e, y):
     """Maus oder Taste 1 bis 3: Breite umstellen. Gibt True zurueck, wenn das Ereignis hierher gehoerte."""
     for name, taste, r in breiten_felder(y):
-        if (e.type == pygame.KEYDOWN and e.key == taste) or (e.type == pygame.MOUSEBUTTONDOWN and e.button == 1
+        if (e.type == pygame.KEYDOWN and stationen.ZIFFERNBLOCK.get(e.key, e.key) == taste) or (e.type == pygame.MOUSEBUTTONDOWN and e.button == 1
                                                              and r.collidepoint(e.pos)):
             scan.waehle_breite(name)
             return True

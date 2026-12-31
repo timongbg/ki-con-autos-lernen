@@ -5,7 +5,7 @@ Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehe
 
 ## 31.12.2026: Robustheit am Stand
 
-- Auf Bildschirmen unter 850 Zeilen startet das Programm im Vollbild (F schaltet um), sonst fehlt die Tastenleiste.
+- Auf Bildschirmen schmaler als 1360 oder niedriger als 850 Pixel startet das Programm im Vollbild (F schaltet um), sonst fehlt die Tastenleiste.
 - Kamera fällt aus: Nach 30 fehlgeschlagenen Bildern wird sie neu geöffnet, statt ein eingefrorenes Bild zu zeigen.
 - Nach 3 Minuten ohne Eingabe geht es auch beim Malen, Scannen und beim Duell-Ergebnis zurück ins Menü.
 - Gesperrte Datei beim Malen und unlesbares Foto geben eine Meldung statt eines Absturzes. `train.py --zeige` nimmt ohne

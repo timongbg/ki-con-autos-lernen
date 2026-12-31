@@ -547,7 +547,7 @@ def uebezeit_wahl(kurve=None):
         if pygame.K_BACKSPACE in tasten:
             return 0
         for i, (s, r) in enumerate(zip(UEBEZEITEN, knoepfe)):
-            getippt = (pygame.K_1 + i) in tasten or (i == 1 and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten))
+            getippt = (pygame.K_1 + i) in tasten or (pygame.K_KP1 + i) in tasten or (i == 1 and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten))
             if getippt or any(r.move(train.strecke.breite, 0).collidepoint(p) for p in klicks):
                 return round(s * train.FPS * ZEITLUPE)
         zeichne_strecke([])

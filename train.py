@@ -71,7 +71,8 @@ if not HEADLESS:
     pygame.init()
     # SCALED: Pygame skaliert das Bild passend auf den Bildschirm (wichtig fuer Beamer)
     # Kleiner Bildschirm (Laptop mit 768 Zeilen, Windows-Skalierung 150 %): Fenster passt nicht, untere Tastenleiste fehlt
-    zu_klein = os.environ.get("SDL_VIDEODRIVER") != "dummy" and pygame.display.get_desktop_sizes()[0][1] < 850
+    zu_klein = os.environ.get("SDL_VIDEODRIVER") != "dummy" and (
+        pygame.display.get_desktop_sizes()[0][0] < strecke.breite + PANEL or pygame.display.get_desktop_sizes()[0][1] < 850)
     flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD or zu_klein else 0)
     fenster = pygame.display.set_mode((strecke.breite + PANEL, strecke.hoehe + LEISTE), flags)
     uhr = pygame.time.Clock()

@@ -741,7 +741,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         try:
             bild = None
-            if os.path.isfile(sys.argv[1]):   # imread kann unter Windows keine Umlaute im Pfad
+            if os.path.isfile(sys.argv[1]) and os.path.getsize(sys.argv[1]):   # imread kann unter Windows keine Umlaute im Pfad
                 bild = cv2.imdecode(np.fromfile(sys.argv[1], dtype=np.uint8), cv2.IMREAD_COLOR)
             if bild is None:
                 sys.exit(f"Kein lesbares Foto: {sys.argv[1]}")

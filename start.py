@@ -185,6 +185,7 @@ def scan_bildschirm(kamera, meldung):
                     fehlbilder += 1
                 if fehlbilder >= 30:   # Kamera abgezogen o. ae.: kein eingefrorenes Bild zeigen, neu oeffnen
                     foto, sucher.foto, sucher.treffer, fehlbilder = None, None, None, 0
+                    sucher.info, sucher.fehler = {}, ""
                     kamera.release()
                     if kamera.open(0, cv2.CAP_DSHOW):
                         stelle_kamera_ein(kamera)

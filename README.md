@@ -138,7 +138,7 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - E = Station 1 und 2 beenden („Das hast du gelernt“)
 - N = Menü (nächster Besucher)
 - Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Enter = an der Crashstelle üben oder die Kurvenzahl tippen, 1 bis 3 = Übezeit
-- Station 2, weitere Tasten: 0–5 = Vorfahrzeit wählen, K = nach einer ganzen Runde trotzdem eine Kurve üben, V = neu vorfahren, R = Fahrt nochmal ansehen, L = letztes Netz wieder nehmen
+- Station 2, weitere Tasten: 0–5 = Vorfahrzeit wählen, K = nach einer ganzen Runde trotzdem eine Kurve üben, V = neu vorfahren, R = Fahrt nochmal ansehen, L = beim Üben länger üben; im Duell: L = letztes Netz wieder nehmen
 - Station 3: 1–4 = Experiment, 1–3 = Tipp, Enter = weiter, R = nochmal ansehen, bei „Auge zu“ danach selbst Augen zuhalten (1–5 oder klicken)
 - Station 1, 2 und Duell: Leertaste halten = Zeitraffer, Z = springen (zur ersten ganzen Runde oder ans Ende)
 - Strecke malen und scannen: 1–3 = Straße schmal, normal, breit
