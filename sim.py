@@ -2,6 +2,7 @@
 import json
 import math
 import cv2
+import numpy as np
 
 SENSOR_WINKEL = [-90, -45, 0, 45, 90]   # relativ zur Fahrtrichtung
 SENSOR_REICHWEITE = 200                  # Pixel
@@ -19,7 +20,8 @@ class Strecke:
     def __init__(self, name="track1", rueckwaerts=False, schmaler=0):
         """schmaler: Strasse auf jeder Seite um so viele Pixel schmaler machen (Uebung fuer enge Strecken)."""
         # Graubild laden, alles > 127 ist Strasse
-        bild = cv2.imread(f"{name}.png", cv2.IMREAD_GRAYSCALE)
+        # Ueber np.fromfile: cv2.imread oeffnet unter Windows keine Pfade mit Umlauten
+        bild = cv2.imdecode(np.fromfile(f"{name}.png", np.uint8), cv2.IMREAD_GRAYSCALE)
         if schmaler > 0:
             # "Erodieren" knabbert an allen Raendern der Strasse gleich viel ab, die Form bleibt gleich
             kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * schmaler + 1, 2 * schmaler + 1))

@@ -152,7 +152,7 @@ def _beispiel(f):
     f.blit(_BEISPIEL, (0, 0))
 
 
-def zeichne():
+def zeichne(name=NAME):
     """Mal-Bildschirm. Gibt den Streckennamen zurueck, oder None bei Abbruch (Backspace)."""
     uhr = pygame.time.Clock()
     punkte, malt = [], False
@@ -179,7 +179,7 @@ def zeichne():
             elif e.type == pygame.MOUSEBUTTONUP and e.button == 1 and malt:
                 malt = False
                 try:
-                    return strecke_aus_punkten(punkte)
+                    return strecke_aus_punkten(punkte, name)
                 except scan.ScanFehler as fehler:
                     meldung, farbe = str(fehler), ROT
                     punkte = []

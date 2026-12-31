@@ -3,6 +3,13 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Standbetrieb
+
+- Nach 3 Minuten ohne Maus und Tasten auf einem Auswahl- oder Textbild geht es ins Menü, Netz und Strecke des vorigen Besuchers werden vergessen.
+- Streckenbilder werden so geladen, dass Umlaute im Ordnerpfad unter Windows nicht stören (nachgestellt, nicht auf Windows geprüft).
+- Malen in Station 3 überschreibt die Strecke aus Station 1 nicht mehr.
+- Dauertest: 6 × 8 Minuten zufällige Tasten und Klicks ohne Absturz; dabei gefunden: F stürzte ab, wenn der Bildschirmtreiber kein Vollbild kann.
+
 ## 31.12.2026: Dritte Prüfrunde
 
 - Lange Kurven: Der Neustart nach 5 Streckenpunkten lag teils mitten in der Kurve. Eine getippte Kurve wird jetzt bis zu ihrem Ende geübt.

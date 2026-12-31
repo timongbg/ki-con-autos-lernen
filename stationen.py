@@ -225,13 +225,25 @@ def _umbrechen(text, schrift, breite):
     return zeilen + [zeile] if zeile else zeilen
 
 
+LEERLAUF = 180   # Sekunden ohne Maus und Tasten auf einem Auswahl- oder Textbild, dann zurueck ins Menue
+
+
+class Leerlauf(Exception):
+    """Niemand mehr da: start.py vergisst Netz und Strecke des vorigen Besuchers."""
+
+
 def _warte(zeichne, knoepfe, knoepfe_malen=True):
     """Bildschirm zeigen, bis ein Knopf geklickt oder seine Taste gedrueckt wird. Gibt dessen Wert zurueck."""
     uhr = pygame.time.Clock()
     bild = 0
+    zuletzt = pygame.time.get_ticks()
     while True:
         maus = pygame.mouse.get_pos()
+        if pygame.time.get_ticks() - zuletzt > LEERLAUF * 1000:
+            raise Leerlauf
         for e in pygame.event.get():
+            if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
+                zuletzt = pygame.time.get_ticks()
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 pygame.quit()
                 sys.exit()

@@ -91,7 +91,8 @@ class Sucher(threading.Thread):
         self.treffer, self.zeit = None, 0.0   # letztes Foto, aus dem eine Strecke wurde
 
     def run(self):
-        probe, nr = os.path.join(tempfile.mkdtemp(), "live"), 0
+        ordner = tempfile.mkdtemp()
+        probe, nr = os.path.join(ordner, "live"), 0
         while self.laeuft:
             foto, self.foto = self.foto, None
             if foto is None:
@@ -106,6 +107,7 @@ class Sucher(threading.Thread):
             except Exception:                 # ein kaputtes Bild darf die Suche nicht beenden
                 traceback.print_exc()
             self.info, self.fehler = info, fehler
+        shutil.rmtree(ordner, ignore_errors=True)
 
 
 def merke_fehlerbild(bild):
@@ -264,102 +266,105 @@ def main():
     danach = "evolution"   # wohin es nach dem Waehlen einer Strecke geht (Station 2: selbst fahren)
     wohin = "menue"
     while True:
-        if wohin == "menue":
-            stationen.gesehen.clear()   # neuer Besucher: alle Experimente wieder offen
-            experimente.EIGENE = None
-            stationen.TIPP.clear()
-            scan.waehle_breite("normal")
-            station = stationen.menue()
-            wohin = "intro"
-        elif wohin == "intro":
-            wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
-            # Duell auf einer neu gewaehlten Strecke: immer selbst vorfahren, nie still das Netz von vorher nehmen
-            danach = "beispiele" if station == 2 else "evolution" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
-            if wahl in stationen.EXPERIMENTE:
-                experiment, wohin = wahl, "tippen"
-            elif station == 3 and wahl == "malen":   # eigene Strecke fuer die Experimente; Station 1 bleibt unberuehrt
-                gemalt = malen.zeichne()
-                if gemalt is not None:
-                    for endung in (".png", ".json"):
-                        shutil.copyfile(gemalt + endung, "station3_eigen" + endung)
-                    experimente.EIGENE = "station3_eigen"
-            elif station == 3 and wahl == "backup":
+        try:
+            if wohin == "menue":
+                stationen.gesehen.clear()   # neuer Besucher: alle Experimente wieder offen
                 experimente.EIGENE = None
-            else:
-                if wahl == "weiter" and station == 1:   # gleiche Strecke, aber wieder lauter Anfaenger-Autos:
-                    population = neue_evolution(train.namen)   # so stimmt "Versuch 1: nur Zufall" fuer jeden Besucher
-                wohin = danach if wahl == "weiter" else wahl   # malen, backup, scan oder menue
-        elif wohin == "tippen":
-            wohin = "intro" if stationen.tipp(experiment) == "menue" else "experiment"
-        elif wohin == "aufloesung":
-            wohin = stationen.aufloesung(experiment)
-            if wohin in stationen.EXPERIMENTE:
-                experiment, wohin = wohin, "tippen"
-            elif wohin == "nochmal":
-                wohin = "experiment"
-        elif wohin == "duell_ergebnis":
-            wohin = stationen.duell_ergebnis(ergebnis)
-        elif wohin == "vorfahren" or (wohin == "duell" and not duell.netz_vorhanden()):
-            sekunden = stationen.fahrzeit_wahl(4)
-            wohin = "intro" if sekunden == "intro" else "duell_neu"
-        elif wohin == "beispiele":
-            sekunden = stationen.fahrzeit_wahl(2)
-            wohin = "intro" if sekunden == "intro" else "beispiele_los"
-        elif wohin == "wuerfeln":
-            population = neue_evolution(train.namen)
-            wohin = "evolution"
-        elif wohin == "lektion":
-            wohin = stationen.lektion(station)
-        elif wohin == "malen":   # Strecke mit der Maus malen; Backspace = zurueck zur Einfuehrung
-            gemalt = malen.zeichne()
-            if gemalt is None:
+                stationen.TIPP.clear()
+                scan.waehle_breite("normal")
+                station = stationen.menue()
                 wohin = "intro"
-            else:
-                population = neue_evolution([gemalt])
+            elif wohin == "intro":
+                wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
+                # Duell auf einer neu gewaehlten Strecke: immer selbst vorfahren, nie still das Netz von vorher nehmen
+                danach = "beispiele" if station == 2 else "evolution" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
+                if wahl in stationen.EXPERIMENTE:
+                    experiment, wohin = wahl, "tippen"
+                elif station == 3 and wahl == "malen":   # eigene Strecke fuer die Experimente; Station 1 bleibt unberuehrt
+                    if malen.zeichne("station3_eigen") is not None:
+                        experimente.EIGENE = "station3_eigen"
+                elif station == 3 and wahl == "backup":
+                    experimente.EIGENE = None
+                else:
+                    if wahl == "weiter" and station == 1:   # gleiche Strecke, aber wieder lauter Anfaenger-Autos:
+                        population = neue_evolution(train.namen)   # so stimmt "Versuch 1: nur Zufall" fuer jeden Besucher
+                    wohin = danach if wahl == "weiter" else wahl   # malen, backup, scan oder menue
+            elif wohin == "tippen":
+                wohin = "intro" if stationen.tipp(experiment) == "menue" else "experiment"
+            elif wohin == "aufloesung":
+                wohin = stationen.aufloesung(experiment)
+                if wohin in stationen.EXPERIMENTE:
+                    experiment, wohin = wohin, "tippen"
+                elif wohin == "nochmal":
+                    wohin = "experiment"
+            elif wohin == "duell_ergebnis":
+                wohin = stationen.duell_ergebnis(ergebnis)
+            elif wohin == "vorfahren" or (wohin == "duell" and not duell.netz_vorhanden()):
+                sekunden = stationen.fahrzeit_wahl(4)
+                wohin = "intro" if sekunden == "intro" else "duell_neu"
+            elif wohin == "beispiele":
+                sekunden = stationen.fahrzeit_wahl(2)
+                wohin = "intro" if sekunden == "intro" else "beispiele_los"
+            elif wohin == "wuerfeln":
+                population = neue_evolution(train.namen)
+                wohin = "evolution"
+            elif wohin == "lektion":
+                wohin = stationen.lektion(station)
+            elif wohin == "malen":   # Strecke mit der Maus malen; Backspace = zurueck zur Einfuehrung
+                gemalt = malen.zeichne()
+                if gemalt is None:
+                    wohin = "intro"
+                else:
+                    population = neue_evolution([gemalt])
+                    wohin = danach
+            elif wohin == "scan":
+                namen = scan_bildschirm(kamera, meldung)
+                if namen is None:   # B im Scan-Bildschirm
+                    wohin = "backup"
+                elif namen == ["malen"]:
+                    wohin = "malen"
+                elif namen == ["zurueck"]:
+                    wohin = "intro"
+                else:
+                    population = neue_evolution(namen)
+                    wohin = danach
+            elif wohin == "backup":   # naechste fertige Strecke aus der Liste
+                backup_nr = (backup_nr + 1) % len(BACKUPS)
+                population = neue_evolution([BACKUPS[backup_nr]])
                 wohin = danach
-        elif wohin == "scan":
-            namen = scan_bildschirm(kamera, meldung)
-            if namen is None:   # B im Scan-Bildschirm
-                wohin = "backup"
-            elif namen == ["malen"]:
-                wohin = "malen"
-            elif namen == ["zurueck"]:
-                wohin = "intro"
             else:
-                population = neue_evolution(namen)
-                wohin = danach
-        elif wohin == "backup":   # naechste fertige Strecke aus der Liste
-            backup_nr = (backup_nr + 1) % len(BACKUPS)
-            population = neue_evolution([BACKUPS[backup_nr]])
-            wohin = danach
-        else:
-            # Spiel-Bildschirme: Tasten werfen Weiter (z.B. E = fertig, N = naechster Besucher)
-            try:
-                if wohin == "experiment":
-                    e = stationen.EXPERIMENTE[experiment]
-                    experimente.zeige(experiment, e["antworten"][stationen.TIPP[experiment]])
-                    wohin = "aufloesung"
-                elif wohin == "selbst":   # Augen selbst an- und ausschalten
-                    augen.spiele()
-                    stationen.gesehen.add("selbst")   # danach fuehrt Enter weiter statt nochmal hierher
-                    wohin = "aufloesung"
-                elif wohin == "duell":   # mit dem letzten Netz auf dieser Strecke
-                    ergebnis = duell.spiele()
-                    wohin = "duell_ergebnis"
-                elif wohin == "duell_neu":   # erst selbst vorfahren
-                    ergebnis = duell.spiele(neu_vorfahren=True, sekunden=sekunden)
-                    wohin = "duell_ergebnis"
-                elif wohin == "beispiele_los":
-                    wohin = "beispiele" if beispiele.spiele(sekunden=sekunden) == "vorfahren" else "lektion"
-                else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
-                    trainiere(population)
-                    erste = next((i + 1 for i, t in enumerate(train.rundenzeiten) if t is not None), None)
-                    wohin = stationen.versuche_ende(erste, MAX_VERSUCHE)
-            except Weiter as w:
-                wohin = w.wohin
-                if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht
-                    beispiele.ZULETZT["daten"] = None
-                    stationen.gesehen.clear()
+                # Spiel-Bildschirme: Tasten werfen Weiter (z.B. E = fertig, N = naechster Besucher)
+                try:
+                    if wohin == "experiment":
+                        e = stationen.EXPERIMENTE[experiment]
+                        experimente.zeige(experiment, e["antworten"][stationen.TIPP[experiment]])
+                        wohin = "aufloesung"
+                    elif wohin == "selbst":   # Augen selbst an- und ausschalten
+                        augen.spiele()
+                        stationen.gesehen.add("selbst")   # danach fuehrt Enter weiter statt nochmal hierher
+                        wohin = "aufloesung"
+                    elif wohin == "duell":   # mit dem letzten Netz auf dieser Strecke
+                        ergebnis = duell.spiele()
+                        wohin = "duell_ergebnis"
+                    elif wohin == "duell_neu":   # erst selbst vorfahren
+                        ergebnis = duell.spiele(neu_vorfahren=True, sekunden=sekunden)
+                        wohin = "duell_ergebnis"
+                    elif wohin == "beispiele_los":
+                        wohin = "beispiele" if beispiele.spiele(sekunden=sekunden) == "vorfahren" else "lektion"
+                    else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
+                        trainiere(population)
+                        erste = next((i + 1 for i, t in enumerate(train.rundenzeiten) if t is not None), None)
+                        wohin = stationen.versuche_ende(erste, MAX_VERSUCHE)
+                except Weiter as w:
+                    wohin = w.wohin
+                    if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht
+                        beispiele.ZULETZT["daten"] = None
+                        stationen.gesehen.clear()
+        except stationen.Leerlauf:   # lange nichts gedrueckt: Der Besucher ist weg, der naechste faengt frisch an
+            beispiele.ZULETZT["daten"] = None
+            population = None
+            train.lade_strecke(["track2"])
+            wohin = "menue"
 
 
 if __name__ == "__main__":

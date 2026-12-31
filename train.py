@@ -975,8 +975,11 @@ def bewerte(genomes, config):
     top = max((g for _, g in genomes), key=lambda g: g.fitness)
     if not SCHUMMEL and top.fitness > bewerte.rekord:
         bewerte.rekord = top.fitness
-        with open(DATEI, "wb") as f:
-            pickle.dump(top, f)
+        try:
+            with open(DATEI, "wb") as f:
+                pickle.dump(top, f)
+        except OSError as fehler:   # z. B. von Virenscanner oder Cloud-Sync gesperrt: weiterspielen
+            print("Netz nicht gespeichert:", fehler)
 
     text = f"Generation {generation:3d}: bestes Auto {verlauf[-1] * 100:.0f} %"
     if len(alle) > 1:
