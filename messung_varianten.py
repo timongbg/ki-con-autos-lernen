@@ -4,6 +4,8 @@
     python messung_varianten.py auswerten  Tabelle aus der CSV
     python messung_varianten.py strecken   Gegenprobe auf anderen Strecken, messdaten/varianten_strecken.csv
     python messung_varianten.py kontrolle  Reichweite oder Zahlengroesse? messdaten/varianten_kontrolle.csv
+    python messung_varianten.py auswahl    Eltern, unveraenderte Beste, Tempo-Bonus, Abbruchzeit, messdaten/varianten_auswahl.csv
+    python messung_varianten.py netz       Zahl versteckter Knoten in Station 2, messdaten/varianten_netz.csv
     python messung_varianten.py station2   Reichweite beim Lernen aus Beispielen, messdaten/varianten_station2.csv
 
 Vor dem Messen festgelegt: je Variante 30 Laeufe (Zufallsstarts 0 bis 29, fuer alle Varianten dieselben), 40 Versuche auf
@@ -30,7 +32,12 @@ LAEUFE, VERSUCHE = 30, 40
 DATEI = "messdaten/varianten.csv"
 DATEI_STRECKEN = "messdaten/varianten_strecken.csv"
 GEGENPROBE = ["wie im Spiel", "Reichweite 100 px", "Reichweite 300 px", "7 Abstaende (alle 30 Grad)", "ohne Gas (festes Tempo)"]
-BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50, "faktor": 1, "start": 0.2, "schritt": 0.2, "tempo": 4.0}
+BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50, "faktor": 1, "start": 0.2, "schritt": 0.2, "tempo": 4.0, "eltern": 0.2, "beste": 2, "bonus": 20.0, "abbruch": 150}
+# Vor dem Messen festgelegt: wie die Hauptmessung (30 Zufallsstarts, 40 Versuche auf track2, Vergleich mit "wie im Spiel")
+AUSWAHL = {"Eltern: beste 10 %": {"eltern": 0.1}, "Eltern: beste 50 %": {"eltern": 0.5},
+           "0 Beste unveraendert": {"beste": 0}, "5 Beste unveraendert": {"beste": 5},
+           "ohne Tempo-Bonus": {"bonus": 0.0}, "Abbruch nach 75 Bildern": {"abbruch": 75},
+           "Abbruch nach 300 Bildern": {"abbruch": 300}}
 # Kontrolle: Eine kurze Reichweite macht die Zahlen ins Netz auch groesser (Abstand / Reichweite). Was davon wirkt?
 KONTROLLE = {"200 px, Werte verdoppelt": {"faktor": 2}, "100 px, Werte halbiert": {"reichweite": 100, "faktor": 0.5},
              # nachtraeglich ergaenzt (nach der ersten Kontrolle), erkundend:
@@ -54,7 +61,7 @@ VARIANTEN = {
 
 def _aufbauen(name, strecke):
     """Werte der Variante setzen und die Strecke laden. Gibt (train, sim, neat, config) zurueck."""
-    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE}[name])
+    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE, **AUSWAHL}[name])
     sys.argv = [sys.argv[0], "--headless"]
     import neat
     import sim
@@ -63,6 +70,8 @@ def _aufbauen(name, strecke):
     sim.SENSOR_WINKEL[:] = w["winkel"]
     sim.SENSOR_REICHWEITE = w["reichweite"]
     sim.GESCHWINDIGKEIT = w["tempo"]
+    sim.ZEIT_BONUS_MAX = w["bonus"]
+    sim.TIMEOUT_FRAMES = w["abbruch"]
     train.DATEI = os.devnull
     if w["faktor"] != 1:
         messen_ohne = sim.Auto.messe_sensoren
@@ -74,7 +83,8 @@ def _aufbauen(name, strecke):
     text = open("config-neat.txt", encoding="utf-8").read()
     for schluessel, wert in (("pop_size", w["autos"]), ("num_inputs", len(w["winkel"])), ("num_outputs", 2 if w["gas"] else 1),
                              ("weight_init_stdev", w["start"]), ("bias_init_stdev", w["start"]),
-                             ("weight_mutate_power", w["schritt"]), ("bias_mutate_power", w["schritt"])):
+                             ("weight_mutate_power", w["schritt"]), ("bias_mutate_power", w["schritt"]),
+                             ("survival_threshold", w["eltern"]), ("elitism", w["beste"])):
         text, n = re.subn(rf"(?m)^({schluessel}\s*=\s*)\S+", rf"\g<1>{wert}", text)
         assert n == 1, schluessel
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
@@ -165,15 +175,15 @@ def strecken():
         print(f"{v} | Median je Strecke {je} | nie {nie} von {20 * len(je)}")
 
 
-def kontrolle():
-    auftraege = [(n, s) for n in KONTROLLE for s in range(LAEUFE)]
+def kontrolle(gruppe=KONTROLLE, datei="messdaten/varianten_kontrolle.csv"):
+    auftraege = [(n, s) for n in gruppe for s in range(LAEUFE)]
     with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool:
         zeilen = pool.map(_lauf, auftraege, chunksize=1)
-    with open("messdaten/varianten_kontrolle.csv", "w", newline="", encoding="utf-8") as f:
+    with open(datei, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, zeilen[0].keys())
         w.writeheader()
         w.writerows(zeilen)
-    for n in KONTROLLE:
+    for n in gruppe:
         t = [z for z in zeilen if z["variante"] == n]
         print(n, "| Median", statistics.median(z["versuch_erste_runde"] or math.inf for z in t),
               "| nie", sum(not z["versuch_erste_runde"] for z in t), "| fremde", sum(z["fremde_runden"] for z in t))
@@ -206,6 +216,37 @@ def station2():
         print(f"Reichweite {r} px: {sum(t)}/{len(t)} Runden")
 
 
+def auswahl():
+    kontrolle(AUSWAHL, "messdaten/varianten_auswahl.csv")
+
+
+def _netz(auftrag):
+    knoten, strecke, weise, lauf = auftrag
+    sys.argv = [sys.argv[0]]
+    import random
+    import messung_mensch as M
+    M.B.VERSTECKT = knoten
+    s = M.Strecke(strecke)
+    fahrten = M.fahre(s, M.Mensch(s, random.Random(lauf), **M.FAHRWEISEN[weise]), 1800)
+    a = M.teste(M.lerne([(fahrten, 1)], lauf + 1, **M.JETZT), s)
+    return {"knoten": knoten, "strecke": strecke, "fahrweise": weise, "lauf": lauf, "runde": int(a.runde_fertig)}
+
+
+def netz():
+    import messung_mensch as M
+    groessen = (1, 2, 4, 8, 16, 32)
+    auftraege = [(k, s, f, lauf) for k in groessen for s in M.STRECKEN for f in M.FAHRWEISEN for lauf in range(20)]
+    with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool:
+        zeilen = pool.map(_netz, auftraege, chunksize=1)
+    with open("messdaten/varianten_netz.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, zeilen[0].keys())
+        w.writeheader()
+        w.writerows(zeilen)
+    for k in groessen:
+        t = [z["runde"] for z in zeilen if z["knoten"] == k]
+        print(f"{k} versteckte Knoten | {sum(t)}/{len(t)} Runden")
+
+
 def vorzeichentest(besser, schlechter):
     """Zweiseitiger Vorzeichentest fuer gepaarte Laeufe (Gleichstaende zaehlen nicht)."""
     n, k = besser + schlechter, min(besser, schlechter)
@@ -231,4 +272,4 @@ def auswerten():
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2}.get((sys.argv[1:] or [""])[0], messen)()
+    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2, "auswahl": auswahl, "netz": netz}.get((sys.argv[1:] or [""])[0], messen)()
