@@ -451,7 +451,10 @@ def einfuehrung(station, hat_strecke, hat_kamera):
                 y += 14
                 continue
             y = _absatz(z, 34, y, train.font, GOLD if z.endswith("?") else TEXT, abstand=27) + 10
-        _absatz(EINFUEHRUNG_FACH[station], 34, max(y + 8, ky - 60), train.font_klein, FACH)
+        if station == 3 and experimente.EIGENE:   # sonst sieht man nach dem Malen nicht, dass etwas passiert ist
+            _absatz("Deine Strecke ist gespeichert. Wähle jetzt ein Experiment.", 34, max(y + 8, ky - 60), train.font_klein, GOLD)
+        else:
+            _absatz(EINFUEHRUNG_FACH[station], 34, max(y + 8, ky - 60), train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)

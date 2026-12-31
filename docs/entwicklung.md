@@ -15,6 +15,7 @@ Gefunden beim Durchspielen aller Stationen mit programmierten Eingaben (nicht mi
 - Duell: „raus“ steht erst da, wenn das Auto draußen ist.
 - Das Eltern-Kind-Bild kommt nach Versuch 2 und nach der ersten Runde, nicht mehr bei jedem Rekord.
 - Der Hinweis zu den Familienfarben steht oben statt unter dem Z-Knopf.
+- Station 3 meldet nach dem Malen, dass die eigene Strecke gespeichert ist.
 
 ## 31.12.2026: Robustheit am Stand
 
