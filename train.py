@@ -70,7 +70,9 @@ if not HEADLESS:
     import grafik
     pygame.init()
     # SCALED: Pygame skaliert das Bild passend auf den Bildschirm (wichtig fuer Beamer)
-    flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD else 0)
+    # Kleiner Bildschirm (Laptop mit 768 Zeilen, Windows-Skalierung 150 %): Fenster passt nicht, untere Tastenleiste fehlt
+    zu_klein = os.environ.get("SDL_VIDEODRIVER") != "dummy" and pygame.display.get_desktop_sizes()[0][1] < 850
+    flags = pygame.SCALED | (pygame.FULLSCREEN if VOLLBILD or zu_klein else 0)
     fenster = pygame.display.set_mode((strecke.breite + PANEL, strecke.hoehe + LEISTE), flags)
     uhr = pygame.time.Clock()
     pygame.display.set_caption("Wie lernt eine KI?")
@@ -1032,8 +1034,12 @@ def lade_strecke(neue_namen):
 
 def zeige(config):
     """Gespeichertes Netz immer wieder fahren lassen (Backup fuer die Con)."""
-    with open(DATEI, "rb") as f:
-        genom = pickle.load(f)
+    try:
+        with open(DATEI, "rb") as f:
+            genom = pickle.load(f)
+    except (OSError, EOFError, pickle.UnpicklingError):   # fehlt oder beschaedigt: festes Netz nehmen
+        with open(os.path.join(ordner, "referenz_netz.pkl"), "rb") as f:
+            genom = pickle.load(f)
     netz = neat.nn.FeedForwardNetwork.create(genom, config)
     while True:
         auto = Auto(strecke)

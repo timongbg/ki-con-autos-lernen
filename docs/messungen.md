@@ -1,7 +1,9 @@
 # Messungen im Detail
 
-Alle Messungen laufen ohne Fenster mit `python messungen.py <name>` und schreiben ihre Rohdaten nach `messdaten/`.
-Stand der Zahlen: 30.12.2026, mit den Einstellungen aus `config-neat.txt` und 200 Lernrunden in Station 2. Die Gründe
+Die Messungen laufen ohne Fenster und schreiben ihre Rohdaten nach `messdaten/`: die meisten mit
+`python messungen.py <name>`, Station 2 und Duell mit `messung_mensch.py`, „Kurve üben“ mit `messung_ueben.py`,
+die Straßenbreite mit `messung_breite.py`.
+Stand der Zahlen: 31.12.2026, mit den Einstellungen aus `config-neat.txt` und 200 Lernrunden in Station 2. Die Gründe
 für beides stehen in [`entwicklung.md`](entwicklung.md).
 
 „Ganze Runde“ heißt: einmal um die Strecke ohne Crash. Wo nichts anderes steht, wurde auf `track2` gefahren.
@@ -196,7 +198,7 @@ Gelernt auf `track2`, gefahren auf 7 anderen Strecken vorwärts und rückwärts:
 - Die Gruppen unterscheiden sich im Lenken: Abstand zwischen kleinstem und größtem mittleren Lenken 0,72 / 1,51 / 0,85
   (Median, Skala −1 bis 1).
 - Sie erklären nur 11 / 36 / 19 % der Unterschiede im Lenken (eta²). Sortieren allein reicht also nicht zum Fahren.
-- Ein zweiter Durchlauf findet in 55 von 60 Läufen dieselben Gruppen. Darum startet das Spiel 5-mal und behält die engste
+- Ein zweiter Durchlauf findet in 55 von 60 Läufen fast dieselben Gruppen (mindestens 97 % gleich zugeordnet). Darum startet das Spiel 5-mal und behält die engste
   Lösung.
 - 3 Gruppen sind unsere Wahl. Einen klaren Knick, der eine Zahl vorgibt, zeigen die Daten nicht.
 

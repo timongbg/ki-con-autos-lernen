@@ -3,6 +3,28 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Robustheit am Stand
+
+- Auf Bildschirmen unter 850 Zeilen startet das Programm im Vollbild (F schaltet um), sonst fehlt die Tastenleiste.
+- Kamera fällt aus: Nach 30 fehlgeschlagenen Bildern wird sie neu geöffnet, statt ein eingefrorenes Bild zu zeigen.
+- Nach 3 Minuten ohne Eingabe geht es auch beim Malen, Scannen und beim Duell-Ergebnis zurück ins Menü.
+- Gesperrte Datei beim Malen und unlesbares Foto geben eine Meldung statt eines Absturzes. `train.py --zeige` nimmt ohne
+  lesbares `bestes_netz.pkl` das feste Netz.
+- Ziffernblock wählt auch in den Menüs. `messungen.py` meldet unbekannte Namen.
+- Nicht unter Windows und nicht mit echter Kamera geprüft.
+
+## 31.12.2026: Bilder der Anleitung und Ergebnistabelle im Duell
+
+- Alle Bilder in der README wurden aus dem aktuellen Programm neu aufgenommen (mit dem simulierten Fahrer, nicht mit
+  einem Menschen). Die alten zeigten frühere Texte und Farben.
+- Duell: In der Tabelle rechts liefen „raus: 8 %“ und „Runde 11,3 s“ ineinander. In der Tabelle steht die Zeit jetzt ohne
+  das Wort „Runde“. Die Schilder ausgeschiedener Autos liegen über den anderen, damit „ist raus“ lesbar bleibt.
+- Station 1, Abschlussbildschirm: „alle fliegen raus“ heißt jetzt „fast immer fliegen alle raus“, weil Versuch 1 reiner
+  Zufall ist.
+- Nachprüfung: Bild zu Station 1 passte nicht zur Unterschrift und wurde neu aufgenommen (erste Runde in Versuch 7).
+  Namensschilder weichen einander aus. Die Punktezahl im Kasten wird wie am Auto gerundet. README: Nicht jede Station
+  endet mit Taste E.
+
 ## 31.12.2026: „Punkte fürs Fahren“ auf eigener Strecke
 
 Die gemalte Strecke bekommt kurz nach dem Start dieselbe runde Fläche wie unsere, dann wird live trainiert. In einem Test mit 16 zufälligen
@@ -370,15 +392,3 @@ hat und in jeder Lernrunde bis zu 1800 Beispiele sieht.
 mehrere Minuten Fahrzeit aller Autos zusammen.
 
 **Gestrichen**, weil nicht belegt: „Die KI wird höchstens so gut wie ihr Vorbild.“
-
-## 31.12.2026: Bilder der Anleitung und Ergebnistabelle im Duell
-
-- Alle Bilder in der README wurden aus dem aktuellen Programm neu aufgenommen (mit dem simulierten Fahrer, nicht mit
-  einem Menschen). Die alten zeigten frühere Texte und Farben.
-- Duell: In der Tabelle rechts liefen „raus: 8 %“ und „Runde 11,3 s“ ineinander. In der Tabelle steht die Zeit jetzt ohne
-  das Wort „Runde“. Die Schilder ausgeschiedener Autos liegen über den anderen, damit „ist raus“ lesbar bleibt.
-- Station 1, Abschlussbildschirm: „alle fliegen raus“ heißt jetzt „fast immer fliegen alle raus“, weil Versuch 1 reiner
-  Zufall ist.
-- Nachprüfung: Bild zu Station 1 passte nicht zur Unterschrift und wurde neu aufgenommen (erste Runde in Versuch 7).
-  Namensschilder weichen einander aus. Die Punktezahl im Kasten wird wie am Auto gerundet. README: Nicht jede Station
-  endet mit Taste E.

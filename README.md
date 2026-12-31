@@ -122,7 +122,10 @@ python train.py --zeige    # gespeichertes bestes Netz fahren lassen
 python train.py --schummel # Training im Schummel-Modus
 python beispiele.py        # selbst fahren, KI lernt aus deinen Beispielen
 python augen.py            # Augen zuhalten mit einem fertigen Netz
-python messungen.py        # alle Messungen, Ergebnisse als CSV in messdaten/ (ohne Fenster, dauert länger)
+python messungen.py        # Messungen zu Station 1 und frühere Fassungen, CSV in messdaten/ (ohne Fenster, dauert länger)
+python messung_mensch.py   # Station 2 und Duell mit programmiertem Testfahrer
+python messung_ueben.py    # „Kurve üben“: hilft das?
+python messung_breite.py   # schmale, normale, breite Straße
 python scan.py foto.jpg    # ein Foto einer Zeichnung scannen
 python make_vorlage.py     # Zeichenvorlage neu erzeugen
 ```
@@ -132,9 +135,10 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - Bedienung per Maus (Knöpfe)
 - 1–4 = Station wählen
 - Station 1: M = Strecke malen, B = fertige Strecke, Leertaste = Papier scannen, W in Versuch 1 = neue Gehirne würfeln
-- E = Station beenden
+- E = Station 1 und 2 beenden („Das hast du gelernt“)
 - N = Menü (nächster Besucher)
 - Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Enter = an der Crashstelle üben oder die Kurvenzahl tippen, 1 bis 3 = Übezeit
+- Station 2, weitere Tasten: 0–5 = Vorfahrzeit wählen, K = nach einer ganzen Runde trotzdem eine Kurve üben, V = neu vorfahren, R = Fahrt nochmal ansehen, L = letztes Netz wieder nehmen
 - Station 3: 1–4 = Experiment, 1–3 = Tipp, Enter = weiter, R = nochmal ansehen, bei „Auge zu“ danach selbst Augen zuhalten (1–5 oder klicken)
 - Station 1, 2 und Duell: Leertaste halten = Zeitraffer, Z = springen (zur ersten ganzen Runde oder ans Ende)
 - Strecke malen und scannen: 1–3 = Straße schmal, normal, breit
@@ -157,6 +161,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`sortieren.py`](sortieren.py) | Clustering: k-Means sortiert die Lagen deiner Fahrt in drei Gruppen, ohne deine Tasten zu sehen (unüberwachtes Lernen) |
 | [`experimente.py`](experimente.py) | die vier Experimente von Station 3 |
 | [`station3/`](station3) | Strecken und gespeicherte Netze dafür, erzeugt mit [`station3_erzeugen.py`](station3_erzeugen.py) |
+| [`eltern.py`](eltern.py) | Station 1: zeigt, wie aus zwei Eltern-Gehirnen ein Kind entsteht |
+| [`kurven.py`](kurven.py) | Kurven einer Strecke finden und nummerieren (zum gezielten Üben) |
 | [`duell.py`](duell.py) | Duell: NEAT gegen das Netz aus der eigenen Fahrt, erst bei gleicher Fahrzeit, dann nach 20 Versuchen und auf einer neuen Strecke |
 | [`augen.py`](augen.py) | Augen zuhalten: ein fertig trainiertes Auto fährt, Sensoren lassen sich einzeln abschalten |
 | [`referenz_netz.pkl`](referenz_netz.pkl) | festes Netz, das im Menü fährt (trainiert am 21.12. mit den damaligen NEAT-Werten, schafft alle 16 Runden auf den 8 Strecken) |
@@ -164,7 +170,8 @@ python tests/test_smoke.py   # Simulation, Training ohne Fenster, Scan (läuft a
 | [`malen.py`](malen.py) | Strecke mit der Maus malen (Station 1, Taste M) |
 | [`messung_breite.py`](messung_breite.py) | Station 1 auf schmaler, normaler und breiter Straße |
 | [`messung_mensch.py`](messung_mensch.py) | Station 2 und Duell mit einem Testfahrer, der auf die Straße vorausschaut |
-| [`messungen.py`](messungen.py) | alle Messungen (Lernkurve, Verallgemeinerung, Augen zuhalten, Gehirne, Lernen aus Beispielen, eine Stelle nachüben, nur Teile der Strecke sehen, frühere Fassungen mit Schummel-Belohnung und Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit, Lerntempo, Lernrunden, Bremse) |
+| [`messung_ueben.py`](messung_ueben.py) | misst, ob „Kurve üben“ hilft |
+| [`messungen.py`](messungen.py) | Messungen (Lernkurve, Verallgemeinerung, Augen zuhalten, Gehirne, Lernen aus Beispielen, eine Stelle nachüben, nur Teile der Strecke sehen, frühere Fassungen mit Schummel-Belohnung und Mitlenken, Reaktionszeit, fauler Mitlenker, fremde Strecken, Übungsfahrten, festes Netz, Wartezeit, Lerntempo, Lernrunden, Bremse) |
 | [`messdaten/`](messdaten) | Rohdaten der Messungen als CSV (Grundlage der Diagramme auf dem Poster) |
 | [`docs/`](docs) | [Messungen im Detail](docs/messungen.md), [Protokoll der Änderungen](docs/entwicklung.md), Bilder |
 | [`grafik.py`](grafik.py) | Aussehen: Rennstrecke aus der Straßenmaske (Randlinien, Kerbs, Kies, Rasen, Bäume, Tribüne) und Autos |

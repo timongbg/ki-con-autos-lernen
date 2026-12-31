@@ -231,6 +231,9 @@ def _umbrechen(text, schrift, breite):
 LEERLAUF = 180   # Sekunden ohne Maus und Tasten auf einem Auswahl- oder Textbild, dann zurueck ins Menue
 
 
+ZIFFERNBLOCK = {getattr(pygame, f"K_KP{i}"): getattr(pygame, f"K_{i}") for i in range(10)}
+
+
 class Leerlauf(Exception):
     """Niemand mehr da: start.py vergisst Netz und Strecke des vorigen Besuchers."""
 
@@ -254,7 +257,7 @@ def _warte(zeichne, knoepfe, knoepfe_malen=True):
                 train.vollbild()
             elif e.type == pygame.KEYDOWN:
                 for k in knoepfe:
-                    if e.key == k.taste or (k.taste == pygame.K_RETURN and e.key == pygame.K_KP_ENTER):
+                    if ZIFFERNBLOCK.get(e.key, e.key) == k.taste or (k.taste == pygame.K_RETURN and e.key == pygame.K_KP_ENTER):
                         return k.wert
             elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 for k in knoepfe:

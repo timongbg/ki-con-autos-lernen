@@ -68,10 +68,14 @@ def oeffne_kamera():
     cam = cv2.VideoCapture(0, cv2.CAP_DSHOW)
     if not cam.isOpened():
         return None
+    stelle_kamera_ein(cam)
+    return cam
+
+
+def stelle_kamera_ein(cam):
     cam.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))   # sonst schaffen viele Kameras Full HD nur ruckelnd
     cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)
     cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
-    return cam
 
 
 def beenden(kamera):
@@ -129,13 +133,18 @@ def scan_bildschirm(kamera, meldung):
     fenster, uhr = train.fenster, pygame.time.Clock()
     foto, farbe, bis = None, TEXT, 0.0   # bis: so lange bleibt die Meldung nach der Leertaste stehen
     sucher = Sucher()
+    fehlbilder, zuletzt = 0, time.time()
     if kamera:
         sucher.start()
     try:
         while True:
             # Ein Treffer gilt noch 4 Sekunden, damit man Zeit hat, die Leertaste zu druecken
             treffer = sucher.treffer if sucher.treffer and time.time() - sucher.zeit < 4 else None
+            if time.time() - zuletzt > stationen.LEERLAUF:
+                raise stationen.Leerlauf
             for e in pygame.event.get():
+                if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
+                    zuletzt = time.time()
                 if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                     beenden(kamera)
                 if malen.breite_geklickt(e, BREITE_Y):
@@ -169,9 +178,16 @@ def scan_bildschirm(kamera, meldung):
             if kamera:
                 ok, bild = kamera.read()
                 if ok:
-                    foto = bild
+                    foto, fehlbilder = bild, 0
                     if sucher.foto is None:
                         sucher.foto = foto.copy()
+                else:
+                    fehlbilder += 1
+                if fehlbilder >= 30:   # Kamera abgezogen o. ae.: kein eingefrorenes Bild zeigen, neu oeffnen
+                    foto, sucher.foto, sucher.treffer, fehlbilder = None, None, None, 0
+                    kamera.release()
+                    if kamera.open(0, cv2.CAP_DSHOW):
+                        stelle_kamera_ein(kamera)
             if treffer:
                 hinweis, ton = "Strecke erkannt! Drück die Leertaste.", GRUEN
             else:

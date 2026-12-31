@@ -16,6 +16,7 @@ Blattrand suchen, Blatt gerade ruecken, duenne Striche suchen und zu einem Ring 
 """
 import json
 import math
+import os
 import sys
 import cv2
 import numpy as np
@@ -176,7 +177,8 @@ def speichere_strecke(linie, name):
     """Mittellinie (Start = erster Punkt) -> Strasse als PNG, Start und Checkpoints als JSON."""
     bild = np.zeros((HOEHE, BREITE), dtype=np.uint8)
     cv2.polylines(bild, [np.array(linie, dtype=np.int32).reshape(-1, 1, 2)], True, 255, STRASSENBREITE)
-    cv2.imwrite(f"{name}.png", bild)
+    if not cv2.imwrite(f"{name}.png", bild):   # sonst passt das alte Bild nicht zur neuen JSON-Datei
+        raise OSError(f"{name}.png konnte nicht gespeichert werden")
     winkel = math.degrees(math.atan2(linie[1][1] - linie[0][1], linie[1][0] - linie[0][0]))
     checkpoints = [list(linie[i]) for i in range(CHECKPOINT_ABSTAND, len(linie), CHECKPOINT_ABSTAND)]
     checkpoints.append(list(linie[0]))
@@ -738,7 +740,12 @@ def kamera(name="besucher"):
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         try:
-            scanne(cv2.imread(sys.argv[1]))
+            bild = None
+            if os.path.isfile(sys.argv[1]):   # imread kann unter Windows keine Umlaute im Pfad
+                bild = cv2.imdecode(np.fromfile(sys.argv[1], dtype=np.uint8), cv2.IMREAD_COLOR)
+            if bild is None:
+                sys.exit(f"Kein lesbares Foto: {sys.argv[1]}")
+            scanne(bild)
             print("Fertig: besucher.png, besucher.json, Kontrollbild besucher_scan.png")
         except ScanFehler as fehler:
             print("Hat nicht geklappt:", fehler)

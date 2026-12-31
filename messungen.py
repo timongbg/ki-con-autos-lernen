@@ -988,6 +988,11 @@ def messe_teilstrecke(laeufe=20):
 
 
 if __name__ == "__main__":
+    bekannt = ("lernkurve schummel regler augen beispiele gehirne korrigieren dauer reaktion fremd uebung faul frueh "
+               "sortieren lerntempo bremse lernrunden kurve teilstrecke").split()
+    if set(WAHL) - set(bekannt):
+        sys.exit(f"Unbekannte Messung: {' '.join(set(WAHL) - set(bekannt))}. Es gibt: {' '.join(bekannt)}. "
+                 "Station 2 und Duell misst messung_mensch.py.")
     if "lernkurve" in WAHL:
         messe_lernkurve()
     if "schummel" in WAHL:

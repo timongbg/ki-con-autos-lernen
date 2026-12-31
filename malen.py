@@ -12,6 +12,7 @@ import pygame
 
 import grafik
 import scan
+import stationen
 import train
 from train import schreibe, GOLD, ROT, TEXT, GRAU
 
@@ -157,8 +158,13 @@ def zeichne(name=NAME):
     uhr = pygame.time.Clock()
     punkte, malt = [], False
     meldung, farbe = "", TEXT
+    zuletzt = pygame.time.get_ticks()
     while True:
+        if pygame.time.get_ticks() - zuletzt > stationen.LEERLAUF * 1000:
+            raise stationen.Leerlauf
         for e in pygame.event.get():
+            if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
+                zuletzt = pygame.time.get_ticks()
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 pygame.quit()
                 sys.exit()
@@ -182,6 +188,10 @@ def zeichne(name=NAME):
                     return strecke_aus_punkten(punkte, name)
                 except scan.ScanFehler as fehler:
                     meldung, farbe = str(fehler), ROT
+                    punkte = []
+                except OSError as fehler:   # z. B. Virenscanner oder Cloud-Sync sperrt die Datei
+                    print("Strecke nicht gespeichert:", fehler)
+                    meldung, farbe = "Speichern ging nicht. Bitte nochmal malen.", ROT
                     punkte = []
         _zeichne(punkte, meldung, farbe)
         uhr.tick(60)
