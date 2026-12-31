@@ -595,6 +595,30 @@ def dein_ergebnis(station):
     return None
 
 
+def versuche_ende(erste, maximal):
+    """Station 1 nach dem letzten Versuch: Wie viele waren noetig? Gibt "lektion", "wuerfeln" oder "menue" zurueck."""
+    knoepfe = [Knopf("Was habe ich gelernt?", pygame.K_RETURN, "lektion", (32, 586, 380, 56), gross=True),
+               Knopf("Neue Gehirne", pygame.K_w, "wuerfeln", (426, 586, 262, 56), gross=True),
+               Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40))]
+    if erste:
+        saetze = [f"Die erste ganze Runde gelang in Versuch {erste}.",
+                  f"Das sind {erste} mal 50 = {erste * 50} Fahrten, bis ein Gehirn gut genug war.",
+                  "In Versuch 1 waren alle Gehirne zufällig. Danach wurden immer die besten gemischt und verändert."]
+    else:
+        saetze = [f"In {maximal} Versuchen ({maximal * 50} Fahrten) hat es kein Auto ins Ziel geschafft.",
+                  "Das kommt vor: Die Änderungen sind Zufall. Mit neuen Gehirnen geht es oft schneller."]
+
+    def zeichne(maus):
+        _tafel()
+        _kopfzeile(f"{maximal} Versuche sind vorbei", 1)
+        y = 170
+        for z in saetze:
+            y = _absatz(z, 34, y, train.font_hud if z is saetze[0] else train.font, GOLD if z is saetze[0] else TEXT, abstand=34) + 18
+        train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+
+    return _warte(zeichne, knoepfe)
+
+
 def lektion(station):
     """Ende einer Station: "Das hast du gelernt" in einem Satz. Gibt "menue" oder "beispiele" (Station 2: neu vorfahren) zurueck."""
     satz, zeilen, fach = LEKTION[station]

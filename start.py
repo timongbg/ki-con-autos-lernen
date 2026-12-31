@@ -50,6 +50,7 @@ class Weiter(Exception):
 
 
 im_training = False   # True, solange in Station 1 die Evolution laeuft
+MAX_VERSUCHE = 30     # so viele Versuche mit je 50 Autos (gemessen: erste ganze Runde nach 6 bis 21, in 29 von 30 Laeufen)
 
 
 def taste_im_training(taste):
@@ -245,7 +246,8 @@ def trainiere(population):
     im_training = True
     train.sprung, train._sprung_bis = False, None
     try:
-        population.run(train.bewerte, 10 ** 6)   # laeuft "ewig", bis Weiter geworfen wird
+        if len(train.verlauf) < MAX_VERSUCHE:   # bis Weiter geworfen wird, hoechstens MAX_VERSUCHE
+            population.run(train.bewerte, MAX_VERSUCHE - len(train.verlauf))
     finally:
         im_training = False
 
@@ -351,6 +353,8 @@ def main():
                     wohin = "beispiele" if beispiele.spiele(sekunden=sekunden) == "vorfahren" else "lektion"
                 else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
                     trainiere(population)
+                    erste = next((i + 1 for i, t in enumerate(train.rundenzeiten) if t is not None), None)
+                    wohin = stationen.versuche_ende(erste, MAX_VERSUCHE)
             except Weiter as w:
                 wohin = w.wohin
                 if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht

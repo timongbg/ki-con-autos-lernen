@@ -468,3 +468,34 @@ def test_kurven():
         assert all(0 <= x["start"] <= x["erster"] for x in k)
     assert kurven.gedrueckt([pygame.K_3], k)["nr"] == 3
     assert kurven.gedrueckt([pygame.K_9, pygame.K_a], k) is None
+
+
+def test_eltern_kind():
+    """Station 1: Das gezeigte Kind ist neu, seine Eltern stammen aus dem Versuch davor, und die Aenderungen stimmen."""
+    code = """
+import neat, copy, eltern, train, experimente
+from sim import Strecke, Auto
+pop = neat.Population(experimente._neat_config(), seed=3)
+s = Strecke("track2")
+merk, gefunden = {}, []
+def bewerte(genomes, config):
+    autos = []
+    for _, g in genomes:
+        netz, a = neat.nn.FeedForwardNetwork.create(g, config), Auto(s)
+        while a.lebt and a.frames < 600:
+            a.schritt(*netz.activate(a.messe_sensoren()))
+        g.fitness = a.fitness(); autos.append(a)
+    if merk:
+        k = eltern.bestes_kind(genomes, autos, merk, pop.reproduction.ancestors)
+        gefunden.append(k)
+        kind, weit, a, b = k
+        assert a[2] >= b[2] and kind.key not in merk
+        assert not eltern.aenderungen(a[0], a[0])
+    merk.clear(); merk.update(eltern.merke(genomes, autos))
+pop.run(bewerte, 4)
+assert len(gefunden) == 3 and all(gefunden)
+"""
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    ordner = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run([sys.executable, "-c", code], cwd=ordner, env=env, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stderr[-2000:]

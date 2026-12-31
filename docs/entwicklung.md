@@ -3,6 +3,16 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Station 1 zeigt, wie ein Gehirn entsteht, und hört nach 30 Versuchen auf
+
+**Problem.** Man sah, dass die Autos besser werden, aber nicht wie. Das Training lief ohne Ende.
+
+**Änderung.** Nach Versuch 2, 3 und jedem neuen Rekord erscheint das beste Kind mit seinen beiden Eltern: wie weit jeder kam und welche
+Verbindungen sich geändert haben (`eltern.py`, die Daten stammen aus dem laufenden Training). Nach 30 Versuchen endet Station 1 und sagt, in
+welchem Versuch die erste ganze Runde gelang (Versuche mal 50 Autos).
+
+**Warum 30.** Gemessen: erste ganze Runde nach 6 bis 21 Versuchen, in 29 von 30 Läufen innerhalb von 40.
+
 ## 31.12.2026: Kurve üben wirkt jetzt
 
 **Problem.** Eine Kurve mehrmals sauber vorgefahren, und die KI flog trotzdem an derselben Stelle raus.

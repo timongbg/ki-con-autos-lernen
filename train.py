@@ -802,6 +802,8 @@ def zeichne_streifen(titel, genom, config, best, live):
     zeichne_lernkurve(x0 + 4, 92 + 44, b - 8, 122, live)
     zeiten = [t for t in rundenzeiten if t is not None]
     if zeiten:
+        erste = next(i for i, t in enumerate(rundenzeiten) if t is not None) + 1
+        schreibe_rechts(f"1. Runde: Versuch {erste}", x0 + b - 4, 60, font_klein, GOLD)
         schreibe(f"Rekordrunde {zahl(min(zeiten))} s", (x0 + 16, 92 + 190), font_fett, GOLD)
         if rundenzeiten[-1] is not None:
             schreibe_rechts(f"zuletzt {zahl(rundenzeiten[-1])} s", x0 + b - 14, 92 + 190, font_klein, GRAU)
@@ -947,6 +949,8 @@ def bewerte(genomes, config):
     # Fitness = Punkte der Fahrt (bei mehreren Strecken die Summe)
     for i, (_, genom) in enumerate(genomes):
         genom.fitness = sum(punkte(autos[i]) for autos in alle)
+    if not HEADLESS and population is not None:
+        _zeige_eltern(genomes, alle[0], generation)
     # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
     sichtbar = alle[0]
     verlauf.append(max(a.anteil() for a in sichtbar))
@@ -978,6 +982,19 @@ def bewerte(genomes, config):
     print(text)
 
 
+def _zeige_eltern(genomes, autos, generation):
+    """Nach Versuch 2, 3 und jedem neuen Rekord: bestes Kind mit seinen Eltern (eltern.py)."""
+    import eltern
+    vorige = bewerte.vorige if generation and generation == bewerte.vorige_nr + 1 else {}
+    bewerte.vorige, bewerte.vorige_nr = eltern.merke(genomes, autos), generation
+    rekord = max(a.anteil() for a in autos) > max(verlauf, default=0) + 0.02
+    if vorige and (generation <= 2 or rekord) and not _springt() and not spult():
+        kind = eltern.bestes_kind(genomes, autos, vorige, population.reproduction.ancestors)
+        if kind:
+            eltern.zeige(*kind, versuch=generation + 1)
+
+
+bewerte.vorige, bewerte.vorige_nr = {}, -1
 bewerte.zaehler = 0
 bewerte.rekord = float("-inf")
 
