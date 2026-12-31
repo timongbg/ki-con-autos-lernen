@@ -43,7 +43,21 @@ Gleiche 100 Strecken, gleiche Zufallsstarts, andere Streuung der Anfangsgewichte
 
 - Ab Streuung 1,0 findet reiner Zufall die erste Runde etwa so schnell wie NEAT. Die erste Runde auf diesen Strecken ist dann eine Suchaufgabe, kein Beleg für Lernen.
 - Das Spiel nutzt 0,2 mit Absicht, damit man das Lernen sieht (docs/entwicklung.md).
-- Ungeprüft: ob NEAT mit großen Gewichten danach schneller fährt als Zufall.
+
+## Was NEAT nach der ersten Runde bringt (`messung_tempo.py`, `messdaten/studie4_tempo.csv`)
+
+Beste Rundenzeit nach 20 Versuchen (1000 Autos). Ohne Lernen: die beste von 1000 Zufallsnetzen. Je Stufe die Strecken 01 bis 05, je 3 Starts (15 Läufe), vor der Messung so festgelegt. Median der geschafften Runden, in Klammern Läufe mit Runde.
+
+| Streuung | Verfahren | leicht | mittel | schwer | sehr schwer |
+|---|---|---|---|---|---|
+| 0,2 | NEAT | 3,8 s (15) | 4,3 s (15) | 4,2 s (15) | 4,9 s (15) |
+| 0,2 | ohne Lernen | 4,3 s (15) | 6,0 s (7) | 12,9 s (1) | 12,8 s (1) |
+| 1,0 | NEAT | 3,8 s (15) | 4,2 s (15) | 4,1 s (15) | 4,5 s (14) |
+| 1,0 | ohne Lernen | 3,8 s (15) | 4,6 s (15) | 4,5 s (15) | 9,1 s (15) |
+
+- Auch mit großen Anfangsgewichten fährt NEAT nach 20 Versuchen im Median schneller als das beste Zufallsnetz. Auf leichten Strecken ist der Abstand fast null, auf sehr schweren etwa doppelt so schnell.
+- Bei Streuung 1,0 ist NEAT in allen 59 vergleichbaren Läufen schneller; einmal (sehr schwer) schafft NEAT keine Runde, der Zufall schon.
+- Nur 5 Strecken je Stufe: Wie groß der Abstand allgemein ist, bleibt unsicher.
 
 ## Grenzen
 
