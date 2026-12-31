@@ -619,7 +619,11 @@ def versuche_ende(erste, maximal):
     knoepfe = [Knopf("Was habe ich gelernt?", pygame.K_RETURN, "lektion", (32, 586, 380, 56), gross=True),
                Knopf("Neue Gehirne", pygame.K_w, "wuerfeln", (426, 586, 262, 56), gross=True),
                Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40))]
-    if erste:
+    if erste == 1:
+        saetze = ["Die erste ganze Runde gelang schon in Versuch 1.",
+                  "Das war Glück: Die Strecke ist so leicht, dass eines von 50 zufälligen Gehirnen schon passend lenkte.",
+                  "Male engere Kurven, dann muss die KI wirklich lernen."]
+    elif erste:
         saetze = [f"Die erste ganze Runde gelang in Versuch {erste}.",
                   f"Das sind {erste} mal 50 = {erste * 50} Fahrten, bis ein Gehirn gut genug war.",
                   "In Versuch 1 waren alle Gehirne zufällig. Danach wurden immer die besten gemischt und verändert."]
