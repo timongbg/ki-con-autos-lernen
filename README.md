@@ -57,7 +57,7 @@ Die einzelnen Teile:
    - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.
    - **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Eine Kurve wird verlegt, und es fährt die alte Straße.
 
-| Station 2: Stelle zum Üben wählen | Station 3: falsch belohnt | Station 3: auswendig gelernt |
+| Station 2: Stelle zum Üben wählen | Station 3: Punkte fürs Fahren | Station 3: auswendig gelernt |
 |---|---|---|
 | ![Stelle wählen](docs/stelle_waehlen.png) | ![Im Kreis](docs/im_kreis.png) | ![Auswendig](docs/auswendig.png) |
 
@@ -96,7 +96,7 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 | Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 37, nach 200 Lernrunden 59 |
 | Klappt das auch bei schwierigen Fahrern? | Testfahrer, der wie ein Mensch vorausschaut und oft crasht: 277 von 300 Runden. Mit dem früheren Lernziel waren es 12 |
-| Hilft es, eine Stelle nachzuüben? | teils: 8 bis 11 von 23 gescheiterten Netzen schaffen danach die Runde, je nach Stelle und Dauer |
+| Hilft es, eine Stelle nachzuüben? | oft: Testfahrer kommen nach zwei Runden in 123 von 176 Fällen über die Stelle (docs/messungen.md, „Kurve üben: hilft das?“) |
 | NEAT oder Nachmachen? | NEAT fährt schneller (7,9 gegen 13,6 s), das Netz aus Beispielen schafft öfter fremde Strecken (311 gegen 228 von 360) |
 | Was passiert mit falscher Belohnung? | Punkte pro Meter: In 30 von 30 Trainings fahren die Autos im Kreis |
 | Was, wenn Beispiele fehlen? | Nur Linkskurven geübt: rechtsherum 0 von 30 Netzen, mit beiden Richtungen 23 von 30 |
@@ -131,7 +131,7 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - Station 1: M = Strecke malen, B = fertige Strecke, Leertaste = Papier scannen, W in Versuch 1 = neue Gehirne würfeln
 - E = Station beenden
 - N = Menü (nächster Besucher)
-- Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Stelle anklicken und Enter = dort üben
+- Station 2: W/A/S/D fahren, Enter oder Klick = fertig (KI sortiert), Enter = KI lernen lassen, danach Enter = an der Crashstelle üben oder die Kurvenzahl tippen, 1 bis 3 = Übezeit
 - Station 3: 1–4 = Experiment, 1–3 = Tipp, Enter = weiter, R = nochmal ansehen, bei „Auge zu“ danach selbst Augen zuhalten (1–5 oder klicken)
 - Station 1, 2 und Duell: Leertaste halten = Zeitraffer, Z = springen (zur ersten ganzen Runde oder ans Ende)
 - Strecke malen und scannen: 1–3 = Straße schmal, normal, breit
