@@ -51,7 +51,7 @@ Die einzelnen Teile:
    per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
    Strecke an, übt ab dort noch einmal, und sie lernt neu aus allen Beispielen.
 5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 10 bis 30 Sekunden zu, danach
-   steht da, warum es so kam (Methode: Predict-Observe-Explain). Die Netze sind vorher trainiert und werden abgespielt.
+   steht da, warum es so kam (Methode: Predict-Observe-Explain). „Punkte fürs Fahren“ lernt live mit neuen Zufallszahlen; die anderen Netze sind vorher trainiert. „Auge zu“ und „Einseitig geübt“ gehen auch auf einer selbst gemalten Strecke.
    - **Falsch belohnt:** 1 Punkt pro gefahrenem Meter. Die Autos drehen Kreise, statt ins Ziel zu fahren.
    - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man selbst beliebig Augen zuhalten.
    - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.

@@ -258,7 +258,7 @@ Netz beim Vorfahren nie, wie man sich aus schiefer Lage rettet. Nicht mit Mensch
 
 ## Station 3: Wo KI scheitert
 
-Alle vier Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `station3_erzeugen.py`). Rohdaten:
+Drei Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `station3_erzeugen.py`). „Punkte fürs Fahren“ trainiert seit dem 31.12. live; die Zahlen unten stammen vom Skript mit 30 Zufallsstartwerten. Rohdaten:
 `messdaten/station3_*.csv`. Dass die gespeicherten Netze tun, was im Spiel steht, prüft `tests/test_smoke.py`.
 
 ### Falsch belohnt

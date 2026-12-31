@@ -69,7 +69,7 @@ EINFUEHRUNG = {
 EINFUEHRUNG_FACH = {
     1: "Augen = 5 Abstandssensoren,  Gehirn = neuronales Netz (Eingaben: Abstände, Ausgaben: Lenken und Gas)",
     2: "Sortieren: Clustering mit k-Means. Lernen: kleines neuronales Netz (Backpropagation).",
-    3: "Die Netze sind vorher trainiert und werden hier abgespielt.",
+    3: "Punkte fürs Fahren lernt live. Die anderen Netze sind vorher trainiert.",
     4: "Beide starten mit Zufallszahlen. Eingaben (5 Augen) und Ausgaben (Lenken, Gas) sind gleich.",
 }
 

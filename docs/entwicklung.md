@@ -3,6 +3,15 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Station 3 lernt live, Strecke selbst malen
+
+**Problem.** „Falsch belohnt“ sah aus wie ein abgespieltes Video: Sprünge von Versuch 1 zu 4 zu 20, ein einzelnes blaues Auto daneben.
+
+**Änderung.** Das Experiment heißt „Punkte fürs Fahren“ und trainiert beim Zusehen: 50 Autos, 20 Versuche, neue Zufallszahlen, rund 15 s
+Rechenzeit mit Balken je Versuch. Gezeigt werden Versuch 1, der erste mit Kreisen und der letzte. Kreist am Ende keines, wird das gesagt und die
+Aufzeichnung gezeigt. Das blaue Vergleichsauto ist weg. „Auge zu“ und „Einseitig geübt“ laufen auf Wunsch auf einer selbst gemalten Strecke.
+Schlussmeldungen richten sich jetzt nach dem, was wirklich passiert ist.
+
 ## 31.12.2026: Station 1 zeigt, wie ein Gehirn entsteht, und hört nach 30 Versuchen auf
 
 **Problem.** Man sah, dass die Autos besser werden, aber nicht wie. Das Training lief ohne Ende.
