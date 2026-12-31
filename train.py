@@ -260,9 +260,9 @@ def male_strahlen(auto, ziel=None):
         if frei <= 0:
             continue   # abgeschaltetes Auge (augen.py): kein Strahl
         w = math.radians(auto.winkel + rel)
-        ende = (mitte[0] + math.cos(w) * frei * auto.reichweite, mitte[1] + math.sin(w) * frei * auto.reichweite)
+        ende = (mitte[0] + math.cos(w) * frei * auto.teiler, mitte[1] + math.sin(w) * frei * auto.teiler)
         pygame.draw.line(ebene, STRAHL + (150,), mitte, ende, 2)
-        if frei < 1:
+        if frei * auto.teiler < auto.reichweite:   # Wand getroffen: Punkt am Ende
             pygame.draw.circle(ebene, STRAHL + (255,), (int(ende[0]), int(ende[1])), 4)
             pygame.draw.circle(ebene, (255, 255, 255, 255), (int(ende[0]), int(ende[1])), 2)
     ziel.blit(ebene, (ox, oy))
@@ -1013,7 +1013,7 @@ def bewerte(genomes, config):
     # im Schummel-Modus nicht speichern, sonst ersetzt ein Schnecken-Netz das gute Netz
     top = max((g for _, g in genomes), key=lambda g: g.fitness)
     # nur Netze fuer das normale Auto speichern (Augen, Sicht, Lenkung, Tempo), sonst passt die Datei nicht zu --zeige
-    normal = auto_werte is None or (auto_werte["winkel"], auto_werte["reichweite"], auto_werte["lenkung"],
+    normal = auto_werte is None or auto_werte.get("teiler", SENSOR_REICHWEITE) == SENSOR_REICHWEITE and (auto_werte["winkel"], auto_werte["reichweite"], auto_werte["lenkung"],
                                     auto_werte["tempo"]) == (SENSOR_WINKEL, SENSOR_REICHWEITE, sim.MAX_LENKUNG, sim.MAX_TEMPO)
     if not SCHUMMEL and normal and top.fitness > bewerte.rekord:
         bewerte.rekord = top.fitness

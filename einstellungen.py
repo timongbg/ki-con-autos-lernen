@@ -15,16 +15,16 @@ from train import schreibe, GOLD, TEXT, GRAU
 
 # Name, Schluessel, Stufen, Standard, Anzeige je Stufe, ein Satz fuer Besucher
 REGLER = [
-    ("Startgewichte", "start", [0.05, 0.1, 0.2, 0.5, 1.0, 2.0], 0.1, ["winzig", "normal", "etwas größer", "groß", "sehr groß", "riesig"],
+    ("Startgewichte", "start", [0.05, 0.15, 0.2, 0.5, 1.0, 2.0], 0.15, ["winzig", "normal", "etwas größer", "groß", "sehr groß", "riesig"],
      "Wie stark lenken die Autos am Anfang, noch ohne Übung? Winzig: fast geradeaus. Riesig: wild."),
-    ("Mutation", "mutation", [0.05, 0.15, 0.2, 0.5, 1.0], 0.15, ["winzig", "normal", "etwas größer", "groß", "riesig"],
+    ("Mutation", "mutation", [0.05, 0.2, 0.5, 1.0], 0.2, ["winzig", "normal", "groß", "riesig"],
      "Wie stark verändern sich die Kinder gegenüber ihren Eltern?"),
     ("Autos je Versuch", "autos", [10, 20, 50, 100], 50, None,
      "Mehr Autos: mehr Möglichkeiten in jedem Versuch."),
     ("Augen", "augen", [3, 5, 7], 5, None,
      "In wie viele Richtungen misst das Auto den Abstand zum Rand?"),
     ("Sichtweite", "weite", [100, 200, 300], 200, None,
-     "Bis hierhin misst ein Auge (in Bildpunkten). Weiter sehen heißt nicht schneller lernen."),
+     "So weit reichen die Augen (in Bildpunkten). Das Netz bekommt Abstand geteilt durch 300, also 0 bis 1."),
     ("Lenkung", "lenkung", [3.0, 4.5, 6.0, 9.0], 6.0, ["schwach", "mittel", "normal", "stark"],
      "Wie eng kann das Auto höchstens um die Kurve?"),
     ("Höchsttempo", "tempo", [4.0, 5.5, 7.0, 9.0], 7.0, ["langsam", "mittel", "normal", "schnell"],
@@ -33,6 +33,7 @@ REGLER = [
 WINKEL = {3: [-45, 0, 45], 5: [-90, -45, 0, 45, 90], 7: [-90, -60, -30, 0, 30, 60, 90]}
 
 aktuell = {}
+TEILER = 300   # die groesste Sichtweite: gleicher Abstand gibt immer die gleiche Zahl, und alle Zahlen liegen in 0..1
 
 
 def zuruecksetzen():
@@ -55,7 +56,7 @@ def verstelle(schluessel, richtung):
 def auto_werte():
     """Was jedes Auto in Station 1 selbst mitbekommt (sim.Auto)."""
     return {"winkel": WINKEL[aktuell["augen"]], "reichweite": aktuell["weite"],
-            "lenkung": aktuell["lenkung"], "tempo": aktuell["tempo"]}
+            "lenkung": aktuell["lenkung"], "tempo": aktuell["tempo"], "teiler": TEILER}
 
 
 def anwenden(config):

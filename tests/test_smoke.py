@@ -567,7 +567,7 @@ def test_einstellungen_station_1():
     import sim
     E.zuruecksetzen()
     assert E.auto_werte() == {"winkel": sim.SENSOR_WINKEL, "reichweite": sim.SENSOR_REICHWEITE,
-                              "lenkung": sim.MAX_LENKUNG, "tempo": sim.MAX_TEMPO}
+                              "lenkung": sim.MAX_LENKUNG, "tempo": sim.MAX_TEMPO, "teiler": 300}
     train.lade_strecke(["track2"])
     train.DATEI = os.path.join(tempfile.mkdtemp(), "netz.pkl")
     pfad = os.path.join(train.ordner, "config-neat.txt")

@@ -57,6 +57,7 @@ class Auto:
         self.reichweite = werte.get("reichweite", SENSOR_REICHWEITE)
         self.max_lenkung = werte.get("lenkung", MAX_LENKUNG)
         self.max_tempo = werte.get("tempo", MAX_TEMPO)
+        self.teiler = werte.get("teiler", self.reichweite)   # Netz-Eingabe = Abstand / teiler, also 0..1
         self.x, self.y = strecke.start
         self.winkel = strecke.start_winkel
         self.lebt = True
@@ -77,7 +78,7 @@ class Auto:
             d = 0
             while d < self.reichweite and self.strecke.ist_strasse(self.x + dx * d, self.y + dy * d):
                 d += 2
-            werte.append(d / self.reichweite)
+            werte.append(d / self.teiler)
         self.sensoren = werte
         return werte
 

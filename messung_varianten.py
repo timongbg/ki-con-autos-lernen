@@ -62,7 +62,7 @@ VARIANTEN = {
 
 def _aufbauen(name, strecke):
     """Werte der Variante setzen und die Strecke laden. Gibt (train, sim, neat, config) zurueck."""
-    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE, **AUSWAHL, **STANDARD}[name])
+    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE, **AUSWAHL, **STANDARD, **TEILER300}[name])
     sys.argv = [sys.argv[0], "--headless"]
     import neat
     import sim
@@ -230,6 +230,16 @@ def standard_strecken():
     print(f"{NEU} | Median je Strecke {je} | nie {sum(not z['versuch_erste_runde'] for z in zeilen)} von {len(zeilen)}")
 
 
+# Station 1 teilt Abstaende immer durch 300 (bei 200 px Sicht: Faktor 2/3). Neuer Standard dafuer. Vor dem Messen
+# festgelegt: moeglichst viele Laeufe mit erster Runde in Versuch 8 bis 15, hoechstens 1 von 30 Laeufen ohne Runde in 30.
+TEILER300 = {f"durch 300, Start {a}, Schritt {b}": {"faktor": 2 / 3, "start": a, "schritt": b}
+             for a, b in ((0.1, 0.2), (0.15, 0.2), (0.2, 0.2), (0.15, 0.25), (0.2, 0.25), (0.15, 0.15))}
+
+
+def teiler300():
+    kontrolle(TEILER300, "messdaten/varianten_teiler300.csv")
+
+
 def station2():
     import messung_mensch as M
     auftraege = [(r, s, f, lauf) for r in (100, 200, 300) for s in M.STRECKEN for f in M.FAHRWEISEN for lauf in range(20)]
@@ -300,4 +310,4 @@ def auswerten():
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2, "auswahl": auswahl, "netz": netz, "standard": standard, "standard_strecken": standard_strecken}.get((sys.argv[1:] or [""])[0], messen)()
+    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2, "auswahl": auswahl, "netz": netz, "standard": standard, "teiler300": teiler300, "standard_strecken": standard_strecken}.get((sys.argv[1:] or [""])[0], messen)()
