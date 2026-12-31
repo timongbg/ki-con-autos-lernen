@@ -211,7 +211,7 @@ STANDARD = {f"Start {a}, Schritt {b}": {"start": a, "schritt": b}
                          (0.1, 0.15), (0.2, 0.15), (0.05, 0.15), (0.15, 0.15))}
 
 
-NEU = "Start 0.1, Schritt 0.15"   # gewaehlt (einstellungen.py), Gegenprobe auf den 7 anderen Strecken
+NEU = "durch 300, Start 0.15, Schritt 0.25"   # gewaehlt (einstellungen.py), Gegenprobe auf den 7 anderen Strecken
 
 
 def standard():

@@ -17,7 +17,7 @@ from train import schreibe, GOLD, TEXT, GRAU
 REGLER = [
     ("Startgewichte", "start", [0.05, 0.15, 0.2, 0.5, 1.0, 2.0], 0.15, ["winzig", "normal", "etwas größer", "groß", "sehr groß", "riesig"],
      "Wie stark lenken die Autos am Anfang, noch ohne Übung? Winzig: fast geradeaus. Riesig: wild."),
-    ("Mutation", "mutation", [0.05, 0.2, 0.5, 1.0], 0.2, ["winzig", "normal", "groß", "riesig"],
+    ("Mutation", "mutation", [0.05, 0.25, 0.5, 1.0], 0.25, ["winzig", "normal", "groß", "riesig"],
      "Wie stark verändern sich die Kinder gegenüber ihren Eltern?"),
     ("Autos je Versuch", "autos", [10, 20, 50, 100], 50, None,
      "Mehr Autos: mehr Möglichkeiten in jedem Versuch."),
