@@ -42,7 +42,6 @@ Die Teststrecke liegt in allen drei Kennwerten außerhalb der 30 erzeugten Strec
 
 - Die Zufallsstrecken sind glatte Wellen um eine Ellipse. Über gemalte Strecken sagen sie nichts.
 - Zusammenhang ist keine Ursache.
-- Gemalte Strecken (`hand_*`) sind noch nicht gemessen. Sie werden getrennt ausgewertet, mit denselben Kennwerten.
 
 ## Nachmachen
 

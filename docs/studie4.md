@@ -62,7 +62,7 @@ Beste Rundenzeit nach 20 Versuchen (1000 Autos). Ohne Lernen: die beste von 1000
 ## Grenzen
 
 - Die Stufengrenzen sind selbst gesetzt. Radius, Wechsel und Länge ändern sich zusammen; welcher Teil wirkt, trennt die Messung nicht.
-- Erzeugte Strecken: Wellen um eine Ellipse. Gemalte Strecken sind eine eigene Gruppe und fehlen noch.
+- Erzeugte Strecken: Wellen um eine Ellipse.
 - Die Tabelle oben gilt für Anfangsgewichte mit Streuung 0,2.
 
 ## Vergleich mit gleich viel Fahrzeit (`messung_gleich.py`, `messdaten/gleich.csv`)
