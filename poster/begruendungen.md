@@ -33,7 +33,7 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 | Gescannte Strecke ohne Vorlage | mit Markern klappte es an der Laptop-Kamera nicht | `entwicklung.md` |
 | 30 Läufe statt einem | das Ergebnis hängt vom Zufallsstart ab | Henderson u. a. 2018 |
 | Grauer Grund, weiße Spalten | die drei Teile sind aus 2 m als Blöcke erkennbar | Gestaltung |
-| Bild „zwei Eltern, ein Kind“ | zeigt an echten Gewichten, wie sich das Netz ändert. Seed 11, Versuch 5: 13 % und 11 % weit, Kind 53 % (ein gutes Beispiel, nicht der Durchschnitt) | `poster/eltern_bild.py` |
+| Bild „zwei Eltern, ein Kind“ | zeigt an echten Gewichten, wie sich das Netz ändert. Seed 11, Versuch 6, bestes von 48 Kindern: 13 % und 11 % weit, Kind 53 % (ein gutes Beispiel, nicht der Durchschnitt) | `poster/eltern_bild.py` |
 | Stichpunkte statt Sätze | du erklärst am Stand, das Poster muss aus 2 m lesbar sein | Gestaltung |
 
 ## Fragen, die kommen können

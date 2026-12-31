@@ -23,14 +23,14 @@
 \begin{tabular}{@{}m{113mm}m{71mm}m{71mm}@{}}
  & \cond\color{rot}\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Belohnung & \cond\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Beispiele\\
 \noalign{{\color{tinte}\hrule height 1mm}}
-\vgl{Kommt weiter, gleiche Zeit}{0 von 240}{240 von 240}
+\vgl{Siege bei gleicher Zeit}{0 von 240}{240 von 240}
 \noalign{{\color{tinte}\hrule height 0.6mm}}
 \vgl{Fahrzeit zum Lernen}{63 min}{30 s}
 \vgl{Zeit pro Runde}{7,9 s}{13,6 s}
 \vgl{Runden auf fremden Strecken}{228 von 360}{311 von 360}
 \end{tabular}\par}\vspace{2mm}
-\abb{4}{Testprogramme. Zeile 1: bis 3 min, sonst NEAT 20 Versuche}
-{\klein\p{Mit Belohnung schneller, weil Tempo Punkte bringt}}
+\abb{4}{Zeile 1: gleich lang (bis 3 min). Rest: NEAT 20 Versuche}
+\vspace{2mm}{\klein\p{Mit Belohnung schneller, weil Tempo Punkte bringt}}
 \vspace{2mm}\vfill
 % C: Station 3
 \trenn
@@ -40,15 +40,15 @@
 \befund{fig/einseitig.png}{Nur Linkskurven geübt}{Rechts: \textbf{0 von 30}, weil sie fehlten. Beides geübt: \textbf{23}}
 \vspace{3mm}
 \befund{fig/auswendig.png}{Nur den Ort gelernt}{Kurve verlegt: \textbf{0 von 30}, weil das Netz nur Orte kennt. Sensoren: \textbf{30}}
-\vspace{2mm}
-\abb{5}{Rot scheitert, Grün klappt. Gelb: je Meter, Blau: Checkpoints}
+\vspace{4mm}
+\abb{5}{Je 30 Netze. Rot: scheitert, Grün: klappt, Blau: Checkpoints}
 \vfill
-\vspace{5mm}
+\vspace{3mm}
 \begin{minipage}[t]{0.46\linewidth}
 \frei{Grenzen}
 {\winzig
 \p{Nur mit Programmen getestet}
-\p{Festes Netz reicht auch}
+\p{Wachsen ist nicht nötig}
 }
 \end{minipage}\hfill
 \begin{minipage}[t]{0.52\linewidth}
