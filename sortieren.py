@@ -155,7 +155,7 @@ def zeige(X, Y, orte):
                 zeilen_unten(["Wozu das Sortieren?", "Zum Vergleich: Ohne Antworten sortiert die",
                               "KI nur nach den Augen. Bei dir passen die", "Gruppen kaum zu deinen Tasten."])
         else:
-            zeilen_unten(["So sortiert die KI (k-Means):", "1. Jeder Moment kommt zur ähnlichsten Gruppe.",
+            zeilen_unten(["So sortiert die KI (k-Means):", "1. Jeder Moment geht zur ähnlichsten.",
                           "2. Jede Gruppe wird neu gemittelt.", "Bis sich nichts mehr ändert."])
         train.leiste([("Enter", "weiter") if fertig else ("", ""), ("N", "Menü"), ("Esc", "Ende")] if fertig
                      else [("N", "Menü"), ("Esc", "Ende")])

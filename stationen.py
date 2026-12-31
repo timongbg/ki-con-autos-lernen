@@ -107,7 +107,7 @@ EXPERIMENTE = {
         "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
                   "Kreisen bringt in 15 Sekunden meist über doppelt so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
-                  "Mit runder Fläche an der Straße: in 30 von 30 Trainings."],
+                  "Mit runder Fläche lernten sie das in 30 von 30 Trainings."],
         "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele auf der Strecke. "
                 "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
@@ -173,6 +173,9 @@ class DekoRennen:
         f = train.fenster
         buehne = train.hintergrund.copy()
         if self.netz:
+            if self.autos and self.autos[0].strecke is not train.strecke:   # neue Strecke: wieder nacheinander starten
+                self.autos.clear()
+                self.bild = 0
             if len(self.autos) < self.anzahl and self.bild % self.abstand == 0:
                 self.autos.append(Auto(train.strecke))
             alt, train.fenster = train.fenster, buehne   # male_auto zeichnet ins Fenster: kurz umlenken
