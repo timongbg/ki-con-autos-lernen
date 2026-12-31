@@ -6,6 +6,7 @@ import copy
 
 import pygame
 
+import stationen
 import train
 from train import schreibe, GOLD, TEXT, GRAU
 
@@ -91,10 +92,9 @@ def _worte(kind, elter, wie):
     return text
 
 
-def zeige(kind, anteil, vater, mutter, versuch, dauer=None):
-    """Das Standbild ueber der Strecke. Leertaste kuerzt ab, Z springt weiter."""
+def zeige(kind, anteil, vater, mutter, versuch):
+    """Das Standbild ueber der Strecke. Bleibt, bis jemand die Leertaste (oder Enter, Z, Maus) drueckt."""
     hinten = train.fenster.copy()
-    dauer = dauer or (11 if versuch <= 3 else 7)   # die ersten Male laenger: Da liest man es zum ersten Mal
     breite, hoehe = train.strecke.breite, train.strecke.hoehe
     wie = aenderungen(kind, vater[0])
     schleier = pygame.Surface((breite, hoehe), pygame.SRCALPHA)
@@ -124,10 +124,16 @@ def zeige(kind, anteil, vater, mutter, versuch, dauer=None):
         schreibe("Mischung und Änderungen sind Zufall. Kein Auto versteht, warum es crasht.", (40, 596), train.font, TEXT)
         schreibe("Wer zufällig besser lenkt, kommt weiter und bekommt wieder Kinder.", (40, 626), train.font, TEXT)
         schreibe("Blau = plus (rechts, mehr Gas), Orange = minus (links, weniger Gas), dick = stark", (40, 664), train.font_klein, GRAU)
-        train.spul_knoepfe("weiter")
+        train.leiste([("Leertaste", "weiter"), ("F", "Vollbild"), ("N", "Menü")], legende=False)
         pygame.display.flip()
         train.verarbeite_tasten()
         train.uhr.tick(train.FPS)
 
-    train._standbild(dauer * train.FPS, bild)
+    train.weiter_taste, train.sprung = False, False
+    train.klicks.clear()
+    anfang = pygame.time.get_ticks()
+    # ohne Besucher nicht ewig stehen bleiben: nach derselben Zeit wie der Leerlauf geht es weiter
+    while not (train.weiter_taste or train.sprung or train.klicks) and pygame.time.get_ticks() - anfang < stationen.LEERLAUF * 1000:
+        bild()
+    train.klicks.clear()
     train.sprung, train._sprung_bis = False, None   # Z heisst hier nur "weiter", nicht das Training ueberspringen

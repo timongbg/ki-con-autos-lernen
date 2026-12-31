@@ -530,10 +530,15 @@ def vollbild():
         pass
 
 
+weiter_taste = False   # Leertaste oder Enter wurde gedrueckt (eltern.py wartet darauf)
+
+
 def verarbeite_tasten():
     """Tasten abfragen (Esc, F, C, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
-    global SCHUMMEL, sprung
+    global SCHUMMEL, sprung, weiter_taste
     for event in pygame.event.get():
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
+            weiter_taste = True
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and esc_zum_menue and tastenhaken:
             tastenhaken(pygame.K_n)
             continue
