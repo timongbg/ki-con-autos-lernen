@@ -333,7 +333,7 @@ def main():
                 sekunden = stationen.fahrzeit_wahl(2)
                 wohin = "intro" if sekunden == "intro" else "beispiele_los"
             elif wohin == "einstellungen":   # Station 1: vor dem Start verstellen, was die Autos koennen
-                wohin = einstellungen.bildschirm(os.path.join(ordner, "config-neat.txt"))
+                wohin = einstellungen.bildschirm()
                 if wohin == "evolution":
                     population = neue_evolution(train.namen)   # mit den gewaehlten Werten
             elif wohin == "wuerfeln":

@@ -3,9 +3,6 @@
 Gilt nur fuer Station 1 (Ohne Beispiele). Die anderen Stationen haben gespeicherte oder verglichene Netze und bleiben fest.
 Nur im Speicher: Zurueck im Menue gilt wieder der Standard. Gruende und Messungen: docs/entscheidungen.md.
 """
-import random
-
-import neat
 import pygame
 
 import grafik
@@ -76,55 +73,20 @@ def anzeige(regler):
     return worte[stufen.index(wert)] if worte else str(wert)
 
 
-class Vorschau:
-    """Lauter Zufallsgehirne mit den aktuellen Werten: so sieht Versuch 1 aus. Fester Zufalls-Startwert, damit man
-    beim Verstellen nur den Unterschied durch den Regler sieht."""
-    MAX_BILDER = 240
-
-    def __init__(self, config_datei):
-        self.config_datei = config_datei
-        self.neu()
-
-    def neu(self):
-        config = anwenden(neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
-                                      neat.DefaultStagnation, self.config_datei))
-        zustand = random.getstate()   # den Zufall des Trainings nicht anfassen
-        population = neat.Population(config, seed=7)
-        self.netze = [neat.nn.FeedForwardNetwork.create(g, config) for g in population.population.values()]
-        random.setstate(zustand)
-        self.los()
-
-    def los(self):
-        self.autos = [Auto(train.strecke, auto_werte()) for _ in self.netze]
-        self.wege = [[(a.x, a.y)] for a in self.autos]
-        self.bild = 0
-
-    def zeichne(self):
-        self.bild += 1
-        if self.bild > self.MAX_BILDER or (self.bild > 45 and not any(a.lebt for a in self.autos)):
-            self.los()
-        for a, netz, weg in zip(self.autos, self.netze, self.wege):
-            if a.lebt:
-                train.steuere(a, netz)
-                weg.append((a.x, a.y))
-        f = train.fenster
-        f.blit(train.hintergrund, (0, 0))
-        for weg in self.wege:
-            if len(weg) > 1:
-                pygame.draw.lines(f, (150, 160, 190), False, weg, 1)
-        lebend = [a for a in self.autos if a.lebt]
-        if lebend:
-            train.male_strahlen(lebend[0])
-        for i, a in enumerate(self.autos):
-            train.male_auto(a, grafik.ART_FARBEN[i % len(grafik.ART_FARBEN)], 255 if a.lebt else 90)
-        train.hud_titel("So ähnlich fährt Versuch 1", "Vorschau mit Zufallsgehirnen, noch ohne Lernen")
+def zeige_start():
+    """Links: das Auto wartet am Start und zeigt seine Augen. Nichts faehrt, damit man in Ruhe einstellen kann."""
+    auto = Auto(train.strecke, auto_werte())
+    auto.messe_sensoren()
+    train.fenster.blit(train.hintergrund, (0, 0))
+    train.male_strahlen(auto)
+    train.male_auto(auto, grafik.ART_FARBEN[0])
+    train.hud_titel("Startaufstellung", f"{aktuell['autos']} Autos warten auf den Start")
 
 
-def bildschirm(config_datei):
+def bildschirm():
     """Vor dem Start von Station 1. Gibt "evolution" (Start) oder "intro" (zurueck) zurueck."""
     import stationen
     uhr = pygame.time.Clock()
-    vorschau = Vorschau(config_datei)
     zeile = 0
     zuletzt = pygame.time.get_ticks()
     x0, b = train.strecke.breite + 16, train.PANEL - 32
@@ -140,7 +102,7 @@ def bildschirm(config_datei):
         maus = pygame.mouse.get_pos()
         if pygame.time.get_ticks() - zuletzt > stationen.LEERLAUF * 1000:
             raise stationen.Leerlauf
-        vorher, wahl = dict(aktuell), None
+        wahl = None
         for e in pygame.event.get():
             if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 zuletzt = pygame.time.get_ticks()
@@ -175,12 +137,10 @@ def bildschirm(config_datei):
             zuruecksetzen()
         elif wahl:
             return wahl
-        if aktuell != vorher:
-            vorschau.neu()
 
         f = train.fenster
         f.fill(train.HG)
-        vorschau.zeichne()
+        zeige_start()
         pygame.draw.rect(f, train.HG, (train.strecke.breite, 0, train.PANEL, f.get_height()))
         schreibe("EINSTELLEN", (x0 + 2, 6), train.font_gross)
         for i, (r, eintrag) in enumerate(zip(zeilen, REGLER)):

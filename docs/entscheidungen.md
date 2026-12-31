@@ -72,7 +72,8 @@ Regeln der Hauptmessung. Gegenprobe und Kontrollen kamen nach den ersten Ergebni
 
 ## Einstellungen und Standard in Station 1 (seit 31.12.2026 abends)
 Besucher dürfen vor dem Start 7 Werte verstellen: Startgewichte, Mutation, Autos, Augen, Sichtweite, Lenkung, Höchsttempo.
-- **Warum:** selbst ausprobieren statt nur zuschauen. Die Vorschau zeigt Zufallsgehirne mit den gewählten Werten.
+- **Warum:** selbst ausprobieren statt nur zuschauen. Daneben wartet das Auto am Start und zeigt seine Augen; es fährt
+  erst nach dem Start, damit nichts beim Einstellen ablenkt.
 - **Nur Station 1.** Stationen 2 bis 4 nutzen gespeicherte oder verglichene Netze und bleiben fest.
 - **Alle 7 sichtbar:** Wunsch des Ausstellers. Nicht mit Besuchern getestet.
 - **Sichtweite:** In Station 1 bekommt das Netz jeden Abstand geteilt durch 300 (die größte Sichtweite), also 0 bis 1.

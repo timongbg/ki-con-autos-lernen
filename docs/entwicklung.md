@@ -13,7 +13,7 @@ Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehe
 
 ## 31.12.2026: Einstellungen vor Station 1, neuer Standard
 
-- Vor dem Start von Station 1 können Besucher 7 Werte verstellen (`einstellungen.py`), mit Vorschau. Im Menü gilt wieder
+- Vor dem Start von Station 1 können Besucher 7 Werte verstellen (`einstellungen.py`); das Auto wartet dabei am Start. Im Menü gilt wieder
   der Standard. Stationen 2 bis 4 nutzen die Einstellungen nicht.
 - Standard in Station 1: Startgewichte 0,15, Mutation 0,25 (vorher 0,2 / 0,2), damit die erste Runde später kommt.
   Abstände werden durch 300 geteilt, damit die Sichtweite nur die Sicht ändert. Messung
