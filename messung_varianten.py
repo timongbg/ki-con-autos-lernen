@@ -2,11 +2,16 @@
 
     python messung_varianten.py            alle Varianten, messdaten/varianten.csv
     python messung_varianten.py auswerten  Tabelle aus der CSV
+    python messung_varianten.py strecken   Gegenprobe auf anderen Strecken, messdaten/varianten_strecken.csv
 
 Vor dem Messen festgelegt: je Variante 30 Laeufe (Zufallsstarts 0 bis 29, fuer alle Varianten dieselben), 40 Versuche auf
 track2. Hauptwert: Versuch der ersten ganzen Runde. Dazu: beste Rundenzeit und Runden des besten Netzes auf 7 unbekannten
 Strecken vorwaerts und rueckwaerts. Jede Variante aendert genau eine Sache gegenueber "wie im Spiel". Das Spiel bleibt
 unveraendert: Die Werte werden nur in diesem Programm umgestellt.
+
+Gegenprobe (festgelegt nach dem ersten Ergebnis, vor dem Messen der Gegenprobe): Gilt der Unterschied auch beim Lernen auf
+anderen Strecken? 7 Strecken (track1 und teststrecken/), je 20 Zufallsstarts, nur der Versuch der ersten Runde, hoechstens
+40. Varianten: wie im Spiel, Reichweite 100 und 300, 7 Abstaende, ohne Gas. Gewertet je Strecke der Median.
 """
 import contextlib
 import csv
@@ -21,6 +26,8 @@ from multiprocessing import Pool
 
 LAEUFE, VERSUCHE = 30, 40
 DATEI = "messdaten/varianten.csv"
+DATEI_STRECKEN = "messdaten/varianten_strecken.csv"
+GEGENPROBE = ["wie im Spiel", "Reichweite 100 px", "Reichweite 300 px", "7 Abstaende (alle 30 Grad)", "ohne Gas (festes Tempo)"]
 BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50}
 VARIANTEN = {
     "wie im Spiel": {},
@@ -35,8 +42,8 @@ VARIANTEN = {
 }
 
 
-def _lauf(auftrag):
-    name, samen = auftrag
+def _aufbauen(name, strecke):
+    """Werte der Variante setzen und die Strecke laden. Gibt (train, sim, neat, config) zurueck."""
     w = dict(BASIS, **VARIANTEN[name])
     sys.argv = [sys.argv[0], "--headless"]
     import neat
@@ -54,7 +61,38 @@ def _lauf(auftrag):
         f.write(text)
     cfg = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet, neat.DefaultStagnation, f.name)
     os.remove(f.name)
-    train.lade_strecke(["track2"])
+    train.lade_strecke([strecke])
+    return train, sim, neat, cfg
+
+
+def _bis_zur_runde(auftrag):
+    name, samen, strecke = auftrag
+    train, _, neat, cfg = _aufbauen(name, strecke)
+
+    class Fertig(Exception):
+        pass
+
+    def bewerte(genome, config):
+        train.bewerte(genome, config)
+        if train.rundenzeiten[-1] is not None:
+            raise Fertig
+
+    erste = 0
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            neat.Population(cfg, seed=samen).run(bewerte, VERSUCHE)
+        except Fertig:
+            erste = len(train.rundenzeiten)
+    return {"variante": name, "strecke": strecke, "samen": samen, "versuch_erste_runde": erste}
+
+
+def _namen():
+    return ["track1"] + sorted("teststrecken/" + p[:-4] for p in os.listdir("teststrecken") if p.endswith(".png"))
+
+
+def _lauf(auftrag):
+    name, samen = auftrag
+    train, sim, neat, cfg = _aufbauen(name, "track2")
     population = neat.Population(cfg, seed=samen)
     with contextlib.redirect_stdout(io.StringIO()):
         population.run(train.bewerte, VERSUCHE)
@@ -62,7 +100,7 @@ def _lauf(auftrag):
     zeiten = [t for t in train.rundenzeiten if t is not None]
 
     netz = neat.nn.FeedForwardNetwork.create(population.best_genome, cfg)
-    namen = ["track1"] + sorted("teststrecken/" + p[:-4] for p in os.listdir("teststrecken") if p.endswith(".png"))
+    namen = _namen()
     fremd = 0
     for strecke in namen:
         for rueck in (False, True):
@@ -86,6 +124,25 @@ def messen():
             schreiber.writerow(zeile)
             f.flush()
             print(i, "von", len(auftraege), flush=True)
+
+
+def strecken():
+    auftraege = [(v, s, n) for v in GEGENPROBE for n in _namen() for s in range(20)]
+    with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool, open(DATEI_STRECKEN, "w", newline="", encoding="utf-8") as f:
+        schreiber = csv.DictWriter(f, ["variante", "strecke", "samen", "versuch_erste_runde"])
+        schreiber.writeheader()
+        for i, zeile in enumerate(pool.imap(_bis_zur_runde, auftraege), 1):
+            schreiber.writerow(zeile)
+            f.flush()
+            print(i, "von", len(auftraege), flush=True)
+    zeilen = list(csv.DictReader(open(DATEI_STRECKEN, encoding="utf-8")))
+    for v in GEGENPROBE:
+        je = []
+        for n in _namen():
+            w = [int(z["versuch_erste_runde"]) or math.inf for z in zeilen if z["variante"] == v and z["strecke"] == n]
+            je.append(statistics.median(w))
+        nie = sum(z["variante"] == v and z["versuch_erste_runde"] == "0" for z in zeilen)
+        print(f"{v} | Median je Strecke {je} | nie {nie} von {20 * len(je)}")
 
 
 def vorzeichentest(besser, schlechter):
@@ -113,4 +170,4 @@ def auswerten():
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    (auswerten if sys.argv[1:] == ["auswerten"] else messen)()
+    {"auswerten": auswerten, "strecken": strecken}.get((sys.argv[1:] or [""])[0], messen)()
