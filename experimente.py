@@ -50,6 +50,22 @@ def _buehne(name, rueckwaerts=False):
     return train.strecke
 
 
+EIGENE = None       # Name der Strecke, die der Besucher fuer "Auge zu" und "Einseitig" selbst gemalt hat (sonst unsere)
+
+
+def _eigene(rechtsherum=False):
+    """Die gemalte Strecke auf die Buehne. Nicht zwischenspeichern: Wer neu malt, soll auch die neue Strecke sehen.
+    rechtsherum: so herum fahren, dass es ueberwiegend Rechtskurven sind (Flaeche unter der Linie, y zeigt nach unten)."""
+    strecke = Strecke(EIGENE)
+    if rechtsherum:
+        p = strecke.checkpoints
+        if sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p))) < 0:
+            strecke = Strecke(EIGENE, rueckwaerts=True)
+    train.strecke = strecke
+    train.hintergrund = train.baue_hintergrund()
+    return strecke
+
+
 def _lade(name):
     with open(os.path.join(ORDNER, name + ".pkl"), "rb") as f:
         return pickle.load(f)
@@ -282,9 +298,12 @@ def augen_netz():
 
 def augen(tipp):
     genom, config = augen_netz()
-    strecke = _buehne("track2")
+    strecke = _eigene() if EIGENE else _buehne("track2")
     # Reihenfolge wie in der Tipp-Frage: erst schraeg links, dann die Gegenprobe rechts, dann vorne
-    for nr, wer in ((1, "Schräg links zu"), (3, "Schräg rechts zu"), (2, "Vorne zu")):
+    faelle = [(1, "Schräg links zu"), (3, "Schräg rechts zu")]
+    if not EIGENE:   # auf gemalten Strecken kommt dieses Netz auch ohne Vorne-Auge an (gemessen): dort nichts zu sehen
+        faelle.append((2, "Vorne zu"))
+    for nr, wer in faelle:
         sehend_netz, blind_netz = (neat.nn.FeedForwardNetwork.create(genom, config) for _ in range(2))
         sehend = Fahrer(sehend_netz.activate, strecke, HELLGRUEN, "sieht alles")
         blind = Fahrer(blind_netz.activate, strecke, HELLROT, "ein Auge zu")
@@ -304,7 +323,7 @@ def augen(tipp):
             else:
                 nach += 1
             zu = bool(blind.blind)
-            zeile = ("Das Auto ist gecrasht." if nach else "Zeitlupe") if zu else "Beide fahren gleich."
+            zeile = (("Diesmal kommt es an." if blind.auto.runde_fertig else "Das Auto ist gecrasht.") if nach else "Zeitlupe") if zu else "Beide fahren gleich."
             # Vom Zuhalten bis zum Crash vergehen oft nur 0,2 s: ohne Zeitlupe saehe man nichts
             _bild([sehend, blind], wer if zu else "Noch sind alle Augen offen", zeile, panel, spuren=[blind] if zu else [],
                   augen_von=blind, fps=60 if not zu or nach else (28 if nr == 2 else 12))
@@ -316,7 +335,8 @@ def _paar(strecke, netze, namen, sicht=("augen", "augen")):
 
 def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
     """Fahren bis zum Ziel oder bis eines rausfliegt. Dann steht alles still: Niemand faehrt weiter, sonst sieht es aus, als
-    waere nichts passiert. ende: Einblendung zum Schluss (Titel, Zeilen, Farbe), 4 s."""
+    waere nichts passiert. ende: Einblendung zum Schluss (Titel, Zeilen, Farbe), 4 s. Ist ende eine Liste aus zweien,
+    gilt die erste fuer "rausgeflogen" und die zweite fuer "angekommen": Es steht nie etwas anderes da, als passiert ist."""
     while any(g.auto.lebt for g in autos) and not any(g.gecrasht for g in autos):
         for _ in range(tempo):
             for g in autos:
@@ -329,6 +349,8 @@ def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
         for g in raus:
             g.schritt()
         _bild(autos, titel, zeile, panel, spuren=autos, davor=davor)
+    if isinstance(ende, list):
+        ende = ende[0] if raus else ende[1]
     for _ in range(240 if ende else 80):
         _bild(autos, titel, zeile, panel, spuren=autos, davor=davor, schrift=ende)
 
@@ -348,12 +370,15 @@ def einseitig(tipp):
     strecke = _buehne("oval")
     rot = _paar(strecke, netze, ["Rot", "Grün"])[:1]
     _fahre(rot, "Linksherum: so hat Rot geübt", "Nur Linkskurven. Das kennt es.", panel, 2)
-    strecke = _buehne("oval", rueckwaerts=True)
+    strecke = _eigene(rechtsherum=True) if EIGENE else _buehne("oval", rueckwaerts=True)
     rot, gruen = _paar(strecke, netze, ["Rot", "Grün"])
-    _fahre([rot], "Rot fährt rechtsherum", "Zum ersten Mal kommt eine Rechtskurve.", panel, 1,
-           ende=("Rot ist raus", ["In seinen Beispielen gab es keine Rechtskurve."], HELLROT))
-    _fahre([gruen], "Grün fährt rechtsherum", "Grün hat beide Richtungen geübt.", panel, 2,
-           ende=("Grün kommt an", ["Es hatte Beispiele für beide Richtungen."], HELLGRUEN))
+    wo = "auf deiner Strecke" if EIGENE else "rechtsherum"
+    _fahre([rot], f"Rot fährt {wo}", "Jetzt kommen Rechtskurven. Die hat es nie geübt.", panel, 1,
+           ende=[("Rot ist raus", ["In seinen Beispielen gab es keine Rechtskurve."], HELLROT),
+                 ("Rot kommt durch", ["Diesmal hat es gereicht. Meistens nicht."], HELLROT)])
+    _fahre([gruen], f"Grün fährt {wo}", "Grün hat beide Richtungen geübt.", panel, 2,
+           ende=[("Grün ist raus", ["Auch mit beiden Richtungen klappt nicht jede Strecke."], HELLGRUEN),
+                 ("Grün kommt an", ["Es hatte Beispiele für beide Richtungen."], HELLGRUEN)])
 
 
 def auswendig(tipp):
@@ -383,9 +408,11 @@ def auswendig(tipp):
         _bild([], "Baustelle!", "Gestrichelt: hier war früher Straße.", panel, davor=alte_kurve,
               schrift=("Eine Kurve ist verlegt", ["Diese Strecke haben beide noch nie gesehen."]))
     _fahre([rot], "Rot auf der neuen Strecke", "Rot weiß nur, wo es ist.", panel, 1, davor=alte_kurve,
-           ende=("Rot ist raus", ["Es lenkt so, wie es an diesem Ort früher richtig war."], HELLROT))
+           ende=[("Rot ist raus", ["Es lenkt so, wie es an diesem Ort früher richtig war."], HELLROT),
+                 ("Rot kommt durch", ["Diesmal hat es gereicht."], HELLROT)])
     _fahre([gruen], "Grün auf der neuen Strecke", "Grün sieht mit 5 Augen, wo Platz ist.", panel, 2, davor=alte_kurve,
-           ende=("Grün kommt an", ["Es reagiert auf Abstände. Die sieht es auch hier."], HELLGRUEN))
+           ende=[("Grün ist raus", ["Hier hat auch die Regel aus den Abständen nicht gereicht."], HELLGRUEN),
+                 ("Grün kommt an", ["Es reagiert auf Abstände. Die sieht es auch hier."], HELLGRUEN)])
 
 
 ABLAUF = {"kreisen": kreisen, "augen": augen, "einseitig": einseitig, "auswendig": auswendig}

@@ -3,6 +3,18 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Kurve üben wirkt jetzt
+
+**Problem.** Eine Kurve mehrmals sauber vorgefahren, und die KI flog trotzdem an derselben Stelle raus.
+
+**Ursache.** Kein Programmierfehler, sondern der Aufbau: Geübt wurde ab der Straßenmitte. Die KI kommt aber schief an und kennt diese Lage nicht.
+Außerdem lernte das Netz jedes Mal von vorn mit denselben Zufallszahlen, die wenigen neuen Beispiele gingen unter.
+
+**Änderung.** Beim Üben übernimmt man von der KI, kurz bevor es schwierig wird, in ihrer Lage. Danach lernt das Netz weiter statt neu, und der
+beste Zwischenstand wird behalten. Nach jeder Runde Üben wählt man „Länger üben" oder „Reicht". Gleich im Duell.
+
+**Wirkung** (Testfahrer): Stelle nach zwei Runden in 123 von 176 Fällen geschafft statt in 41. Tabelle: [`messungen.md`](messungen.md).
+
 ## 31.12.2026: Station 2 lesbar, Sortieren erklärt
 
 **Problem.** In der Erklärung zu Station 2 lag die blaue Zeile mit den Fachbegriffen (k-Means, Netz) unter den Knöpfen und war nicht lesbar.

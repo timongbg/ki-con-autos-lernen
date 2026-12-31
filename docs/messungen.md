@@ -240,6 +240,22 @@ Verglichen wird die Fahrzeit, nicht die Zahl der Fahrten: Eine Fahrt kann nach e
 wären für NEAT nicht einmal ein Versuch mit 50 Autos. Gleich ist damit nur die Fahrzeit, nicht die Information: Das Netz
 bekommt zu jedem Bild eine Antwort und sieht jedes Beispiel in 200 Lernrunden, NEAT bekommt eine Punktzahl je Fahrt.
 
+## Kurve üben: hilft das? (`messung_ueben.py`)
+
+Testfahrer, kein Mensch. Netze, die nach 30 s Vorfahren rausfliegen (176 Fälle), üben die Stelle. „Geschafft" heißt: rund 200 Pixel weiter
+als die Crash-Stelle. Jede Runde Üben sind 10 s Spielzeit.
+
+| | früher, 1 Runde | früher, 2 Runden | jetzt, 1 Runde | jetzt, 2 Runden |
+|---|---|---|---|---|
+| Stelle geschafft | 43 | 41 | 107 | 123 |
+| danach ganze Runde | | 26 | | 68 |
+
+Früher: ab der Straßenmitte vor der Stelle, das Netz lernt von vorn. Jetzt: Man übernimmt in genau der Lage, in der die KI ankommt
+(15 bis 60 Bilder vor der Stelle), das Netz lernt vom alten Stand 600 Runden weiter, behalten wird der Zwischenstand, der am weitesten kommt.
+
+**Grenze:** 30 % der Stellen sind auch nach zwei Runden nicht geschafft. Besonders Fahrer, die sehr sauber in der Mitte fahren, zeigen dem
+Netz beim Vorfahren nie, wie man sich aus schiefer Lage rettet. Nicht mit Menschen geprüft.
+
 ## Station 3: Wo KI scheitert
 
 Alle vier Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `station3_erzeugen.py`). Rohdaten:

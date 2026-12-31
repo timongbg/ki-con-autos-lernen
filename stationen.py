@@ -54,10 +54,11 @@ EINFUEHRUNG = {
         "Erst tippst du, was passiert. Dann siehst du es.",
         "Danach steht hier, warum es so kam.",
         "",
-        "Falsch belohnt: Die Punkte zählen das Falsche.",
+        "Punkte fürs Fahren: Jeder Meter zählt, das Ziel nicht.",
         "Auge zu: Ein Sensor fällt aus.",
         "Einseitig geübt: In den Beispielen fehlt etwas.",
-        "Auswendig gelernt: Die Strecke ändert sich."],
+        "Auswendig gelernt: Die Strecke ändert sich.",
+        "Auge zu und Einseitig gehen auch auf deiner Strecke."],
     4: ["Gleiches Auto, gleiche Strecke, zwei Lernwege.",
         "NEAT (Station 1) probiert aus, ohne Beispiele.",
         "Dein Netz (Station 2) macht nach: Es lernt nur aus deiner Fahrt.",
@@ -88,7 +89,7 @@ LEKTION = {
          "Sortieren allein bringt ihr das Fahren nicht bei."],
         "Fachbegriffe: Clustering (unüberwacht), überwachtes Lernen, Imitationslernen. Spiegelbilder dazulegen: Data Augmentation."),
     3: ("Eine KI macht, was sie gelernt hat, nicht was du meinst.",
-        ["Falsche Belohnung: Sie sammelt Punkte statt ans Ziel zu kommen.",
+        ["Ungenaue Belohnung: Sie sammelt Punkte statt ans Ziel zu kommen.",
          "Fehlende Beispiele: Was sie nie gesehen hat, kann sie oft nicht.",
          "Auswendig gelernt: Ändert sich die Welt, liegt sie daneben.",
          "Von selbst merkt sie das nicht. Darum muss man sie testen."],
@@ -101,7 +102,7 @@ LEKTION = {
 # hin und merkt, wenn die KI ihn ueberrascht. Alle Zahlen in den Texten stehen in docs/messungen.md.
 EXPERIMENTE = {
     "kreisen": {
-        "knopf": "Falsch belohnt", "satz": "Die Autos bekommen Punkte für jeden gefahrenen Meter.", "wer": [("Die Idee", "Wer weit fährt, fährt bestimmt gut. Oder?")],
+        "knopf": "Punkte fürs Fahren", "satz": "Die Autos bekommen Punkte für jeden gefahrenen Meter.", "wer": [("Die Idee", "Wer weit fährt, fährt bestimmt gut. Oder?")],
         "frage": "Was lernen sie?",
         "antworten": ["Schnelle Runden fahren", "Im Kreis fahren", "Ganz langsam kriechen"], "richtig": 1,
         "titel": "Sie fahren im Kreis",
@@ -390,9 +391,13 @@ def menue():
 def einfuehrung(station, hat_strecke, hat_kamera):
     """Erklaerung der Station und Auswahl, wie es weitergeht. Gibt zurueck:
     "malen", "backup", "scan", "weiter" (letzte Strecke), ein Experiment (Station 3) oder "menue"."""
+    import experimente
     if station == 3:
         wahl = [(e["knopf"] + (" (gesehen)" if art in gesehen else ""), pygame.K_1 + i, art)
                 for i, (art, e) in enumerate(EXPERIMENTE.items())]
+        wahl.append(("Strecke malen", pygame.K_m, "malen"))
+        if experimente.EIGENE:
+            wahl.append(("Unsere Strecke", pygame.K_b, "backup"))
     else:
         wahl = [("Strecke malen", pygame.K_m, "malen"), ("Fertige Strecke", pygame.K_b, "backup")]
         if hat_kamera:
@@ -449,7 +454,7 @@ def tipp(art):
                 schreibe(z, (138, y + 9 + i * 28), train.font, TEXT)
             y += h + 8
         _absatz(e["frage"], 34, y + 6, train.font_hud, GOLD)
-        schreibe("Falsch tippen ist okay. Gleich siehst du es.", (222, 654), train.font_klein, GRAU)
+        schreibe("Raten ist okay. Gleich siehst du es.", (222, 654), train.font_klein, GRAU)
         train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     wahl = _warte(zeichne, knoepfe)
@@ -481,6 +486,8 @@ def aufloesung(art):
         _tafel()
         _kopfzeile(e["titel"], 3)
         y = 134
+        import experimente
+        eigene = experimente.EIGENE and art in ("augen", "einseitig")
         if art in TIPP:
             schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "stimmt nicht."), (34, y),
                      train.font, train.GRUEN if richtig else GOLD)
@@ -488,7 +495,8 @@ def aufloesung(art):
         for z in e["warum"]:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 9
         y = _kasten(e["echt"], y - 6, TEXT, rand=GOLD)
-        _absatz(e["fach"], 34, y + 12, train.font_klein, FACH)
+        fach = e["fach"] + (". Zahlen: von unseren Teststrecken" if eigene else "")
+        _absatz(fach, 34, y + 12, train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)

@@ -285,18 +285,18 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
 # ---------- Ablauf ----------
 
 def _uebe_kurve(daten, kurve):
-    """Der Besucher faehrt eine Kurve nochmal, dann lernt sein Netz neu (alte und neue Beispiele, neue zaehlen mehr, wie in
+    """Der Besucher uebt eine Kurve, dann lernt sein Netz weiter (alte und neue Beispiele, neue zaehlen mehr, wie in
     Station 2). NEAT bleibt, wie es ist. Gibt False zurueck, wenn keine neuen Beispiele zustande kamen."""
     X, Y, spur = daten["X"], daten["Y"], daten["spur"]
     vorher, fahrten, crashs = len(spur), B.ZULETZT["fahrten"], B.ZULETZT["crashs"]
-    neu = B.uebe(kurve["start"], X, Y, spur)
+    neu = B.uebe(kurve["start"], X, Y, spur, daten["netz"])
     daten["fahrten"] += B.ZULETZT["fahrten"] - fahrten
     daten["crashs"] += B.ZULETZT["crashs"] - crashs
     daten["bilder"] += len(spur) - vorher
     if neu < B.MIN_BEISPIELE:
         return False
     daten["geuebt"] += neu
-    daten["netz"] = lerne_nachmachen(X, Y, random.SystemRandom().randrange(10 ** 6), daten["geuebt"])
+    daten["netz"] = B.weiterlernen(daten["netz"], X, Y, daten["geuebt"], daten["strecke"])
     daten["anzahl"] = len(X)
     return True
 

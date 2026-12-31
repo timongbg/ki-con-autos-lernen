@@ -13,6 +13,7 @@ Ablauf (stationen.py zeigt Menue, Einfuehrung und "Das hast du gelernt"):
 """
 import glob
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -263,6 +264,7 @@ def main():
     while True:
         if wohin == "menue":
             stationen.gesehen.clear()   # neuer Besucher: alle Experimente wieder offen
+            experimente.EIGENE = None
             stationen.TIPP.clear()
             scan.waehle_breite("normal")
             station = stationen.menue()
@@ -273,6 +275,14 @@ def main():
             danach = "beispiele" if station == 2 else "evolution" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
             if wahl in stationen.EXPERIMENTE:
                 experiment, wohin = wahl, "tippen"
+            elif station == 3 and wahl == "malen":   # eigene Strecke fuer die Experimente; Station 1 bleibt unberuehrt
+                gemalt = malen.zeichne()
+                if gemalt is not None:
+                    for endung in (".png", ".json"):
+                        shutil.copyfile(gemalt + endung, "station3_eigen" + endung)
+                    experimente.EIGENE = "station3_eigen"
+            elif station == 3 and wahl == "backup":
+                experimente.EIGENE = None
             else:
                 if wahl == "weiter" and station == 1:   # gleiche Strecke, aber wieder lauter Anfaenger-Autos:
                     population = neue_evolution(train.namen)   # so stimmt "Versuch 1: nur Zufall" fuer jeden Besucher
