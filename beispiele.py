@@ -49,6 +49,7 @@ LERNRATE = 0.03
 BLAU = (80, 160, 255)
 UEBUNGSZEIT = 10 * train.FPS   # so lange dauert eine Runde Ueben (Spielzeit); danach: laenger ueben oder reicht
 UEBEN_GENUG = 5 * train.FPS    # ab dann darf man "Fertig" druecken (gemessen wurde mit 5 s)
+UEBEN_STUECK = 5               # nach so vielen Streckenpunkten (oder einem Crash) beginnt die Stelle von vorn
 UEBEN_ZAEHLT = 3               # neue Beispiele zaehlen dreifach, sonst gehen sie neben bis zu 1800 alten unter
 VOR_DEM_CRASH = 4              # vorgeschlagener Start: so viele Streckenpunkte vor dem Crash der KI. Gemessen: 2 sind zu
                                # knapp, der Fehler beginnt schon in der Anfahrt (messungen.py kurve)
@@ -464,6 +465,7 @@ def uebe(nr, X, Y, spur, netz=None):
     lagen = lagen or schiefe_starts(train.strecke, nr)
     versuch = 0
     auto, lenkung, frame, fahrt, neu, crashs = copy.copy(lagen[0]), 0.0, 0, [], 0, 0
+    start_cp = auto.cp_gesamt
     zeit, warte = runde_lang, 0
     while True:
         if frame >= zeit and neu + len(fahrt) >= MIN_BEISPIELE:   # Zeit um: selbst entscheiden
@@ -490,15 +492,17 @@ def uebe(nr, X, Y, spur, netz=None):
         if kurve:
             kurven.male(nummern, kurve)
             train.male_auto(auto, BLAU)
-        if not auto.lebt:
-            crashs += not auto.runde_fertig
+        if not auto.lebt or auto.cp_gesamt - start_cp >= UEBEN_STUECK:   # Crash oder Stelle geschafft: nochmal
+            crash = not auto.lebt and not auto.runde_fertig
+            crashs += crash
             ZULETZT["fahrten"] += 1
-            ZULETZT["crashs"] += not auto.runde_fertig
-            neu += merke(fahrt, not auto.runde_fertig, X, Y)
+            ZULETZT["crashs"] += crash
+            neu += merke(fahrt, crash, X, Y)
             versuch += 1
             fahrt, auto, lenkung, warte = [], copy.copy(lagen[versuch % len(lagen)]), 0.0, 40
+            start_cp = auto.cp_gesamt
         titel_kasten("Du übernimmst" if netz else "Du übst ab hier", "Fahr sauber, dann lernt sie es richtig." if not crashs else
-                     ("Starte etwas früher: Rück drücken." if crashs >= 3 and neu < MIN_BEISPIELE else "Nach einem Crash geht es hier wieder los."))
+                     ("Starte etwas früher: Rück drücken." if crashs >= 3 and neu < MIN_BEISPIELE else "Danach geht es hier nochmal los."))
         x0, b = streifen(f"Kurve {kurve} üben" if kurve else "Kurve üben", "Schritt 5 von 5: Zeig ihr, wie es geht")
         rest = max(0.0, 1 - frame / zeit)
         train.karte(x0, 92, b, 96, "Zeit")

@@ -96,7 +96,7 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 | Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 37, nach 200 Lernrunden 59 |
 | Klappt das auch bei schwierigen Fahrern? | Testfahrer, der wie ein Mensch vorausschaut und oft crasht: 277 von 300 Runden. Mit dem früheren Lernziel waren es 12 |
-| Hilft es, eine Stelle nachzuüben? | oft: Testfahrer kommen nach zwei Runden in 123 von 176 Fällen über die Stelle (docs/messungen.md, „Kurve üben: hilft das?“) |
+| Hilft es, eine Stelle nachzuüben? | oft: programmierte Testfahrer kommen nach zwei Runden in 163 von 176 Fällen über die Stelle, mit Menschen nicht geprüft (docs/messungen.md, „Kurve üben: hilft das?“) |
 | NEAT oder Nachmachen? | NEAT fährt schneller (7,9 gegen 13,6 s), das Netz aus Beispielen schafft öfter fremde Strecken (311 gegen 228 von 360) |
 | Was passiert mit falscher Belohnung? | Punkte pro Meter: In 30 von 30 Trainings fahren die Autos im Kreis |
 | Was, wenn Beispiele fehlen? | Nur Linkskurven geübt: rechtsherum 0 von 30 Netzen, mit beiden Richtungen 23 von 30 |

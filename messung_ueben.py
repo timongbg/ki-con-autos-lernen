@@ -27,10 +27,11 @@ def vorbei(a, ziel):
     return a.runde_fertig or a.cp_gesamt >= ziel
 
 
-def uebe(mensch, lagen, strecke):
+def uebe(mensch, lagen, strecke, stueck=10 ** 6):
     """Wie beispiele.uebe fuer 10 s, ohne Fenster."""
     fahrten, fahrt, versuch, lenkung = [], [], 0, 0.0
     auto = copy.copy(lagen[0])
+    start_cp = auto.cp_gesamt
     mensch.neu()
     for _ in range(B.UEBUNGSZEIT):
         augen = auto.messe_sensoren()
@@ -39,10 +40,11 @@ def uebe(mensch, lagen, strecke):
         gas = 1.0 if gas else B.GAS_NORMAL
         fahrt.append((augen, lenkung, taste, gas))
         auto.schritt(lenkung, gas)
-        if not auto.lebt:
-            fahrten.append((fahrt, not auto.runde_fertig))
+        if not auto.lebt or auto.cp_gesamt - start_cp >= stueck:
+            fahrten.append((fahrt, not auto.lebt and not auto.runde_fertig))
             versuch += 1
             fahrt, auto, lenkung = [], copy.copy(lagen[versuch % len(lagen)]), 0.0
+            start_cp = auto.cp_gesamt
             mensch.neu()
     return fahrten + [(fahrt, False)]
 
@@ -72,7 +74,8 @@ def _lauf(auftrag):
     X, Y = M.beispiele(fahrten, spiegeln=False)
     X, Y, jetzt, geuebt = list(X), list(Y), netz, 0
     for k in (1, 2):
-        x, y = M.beispiele(uebe(mensch(500 * k), B.uebernahmen(jetzt, strecke, nr), strecke), spiegeln=False)
+        x, y = M.beispiele(uebe(mensch(500 * k), B.uebernahmen(jetzt, strecke, nr) or B.schiefe_starts(strecke, nr), strecke, B.UEBEN_STUECK),
+                          spiegeln=False)
         X += list(x)
         Y += list(y)
         geuebt += len(x)

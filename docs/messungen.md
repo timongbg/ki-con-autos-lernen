@@ -247,14 +247,22 @@ als die Crash-Stelle. Jede Runde Üben sind 10 s Spielzeit.
 
 | | früher, 1 Runde | früher, 2 Runden | jetzt, 1 Runde | jetzt, 2 Runden |
 |---|---|---|---|---|
-| Stelle geschafft | 43 | 41 | 107 | 123 |
-| danach ganze Runde | | 26 | | 68 |
+| Stelle geschafft | 43 | 41 | 149 | 163 |
+| danach ganze Runde | | 26 | | 84 |
 
 Früher: ab der Straßenmitte vor der Stelle, das Netz lernt von vorn. Jetzt: Man übernimmt in genau der Lage, in der die KI ankommt
-(15 bis 60 Bilder vor der Stelle), das Netz lernt vom alten Stand 600 Runden weiter, behalten wird der Zwischenstand, der am weitesten kommt.
+(15 bis 60 Bilder vor der Stelle), nach 5 Streckenpunkten oder einem Crash geht es dort wieder los, das Netz lernt vom alten Stand 600
+Runden weiter, behalten wird der Zwischenstand, der am weitesten kommt. Ohne den Neustart nach 5 Streckenpunkten waren es 107 und 123.
 
-**Grenze:** 30 % der Stellen sind auch nach zwei Runden nicht geschafft. Besonders Fahrer, die sehr sauber in der Mitte fahren, zeigen dem
-Netz beim Vorfahren nie, wie man sich aus schiefer Lage rettet. Nicht mit Menschen geprüft.
+**Wie belastbar:**
+
+- 159 der 176 Fälle stammen vom Testfahrer „sauber“, der ohne Reaktionszeit fährt. Er liefert auch alle 13 Fehlschläge; die übrigen 17 Netze
+  schaffen die Stelle alle.
+- In einem Zusatzversuch mit 2 bis 9 Bildern Verzögerung beim Vorfahren und Üben (bei 36 Bildern je Sekunde) schafften alle Netze mit genug
+  Beispielen die Stelle. Die Zahlen hängen also stark vom angenommenen Fahrer ab.
+- Der Zwischenstand wird auf derselben Strecke ausgewählt, auf der gezählt wird. Weiterlernen ganz ohne neue Beispiele schaffte in einem
+  Versuch mit 77 dieser Fälle schon 38.
+- Nicht mit Menschen geprüft.
 
 ## Station 3: Wo KI scheitert
 

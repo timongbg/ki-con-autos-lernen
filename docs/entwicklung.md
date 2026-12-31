@@ -3,6 +3,11 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Üben beginnt nach 5 Streckenpunkten von vorn
+
+Wer sauber fährt, crasht beim Üben selten und war den größten Teil der Zeit weit hinter der Stelle. Jetzt geht es nach 5 Streckenpunkten
+(oder einem Crash) wieder an der Stelle los. Gemessen: 163 statt 123 von 176 Stellen nach zwei Runden. Grenzen: [`messungen.md`](messungen.md).
+
 ## 31.12.2026: Zweite Prüfrunde
 
 - **Einseitig und Auswendig:** Statt eines einzelnen Autos fahren acht mit demselben Netz nacheinander los, leicht verschieden aufgestellt.
@@ -52,7 +57,7 @@ Außerdem lernte das Netz jedes Mal von vorn mit denselben Zufallszahlen, die we
 **Änderung.** Beim Üben übernimmt man von der KI, kurz bevor es schwierig wird, in ihrer Lage. Danach lernt das Netz weiter statt neu, und der
 beste Zwischenstand wird behalten. Nach jeder Runde Üben wählt man „Länger üben" oder „Reicht". Gleich im Duell.
 
-**Wirkung** (Testfahrer): Stelle nach zwei Runden in 123 von 176 Fällen geschafft statt in 41. Tabelle: [`messungen.md`](messungen.md).
+**Wirkung** (Testfahrer): Stelle nach zwei Runden in 163 von 176 Fällen geschafft statt in 41 (stark vom angenommenen Fahrer abhängig). Tabelle: [`messungen.md`](messungen.md).
 
 ## 31.12.2026: Station 2 lesbar, Sortieren erklärt
 
