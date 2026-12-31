@@ -3,6 +3,15 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Zweite Prüfrunde
+
+- **Einseitig und Auswendig:** Statt eines einzelnen Autos fahren acht mit demselben Netz nacheinander los, leicht verschieden aufgestellt.
+  Gemessen in einem Durchlauf: Rot rechtsherum und auf der neuen Strecke 0 von 8, Grün 8 von 8. Ein Netz ist deterministisch; die acht Autos
+  zeigen nur, dass das Ergebnis nicht an einer einzigen Startlage hängt.
+- **Üben:** Vorher wählt man 15, 30 oder 60 Sekunden je Runde. Die geübte Kurve ist markiert. Bleibt das alte Netz das beste, steht das da,
+  auch wenn es die Runde schafft.
+- **Lesbarkeit:** Sortier-Karten ohne Überlappung, Punktekurve ohne Schrift auf den Balken, kürzere Auswahlknöpfe.
+
 ## 31.12.2026: Prüfdurchlauf und Korrekturen
 
 Alle Stationen mit Tastatureingaben ohne Fenster durchgespielt (keine Abstürze). Korrigiert:

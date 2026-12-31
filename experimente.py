@@ -294,7 +294,7 @@ def kreisen(tipp):
         kasten = pygame.Surface((b, h), pygame.SRCALPHA)
         kasten.fill((12, 13, 19, 238))
         train.fenster.blit(kasten, (x0, y0))
-        schreibe("Die KI lernt gerade", (x0 + 24, y0 + 16), train.font_hud, GOLD)
+        schreibe("Die KI lernt gerade" if len(verlauf) < KREIS_VERSUCHE else "Fertig gelernt", (x0 + 24, y0 + 16), train.font_hud, GOLD)
         schreibe("Jeder Balken: die meisten Punkte in einem Versuch mit 50 Autos", (x0 + 24, y0 + 56), train.font_klein, TEXT)
         unten, hoch, breit = y0 + h - 30, h - 130, (b - 48) / KREIS_VERSUCHE
         oben = max([RUNDE_PUNKTE * 1.2] + [v[0] for v in verlauf])
@@ -303,8 +303,8 @@ def kreisen(tipp):
             pygame.draw.rect(train.fenster, GOLD if kreist else BLAU, (x0 + 24 + i * breit + 3, unten - hb, breit - 6, hb))
         y = unten - int(hoch * RUNDE_PUNKTE / oben)
         pygame.draw.line(train.fenster, TEXT, (x0 + 24, y), (x0 + b - 24, y), 1)
-        schreibe("eine ganze Runde", (x0 + 24, y - 22), train.font_klein, TEXT)
         schreibe("Gold: das beste Auto dreht Kreise", (x0 + 24, unten + 6), train.font_klein, GOLD)
+        train.schreibe_rechts("Linie: eine ganze Runde", x0 + b - 24, unten + 6, train.font_klein, TEXT)
 
     def bewerte(genome, cfg):
         werte = [_dreht(netz(g), strecke) for _, g in genome]
@@ -435,6 +435,51 @@ def _paar(strecke, netze, namen, sicht=("augen", "augen")):
     return [Fahrer(n, strecke, farbe, name, s) for n, farbe, name, s in zip(netze, (HELLROT, HELLGRUEN), namen, sicht)]
 
 
+ABSTAND = 16   # Bilder zwischen zwei Starts
+SCHWARM = ((0, 0), (0, 7), (0, -7), (5, 0), (-5, 0), (4, 6), (-4, -6), (0, 4))   # (Grad, Pixel zur Seite) je Auto
+
+
+def _schwarm(strecke, netz, farbe, sicht="augen"):
+    """Acht Autos mit DEMSELBEN Netz, jedes ein klein wenig anders aufgestellt: Man sieht, dass nicht ein Glueckstreffer
+    faehrt."""
+    autos = []
+    for grad, seite in SCHWARM:
+        g = Fahrer(netz, strecke, farbe, None, sicht)
+        r = math.radians(g.auto.winkel + 90)
+        x, y = g.auto.x + math.cos(r) * seite, g.auto.y + math.sin(r) * seite
+        if strecke.ist_strasse(x, y):
+            g.auto.x, g.auto.y = x, y
+        g.auto.winkel += grad
+        autos.append(g)
+    return autos
+
+
+def _ergebnis(autos, farbe):
+    """Einblendung am Ende eines Schwarms: wie viele angekommen sind."""
+    raus = sum(g.gecrasht for g in autos)
+    return f"{len(autos) - raus} von {len(autos)} Autos kommen durch", raus
+
+
+def _fahre_schwarm(autos, titel, zeile, panel, tempo, warum, davor=None):
+    """Alle fahren, bis keines mehr unterwegs ist, dann steht alles still. warum: (Text bei "die meisten raus", Text sonst).
+    Gibt die Zahl der herausgeflogenen Autos zurueck."""
+    takt = 0
+    while any(g.auto.lebt for g in autos):
+        for _ in range(tempo):
+            for i, g in enumerate(autos):
+                if takt >= i * ABSTAND:     # nacheinander los: man sieht acht Autos, nicht eines
+                    g.schritt()
+            takt += 1
+        offen = sum(g.auto.lebt for g in autos)
+        _bild(autos, titel, f"{zeile} Noch {offen} von {len(autos)} unterwegs.", panel, spuren=autos[:1], davor=davor)
+    kopf, raus = _ergebnis(autos, autos[0].farbe)
+    text = warum[0] if raus * 2 > len(autos) else warum[1]
+    for _ in range(240):
+        _bild(autos, titel, "Acht Autos, ein Netz.", panel, spuren=autos[:1], davor=davor,
+              schrift=(kopf, [text], autos[0].farbe))
+    return raus
+
+
 def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
     """Fahren bis zum Ziel oder bis eines rausfliegt. Dann steht alles still: Niemand faehrt weiter, sonst sieht es aus, als
     waere nichts passiert. ende: Einblendung zum Schluss (Titel, Zeilen, Farbe), 4 s. Ist ende eine Liste aus zweien,
@@ -469,21 +514,18 @@ def einseitig(tipp):
         for i, z in enumerate(["Gleiches Netz, gleich viele Beispiele.", "Anders sind nur die Beispiele.",
                                "Vorgefahren hat ein Programm."]):
             schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
-    # Immer nur ein Auto auf der Strecke: Fuehren beide zusammen, hielte man das gruene leicht fuer das rote
+    # Immer nur eine Farbe auf der Strecke: Fuehren beide zusammen, hielte man Gruen leicht fuer Rot
     strecke = _buehne("oval")
-    rot = _paar(strecke, netze, ["Rot", "Grün"])[:1]
-    _fahre(rot, "Linksherum: so hat Rot geübt", "Nur Linkskurven. Das kennt es.", panel, 2)
+    _fahre_schwarm(_schwarm(strecke, netze[0], HELLROT), "Linksherum: so hat Rot geübt", "Acht Autos, ein Netz.", panel, 2,
+                   ("Selbst hier klappt es nicht immer.", "Linkskurven kennt es."))
     strecke = _eigene(rechtsherum=True) if EIGENE else _buehne("oval", rueckwaerts=True)
-    rot, gruen = _paar(strecke, netze, ["Rot", "Grün"])
     wo = "auf deiner Strecke" if EIGENE else "rechtsherum"
-    _fahre([rot], f"Rot fährt {wo}", "Jetzt kommen Rechtskurven. Die hat es nie geübt.", panel, 1,
-           ende=[("Rot ist raus", ["In seinen Beispielen gab es keine Rechtskurve."], HELLROT),
-                 ("Rot kommt durch", ["Diesmal hat es gereicht."], HELLROT)])
-    AUSGANG["gruen_raus"] = False
-    _fahre([gruen], f"Grün fährt {wo}", "Grün hat beide Richtungen geübt.", panel, 2,
-           ende=[("Grün ist raus", ["Auch mit beiden Richtungen klappt nicht jede Strecke."], HELLGRUEN),
-                 ("Grün kommt an", ["Es hatte Beispiele für beide Richtungen."], HELLGRUEN)])
-    AUSGANG["gruen_raus"] = gruen.gecrasht
+    _fahre_schwarm(_schwarm(strecke, netze[0], HELLROT), f"Rot fährt {wo}", "Rechtskurven hat es nie geübt.", panel, 1,
+                   ("In seinen Beispielen gab es keine Rechtskurve.", "Diesmal hat es bei den meisten gereicht."))
+    gruen = _schwarm(strecke, netze[1], HELLGRUEN)
+    raus = _fahre_schwarm(gruen, f"Grün fährt {wo}", "Grün hat beide Richtungen geübt.", panel, 2,
+                          ("Auch mit beiden Richtungen klappt nicht jede Strecke.", "Es hatte Beispiele für beide Richtungen."))
+    AUSGANG["gruen_raus"] = raus * 2 > len(gruen)
 
 
 def auswendig(tipp):
@@ -508,16 +550,15 @@ def auswendig(tipp):
         for k in umrisse:
             for i in range(0, len(k) - 8, 16):
                 pygame.draw.line(train.fenster, (255, 255, 255), k[i], k[i + 8], 3)
-    rot, gruen = _paar(neu, netze, ["Rot", "Grün"], ("ort", "augen"))
     for _ in range(200):
         _bild([], "Baustelle!", "Gestrichelt: hier war früher Straße.", panel, davor=alte_kurve,
               schrift=("Eine Kurve ist verlegt", ["Diese Strecke haben beide noch nie gesehen."]))
-    _fahre([rot], "Rot auf der neuen Strecke", "Rot weiß nur, wo es ist.", panel, 1, davor=alte_kurve,
-           ende=[("Rot ist raus", ["Es lenkt so, wie es an diesem Ort früher richtig war."], HELLROT),
-                 ("Rot kommt durch", ["Diesmal hat es gereicht."], HELLROT)])
-    _fahre([gruen], "Grün auf der neuen Strecke", "Grün sieht mit 5 Augen, wo Platz ist.", panel, 2, davor=alte_kurve,
-           ende=[("Grün ist raus", ["Hier hat auch die Regel aus den Abständen nicht gereicht."], HELLGRUEN),
-                 ("Grün kommt an", ["Es reagiert auf Abstände. Die sieht es auch hier."], HELLGRUEN)])
+    _fahre_schwarm(_schwarm(neu, netze[0], HELLROT, "ort"), "Rot auf der neuen Strecke", "Rot weiß nur, wo es ist.", panel, 1,
+                   ("Es lenkt so, wie es an diesem Ort früher richtig war.", "Diesmal hat es bei den meisten gereicht."),
+                   davor=alte_kurve)
+    _fahre_schwarm(_schwarm(neu, netze[1], HELLGRUEN, "augen"), "Grün auf der neuen Strecke", "Grün sieht, wo Platz ist.", panel, 2,
+                   ("Hier hat auch die Regel aus den Abständen nicht gereicht.", "Es reagiert auf Abstände. Die sieht es auch hier."),
+                   davor=alte_kurve)
 
 
 ABLAUF = {"kreisen": kreisen, "augen": augen, "einseitig": einseitig, "auswendig": auswendig}

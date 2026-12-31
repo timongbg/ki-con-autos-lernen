@@ -454,18 +454,23 @@ def uebe(nr, X, Y, spur, netz=None):
     """Der Besucher uebt die Stelle hinter Streckenpunkt nr. Mit netz uebernimmt er dort von der KI (uebernahmen), ohne
     faehrt er ab nr los. Haengt die neuen Beispiele an X, Y an (und ihre Orte an ORTE)."""
     train.klicks.clear()
+    nummern = kurven.finde(train.strecke)
+    kurve = next((k["nr"] for k in nummern if k["start"] == nr), None)
+    runde_lang = uebezeit_wahl(kurve)
+    if not runde_lang:
+        return 0
     lagen = uebernahmen(netz, train.strecke, nr) if netz else []
     netz = netz if lagen else None   # ab hier: netz gesetzt heisst "man uebernimmt von der KI"
     lagen = lagen or schiefe_starts(train.strecke, nr)
     versuch = 0
     auto, lenkung, frame, fahrt, neu, crashs = copy.copy(lagen[0]), 0.0, 0, [], 0, 0
-    zeit, warte = UEBUNGSZEIT, 0
+    zeit, warte = runde_lang, 0
     while True:
         if frame >= zeit and neu + len(fahrt) >= MIN_BEISPIELE:   # Zeit um: selbst entscheiden
             wahl = _noch_laenger(neu + len(fahrt))
             if wahl == "reicht":
                 break
-            zeit += UEBUNGSZEIT
+            zeit += runde_lang
             warte = 40
         tasten = neue_tasten()
         geklickt = any(FERTIG_KNOPF.move(train.strecke.breite, 0).collidepoint(p) for p in train.klicks)
@@ -482,6 +487,9 @@ def uebe(nr, X, Y, spur, netz=None):
         spur.append((auto.x, auto.y))
         frame += 1
         zeichne_strecke([(auto, BLAU)], strahlen_von=auto)
+        if kurve:
+            kurven.male(nummern, kurve)
+            train.male_auto(auto, BLAU)
         if not auto.lebt:
             crashs += not auto.runde_fertig
             ZULETZT["fahrten"] += 1
@@ -491,7 +499,7 @@ def uebe(nr, X, Y, spur, netz=None):
             fahrt, auto, lenkung, warte = [], copy.copy(lagen[versuch % len(lagen)]), 0.0, 40
         titel_kasten("Du übernimmst" if netz else "Du übst ab hier", "Fahr sauber, dann lernt sie es richtig." if not crashs else
                      ("Starte etwas früher: Rück drücken." if crashs >= 3 and neu < MIN_BEISPIELE else "Nach einem Crash geht es hier wieder los."))
-        x0, b = streifen("Kurve üben", "Schritt 5 von 5: Zeig ihr, wie es geht")
+        x0, b = streifen(f"Kurve {kurve} üben" if kurve else "Kurve üben", "Schritt 5 von 5: Zeig ihr, wie es geht")
         rest = max(0.0, 1 - frame / zeit)
         train.karte(x0, 92, b, 96, "Zeit")
         train.schreibe_rechts(f"{rest * zeit / (train.FPS * ZEITLUPE):.0f} s", x0 + b - 14, 94, train.font_zahl, GOLD)
@@ -517,6 +525,41 @@ def uebe(nr, X, Y, spur, netz=None):
         train.uhr.tick(max(5, int(train.FPS * ZEITLUPE)))
     ZULETZT["fahrten"] += 1
     return neu + merke(fahrt, False, X, Y)
+
+
+UEBEZEITEN = (15, 30, 60)   # Sekunden auf der Uhr je Uebungsrunde
+
+
+def uebezeit_wahl(kurve=None):
+    """Vor dem Ueben: wie lange? Gibt die Rundenlaenge in Spielbildern zurueck, 0 fuer "doch nicht" (Rueck)."""
+    train.klicks.clear()
+    neue_tasten()
+    knoepfe = [pygame.Rect(16, 150 + i * 56, 328, 44) for i in range(len(UEBEZEITEN))]
+    while True:
+        tasten = neue_tasten()
+        klicks = list(train.klicks)
+        train.klicks.clear()
+        if pygame.K_BACKSPACE in tasten:
+            return 0
+        for i, (s, r) in enumerate(zip(UEBEZEITEN, knoepfe)):
+            getippt = (pygame.K_1 + i) in tasten or (i == 1 and (pygame.K_RETURN in tasten or pygame.K_KP_ENTER in tasten))
+            if getippt or any(r.move(train.strecke.breite, 0).collidepoint(p) for p in klicks):
+                return round(s * train.FPS * ZEITLUPE)
+        zeichne_strecke([])
+        nummern = kurven.finde(train.strecke)
+        kurven.male(nummern, kurve)
+        titel_kasten("Wie lange willst du üben?", "Nach jeder Runde kannst du verlängern.")
+        x0, b = streifen(f"Kurve {kurve} üben" if kurve else "Kurve üben", "Schritt 5 von 5: Zeig ihr, wie es geht")
+        for i, (s, r) in enumerate(zip(UEBEZEITEN, knoepfe)):
+            r = r.move(train.strecke.breite, 0)
+            ueber = r.collidepoint(pygame.mouse.get_pos())
+            pygame.draw.rect(train.fenster, train.KANTE if ueber else train.KARTE, r, border_radius=10)
+            pygame.draw.rect(train.fenster, GOLD, r, 2, border_radius=10)
+            breite = train.taste_kaestchen(str(i + 1), r.x + 16, r.y + 11)
+            schreibe(f"{s} Sekunden" + (" (Enter)" if i == 1 else ""), (r.x + 30 + breite, r.y + 10), train.font, TEXT)
+        train.leiste([("1 2 3", "Zeit wählen"), ("Rück", "zurück"), ("N", "Menü"), ("Esc", "Ende")])
+        pygame.display.flip()
+        train.uhr.tick(train.FPS)
 
 
 def _noch_laenger(anzahl):
@@ -648,16 +691,17 @@ def weiterlernen(altes, X, Y, geuebt, strecke):
     dieser Strecke am weitesten kommt (auch das alte Netz selbst ist dabei: es kann nicht schlechter werden)."""
     netz = copy.deepcopy(altes)
     Xa, Ya = lernbeispiele(X, Y, geuebt)
-    beste = None
+    beste, stand = None, 0
     for runde in range(UEBEN_MAL * EPOCHEN + 1):
         if runde % (UEBEN_MAL * STUFE) == 0:
             a = Auto(strecke)
             while a.lebt and a.frames < train.MAX_FRAMES:
                 a.schritt(*netz.aktiviere(a.messe_sensoren()))
             if beste is None or guete(a) > beste[0]:
-                beste = guete(a), copy.deepcopy(netz)
+                beste, stand = (guete(a), copy.deepcopy(netz)), runde
         if runde < UEBEN_MAL * EPOCHEN:
             netz.lerne(Xa, Ya)
+    beste[1].unveraendert = stand == 0
     return beste[1]
 
 
@@ -748,10 +792,11 @@ def lerne(X, Y, spur, geuebt=0, altes=None):
                       else f"Erste ganze Runde: mit {ganz[0] * mal} Lernrunden." if ganz
                       else ("Noch sind Autos unterwegs …" if unterwegs else "Keine ganze Runde."),
                       ]
-            if gestartet[-1][1].runde_fertig:
+            gezeigt = beste[1] if weiter else gestartet[-1][1]   # das Netz, das gleich faehrt
+            if gezeigt.runde_fertig:
                 zeilen += ["Das Netz speichert keine Strecke, nur was", "bei welchem Abstand zu tun ist. Das kann",
                            "auch in neuen Kurven klappen."]
-            elif not gestartet[-1][1].lebt:
+            elif not gezeigt.lebt:
                 zeilen += ["Es ahmt dich nach, aber nicht perfekt.", "Kleine Fehler führen in Situationen, die du",
                            "nie gezeigt hast. Die kannst du gleich üben."]
         zeilen_unten(zeilen)
@@ -841,7 +886,11 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
         schreibe(("Vorher: " + ",  ".join(f"{v * 100:.0f} %" for v in vorher)) if vorher
                  else "Erste Fahrt der KI", (x0 + 16, 162), train.font_klein, GRAU)
         zeichne_netz(netz, 204, augen, aus, h=232)
-        if fertig and not auto.runde_fertig and getattr(netz, "unveraendert", False):
+        if fertig and getattr(netz, "unveraendert", False) and auto.runde_fertig:
+            zeichne_knopf("Was habe ich gelernt?", "oder K: eine Stelle üben")
+            zeilen_unten(["Das konnte sie schon", "Kein neuer Stand war besser. Die KI",
+                          "behält ihr altes Netz."])
+        elif fertig and getattr(netz, "unveraendert", False):
             zeichne_knopf("Nochmal üben", "diesmal länger")
             zeilen_unten(["Kein neuer Stand kam weiter", "Die KI behält ihr altes Netz. Übe noch",
                           "einmal, auch aus schiefer Lage."])
@@ -850,9 +899,8 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
                           "gelernt und muss jetzt allein klarkommen."])
         elif auto.runde_fertig:
             zeichne_knopf("Was habe ich gelernt?", "oder K: eine Stelle üben")
-            zeilen_unten(["Geschafft: eine ganze Runde!", "Das geht, auch wenn du selbst keine",
-                          "geschafft hast: Sie lernt aus einzelnen", "Momenten, was bei welchem Abstand",
-                          "zu tun ist. Deine Crashs zählen nicht."])
+            zeilen_unten(["Geschafft: eine ganze Runde!", "Sie lernt aus einzelnen Momenten, was",
+                          "bei welchem Abstand zu tun ist.", "Deine Crashs zählen nicht."])
         elif vorher and beste < vorher[-1] - 0.05:
             zeichne_knopf("Nochmal üben", "zeig ihr eine Stelle genauer")
             zeilen_unten(["Vorher fuhr sie besser", "Das kommt vor: Ändert man eine Stelle,",

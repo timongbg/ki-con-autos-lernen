@@ -131,19 +131,20 @@ def zeige(X, Y, orte):
             pygame.draw.circle(train.fenster, FARBEN[j], (x0 + 24, y0 + 22), 9)
             anteil = float((g_jetzt == j).mean())
             schreibe(gruppenname(m_jetzt[j], Xa.mean(0)), (x0 + 42, y0 + 8), train.font, TEXT)
-            schreibe(f"{anteil * 100:.0f} % deiner Fahrt. So sehen die Augen:", (x0 + 16, y0 + 36), train.font_klein, (205, 207, 220))
+            schreibe(f"{anteil * 100:.0f} % deiner Fahrt", (x0 + 16, y0 + 34), train.font_klein, (205, 207, 220))
+            schreibe("Augen", (x0 + 16, y0 + 52), train.font_klein, GRAU)
             for i in range(5):   # so sehen die 5 Augen im Schnitt in dieser Gruppe
-                pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16 + i * 30, y0 + 60, 22, 36), border_radius=4)
-                h = int(36 * float(m_jetzt[j][i]))
-                pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 16 + i * 30, y0 + 96 - h, 22, h), border_radius=4)
+                pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16 + i * 30, y0 + 72, 22, 30), border_radius=4)
+                h = int(30 * float(m_jetzt[j][i]))
+                pygame.draw.rect(train.fenster, train.STRAHL, (x0 + 16 + i * 30, y0 + 102 - h, 22, h), border_radius=4)
             if fertig:   # erst am Ende zeigen, was du in dieser Gruppe gedrueckt hast
                 zeile_x = x0 + 184
-                schreibe("Du hast gelenkt", (zeile_x, y0 + 50), train.font_klein, (205, 207, 220))
-                pygame.draw.line(train.fenster, GRAU, (zeile_x, y0 + 76), (zeile_x + 140, y0 + 76), 2)
-                pygame.draw.line(train.fenster, GRAU, (zeile_x + 70, y0 + 70), (zeile_x + 70, y0 + 82), 1)
-                schreibe("links", (zeile_x, y0 + 86), train.font_klein, GRAU)
-                train.schreibe_rechts("rechts", zeile_x + 140, y0 + 86, train.font_klein, GRAU)
-                pygame.draw.circle(train.fenster, GOLD, (int(zeile_x + 70 + 66 * stand[j]["lenken"]), y0 + 76), 7)
+                schreibe("Du hast gelenkt", (zeile_x, y0 + 52), train.font_klein, GRAU)
+                pygame.draw.line(train.fenster, GRAU, (zeile_x, y0 + 80), (zeile_x + 140, y0 + 80), 2)
+                pygame.draw.line(train.fenster, GRAU, (zeile_x + 70, y0 + 74), (zeile_x + 70, y0 + 86), 1)
+                schreibe("links", (zeile_x, y0 + 87), train.font_klein, GRAU)
+                train.schreibe_rechts("rechts", zeile_x + 140, y0 + 87, train.font_klein, GRAU)
+                pygame.draw.circle(train.fenster, GOLD, (int(zeile_x + 70 + 66 * stand[j]["lenken"]), y0 + 80), 7)
         if fertig:
             zeichne_knopf("Weiter: KI lernen lassen", "jetzt mit deinen Tasten")
             lenken = [z["lenken"] for z in stand]

@@ -81,8 +81,8 @@ def _worte(kind, elter, wie):
     liste = sorted(wie, key=lambda k: -abs(gewicht(kind, k) - gewicht(elter, k)))
     text = []
     for k in liste[:2]:
-        von = train.AUGEN_NAMEN[-k[0] - 1] if k[0] < 0 else "neuer Knoten"
-        nach = {0: "Lenken", 1: "Gas"}.get(k[1], "neuer Knoten")
+        von = train.AUGEN_NAMEN[-k[0] - 1] if k[0] < 0 else "neue Zwischenstelle"
+        nach = {0: "Lenken", 1: "Gas"}.get(k[1], "neue Zwischenstelle")
         was = {"neu": "neue Verbindung", "weg": "abgeschaltet", "staerker": "stärker", "schwaecher": "schwächer",
                "gedreht": "wirkt jetzt andersherum"}[wie[k]]
         text.append(f"{von} zu {nach} {was}")

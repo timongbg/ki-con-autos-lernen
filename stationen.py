@@ -155,6 +155,7 @@ EXPERIMENTE = {
                 "Bildern aus fremden Krankenhäusern schlechter (Zech u. a.). Darum prüft man eine KI mit neuen Daten.",
         "fach": "Fachbegriffe: Distribution Shift, fehlende Generalisierung"},
 }
+KURZ = {"kreisen": "Punkte", "augen": "Auge zu", "einseitig": "Einseitig", "auswendig": "Auswendig"}   # fuer "(gesehen)"
 gesehen = set()   # welche Experimente dieser Besucher schon hatte (start.py leert das im Menue)
 TIPP = {}         # letzter Tipp je Experiment
 
@@ -391,11 +392,11 @@ def einfuehrung(station, hat_strecke, hat_kamera):
     "malen", "backup", "scan", "weiter" (letzte Strecke), ein Experiment (Station 3) oder "menue"."""
     import experimente
     if station == 3:
-        wahl = [(e["knopf"] + (" (gesehen)" if art in gesehen else ""), pygame.K_1 + i, art)
+        wahl = [(KURZ[art] + " (gesehen)" if art in gesehen else e["knopf"], pygame.K_1 + i, art)
                 for i, (art, e) in enumerate(EXPERIMENTE.items())]
         wahl.append(("Strecke malen", pygame.K_m, "malen"))
         if experimente.EIGENE:
-            wahl.append(("Unsere Strecke", pygame.K_b, "backup"))
+            wahl.append(("Fertige Strecke", pygame.K_b, "backup"))
     else:
         wahl = [("Strecke malen", pygame.K_m, "malen"), ("Fertige Strecke", pygame.K_b, "backup")]
         if hat_kamera:
@@ -487,7 +488,7 @@ def aufloesung(art):
         import experimente
         eigene = experimente.EIGENE and art in ("augen", "einseitig")
         if art in TIPP:
-            schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "stimmt nicht."), (34, y),
+            schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "war es nicht."), (34, y),
                      train.font, train.GRUEN if richtig else GOLD)
         y += 42
         warum = e["warum"]
