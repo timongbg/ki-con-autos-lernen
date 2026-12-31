@@ -105,10 +105,11 @@ EXPERIMENTE = {
         "frage": "Was lernen sie?",
         "antworten": ["Schnelle Runden fahren", "Im Kreis fahren", "Ganz langsam kriechen"], "richtig": 1,
         "titel": "Sie fahren im Kreis",
-        "warum": ["Eine Runde bringt etwa 210 Punkte, dann ist Schluss.",
-                  "Kreisen bringt in 15 Sekunden meist über doppelt so viel.",
+        "warum": ["Eine Runde bringt etwa 190 Punkte, dann ist Schluss.",
+                  "Kreisen bringt in 15 Sekunden meist fast dreimal so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
-                  "Mit runder Fläche lernten sie das in 30 von 30 Trainings."],
+                  "Hier: Straße breiter, Lenkung doppelt so stark, sonst passt kein Kreis.",
+                  "So kreisten sie in 29 von 30 Trainings."],
         "echt": "Beispiel aus der Forschung: Im Spiel CoastRunners (OpenAI, 2016) gab es Punkte für getroffene Ziele, nicht für "
                 "das Rennergebnis. Die KI fuhr im Kreis, sammelte dieselben Ziele wieder und beendete das Rennen nie.",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
@@ -525,13 +526,13 @@ def aufloesung(art):
         y += 42
         warum = e["warum"]
         if eigene and art == "kreisen":
-            runde = experimente.AUSGANG.get("runde", 210)
+            runde = experimente.AUSGANG.get("runde", 190)
             warum = ["Auf deiner Strecke blieb das Kreisen aus, gezeigt wurde unsere Aufzeichnung."
                      if experimente.AUSGANG.get("ohne_kreise") else
                      f"Eine Runde auf deiner Strecke bringt etwa {runde:.0f} Punkte, dann ist Schluss.",
                      "Kreisen läuft weiter, bis die 15 Sekunden um sind.",
                      "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
-                     "Dafür hat deine Strecke eine runde Fläche bekommen."]
+                     "Deine Straße ist hier breiter, die Lenkung doppelt so stark."]
         if eigene and art == "augen":
             warum = [z for z in warum if not z.startswith("Ist vorne zu")]
         if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus") is None:

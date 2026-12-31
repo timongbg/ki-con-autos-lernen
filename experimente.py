@@ -33,6 +33,9 @@ HELLGRUEN = (70, 215, 110)
 ZU_AB = 120        # ab diesem Bild ist das Auge zu: 2 s normale Fahrt vorher, damit man den Unterschied sieht
 RUTSCHEN = 24      # so viele Bilder rollt ein gecrashtes Auto noch aus
 KREIS_FRAMES = 900  # feste Fahrzeit beim Kreisen (15 s), wie im Training
+# Beim Kreisen gelten andere Regeln als in Station 1, sonst passt kein Kreis auf die Strasse (gemessen, docs/entscheidungen.md):
+KREIS_BREITER = 15      # Strasse auf jeder Seite so viele Pixel breiter (unsere: 70 statt 40)
+KREIS_LENKUNG = 12.0    # Grad je Bild (Station 1: 6)
 
 
 class Ueberspringen(Exception):
@@ -45,8 +48,8 @@ _buehnen = {}      # Strecke und fertiges Streckenbild, einmal gebaut
 def _buehne(name, rueckwaerts=False):
     """Eine Strecke auf die Buehne stellen, ohne das Training (Verlauf, Strecke des Besuchers) anzufassen."""
     if (name, rueckwaerts) not in _buehnen:
-        pfad = name if name == "track2" else os.path.join(ORDNER, name)
-        train.strecke = Strecke(pfad, rueckwaerts=rueckwaerts)
+        pfad = "track2" if name in ("track2", "kreisen") else os.path.join(ORDNER, name)
+        train.strecke = Strecke(pfad, rueckwaerts=rueckwaerts, schmaler=-KREIS_BREITER if name == "kreisen" else 0)
         _buehnen[name, rueckwaerts] = (train.strecke, train.baue_hintergrund())
     train.strecke, train.hintergrund = _buehnen[name, rueckwaerts]
     return train.strecke
@@ -69,24 +72,11 @@ def _eigene(rechtsherum=False):
     return strecke
 
 
-def _eigene_mit_flaeche():
-    """Die gemalte Strecke mit derselben runden Flaeche an der Strasse wie bei unserer (Radius 80), kurz nach dem Start.
-    Gibt (Strecke, Punkte fuer eine ganze Runde) zurueck."""
-    with open(EIGENE + ".json") as f:
-        daten = json.load(f)
-    punkte = [daten["start"]] + daten["checkpoints"]
-    bild = cv2.imdecode(np.fromfile(EIGENE + ".png", np.uint8), cv2.IMREAD_GRAYSCALE)
-    x, y = daten["checkpoints"][min(3, len(daten["checkpoints"]) - 1)]
-    mx, my = (sum(p[i] for p in punkte) / len(punkte) for i in (0, 1))
-    weit = math.hypot(mx - x, my - y) or 1.0
-    mitte = (int(x + (mx - x) / weit * 70), int(y + (my - y) / weit * 70))
-    cv2.circle(bild, mitte, 80, 255, -1)
-    name = EIGENE + "_platz"
-    cv2.imencode(".png", bild)[1].tofile(name + ".png")
-    with open(name + ".json", "w") as f:
-        json.dump(daten, f)
-    train.strecke = Strecke(name)
+def _eigene_breit():
+    """Die gemalte Strecke, fuer das Kreisen verbreitert. Gibt (Strecke, Punkte fuer eine ganze Runde) zurueck."""
+    train.strecke = Strecke(EIGENE, schmaler=-KREIS_BREITER)
     train.hintergrund = train.baue_hintergrund()
+    punkte = [train.strecke.start] + train.strecke.checkpoints
     return train.strecke, sum(math.dist(a, b) for a, b in zip(punkte, punkte[1:])) / 10
 
 
@@ -117,7 +107,7 @@ class Fahrer:
     def __init__(self, netz, strecke, farbe, name="", sicht="augen", kreisen_erlaubt=False):
         self.netz, self.farbe, self.name, self.sicht = netz, farbe, name, sicht
         self.kreisen_erlaubt = kreisen_erlaubt
-        self.auto, self.blind, self.weg, self.spur = Auto(strecke), set(), 0.0, []
+        self.auto, self.blind, self.weg, self.spur = Auto(strecke, {"lenkung": KREIS_LENKUNG} if kreisen_erlaubt else None), set(), 0.0, []
         self.rutscht = 0          # Bilder seit dem Crash (nur Anzeige)
         self.auto_lenkt = 0.0
 
@@ -282,7 +272,7 @@ def _balken(x, y, b, eintraege, titel, hoechstens):
 # ---------- Die vier Vorfuehrungen ----------
 
 KREIS_VERSUCHE = 20
-RUNDE_PUNKTE = 210          # so viel bringt eine ganze Runde auf der Parkplatz-Strecke (1 Punkt je 10 Pixel)
+RUNDE_PUNKTE = 190          # so viel bringt eine ganze Runde auf der verbreiterten Strecke (1 Punkt je 10 Pixel)
 
 
 def _dreht(netz, strecke):
@@ -293,7 +283,7 @@ def _dreht(netz, strecke):
         if not g.auto.lebt:
             break
         g.schritt()
-        drehung += max(-1.0, min(1.0, g.a_aus())) * 6
+        drehung += max(-1.0, min(1.0, g.a_aus())) * KREIS_LENKUNG
     return g.weg / 10, g.auto.lebt and not g.auto.runde_fertig and abs(drehung) >= 1080
 
 
@@ -304,7 +294,7 @@ def kreisen(tipp):
 
     def netz(genom):
         return neat.nn.FeedForwardNetwork.create(genom, config).activate
-    strecke, runde = _eigene_mit_flaeche() if EIGENE else (_buehne("parkplatz"), RUNDE_PUNKTE)
+    strecke, runde = _eigene_breit() if EIGENE else (_buehne("kreisen"), RUNDE_PUNKTE)
     AUSGANG.update(runde=runde, ohne_kreise=False)
     verlauf = []          # je Versuch: (beste Punkte, Genome, kreist das beste?)
 
@@ -313,8 +303,9 @@ def kreisen(tipp):
             _kopf(x, b, f"Versuch {versuch}", tipp, live=True)
             punkte = max(a.weg for a in autos) / 10 if autos else (verlauf[-1][0] if verlauf else 0)
             y = _balken(x, 196, b, [("Bestes Auto", GOLD, punkte)], "Punkte (1 pro Meter)", max(600, runde * 2))
-            train.karte(x, y, b, 128, "Die Regel")
-            for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.", "Im Ziel gibt es nichts mehr."]):
+            train.karte(x, y, b, 154, "Die Regel")
+            for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.", "Im Ziel gibt es nichts mehr.",
+                                   "Straße breiter, lenkt doppelt so stark."]):
                 schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
         return panel
 
@@ -383,7 +374,7 @@ def _kreisen_aufzeichnung(tipp):
 
     def netz(genom):
         return neat.nn.FeedForwardNetwork.create(genom, config).activate
-    strecke = _buehne("parkplatz")
+    strecke = _buehne("kreisen")
     texte = ["Alles Zufall", "Eins dreht schon Kreise", "Kreisen lohnt sich"]
     for nr, (versuch, genome, frames) in enumerate(zip(daten["versuche"], daten["alle"], (110, 330, KREIS_FRAMES))):
         autos = [Fahrer(netz(g), strecke, GOLD, kreisen_erlaubt=True) for g in genome]
@@ -396,9 +387,9 @@ def _kreisen_aufzeichnung(tipp):
             if normal:
                 zeilen.append(("Blau: für die Runde belohnt", BLAU, normal.weg / 10))
             y = _balken(x, 196, b, zeilen, "Punkte (1 pro Meter)", 600)
-            train.karte(x, y, b, 128, "Die Regel")
+            train.karte(x, y, b, 154, "Die Regel")
             for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.",
-                                   "Im Ziel gibt es nichts mehr."]):
+                                   "Im Ziel gibt es nichts mehr.", "Straße breiter, lenkt doppelt so stark."]):
                 schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
         ziel, ueberholt = None, None      # Bild, in dem Blau ankommt, und in dem Gold mehr Punkte hat als Blau am Ziel
         for bild in range(frames):

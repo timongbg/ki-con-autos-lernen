@@ -275,6 +275,8 @@ Drei Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `s
 
 ### Falsch belohnt
 
+Stand vor der Änderung am 31.12. abends (runde Fläche). Aktuelle Zahlen: [`entwicklung.md`](entwicklung.md), „Kreisen auf der echten Straße“.
+
 Belohnung = gefahrene Strecke, 15 Sekunden Fahrzeit, `track2` mit einer runden Fläche an der Straße. Auf der normalen, 40 Pixel breiten
 Straße ginge ein Kreis nur sehr knapp, darum die Fläche.
 

@@ -18,7 +18,8 @@ TIMEOUT_FRAMES = 150                     # so lange darf es ohne neuen Checkpoin
 
 class Strecke:
     def __init__(self, name="track1", rueckwaerts=False, schmaler=0):
-        """schmaler: Strasse auf jeder Seite um so viele Pixel schmaler machen (Uebung fuer enge Strecken)."""
+        """schmaler: Strasse auf jeder Seite um so viele Pixel schmaler machen (Uebung fuer enge Strecken),
+        negativ = breiter (Station 3, Punkte fuers Fahren)."""
         # Graubild laden, alles > 127 ist Strasse
         # Ueber np.fromfile: cv2.imread oeffnet unter Windows keine Pfade mit Umlauten
         bild = cv2.imdecode(np.fromfile(f"{name}.png", np.uint8), cv2.IMREAD_GRAYSCALE)
@@ -26,6 +27,9 @@ class Strecke:
             # "Erodieren" knabbert an allen Raendern der Strasse gleich viel ab, die Form bleibt gleich
             kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * schmaler + 1, 2 * schmaler + 1))
             bild = cv2.erode(bild, kern)
+        elif schmaler < 0:
+            kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (1 - 2 * schmaler, 1 - 2 * schmaler))
+            bild = cv2.dilate(bild, kern)
         self.maske = bild > 127
         self.hoehe, self.breite = self.maske.shape
         with open(f"{name}.json") as f:

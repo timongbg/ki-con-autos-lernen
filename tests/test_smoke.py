@@ -147,7 +147,7 @@ def test_experimente_zeigen_was_im_text_steht():
     config = ex._neat_config()
     ordner = lambda n: os.path.join(ex.ORDNER, n)
     # 1. Kreisen bringt mehr Meter als die Runde, und niemand faehrt dabei ins Ziel
-    daten, platz = ex._lade("kreisen"), Strecke(ordner("parkplatz"))
+    daten, platz = ex._lade("kreisen"), Strecke("track2", schmaler=-ex.KREIS_BREITER)
     kreis = fahre(ex.Fahrer(netz(daten["beste"][2]), platz, None, kreisen_erlaubt=True), ex.KREIS_FRAMES)
     runde = fahre(ex.Fahrer(netz(daten["normal"]), platz, None, kreisen_erlaubt=True), ex.KREIS_FRAMES)
     assert kreis.auto.lebt and runde.auto.runde_fertig and kreis.weg > 2 * runde.weg
@@ -525,7 +525,7 @@ from sim import Strecke
 for e in (".png", ".json"):
     shutil.copy("track2" + e, "test_eigen" + e)
 E.EIGENE = "test_eigen"
-s, runde = E._eigene_mit_flaeche()
+s, runde = E._eigene_breit()
 assert s.maske.sum() > Strecke("test_eigen").maske.sum() and 150 < runde < 400
 autos = E._schwarm(Strecke("track2"), lambda ein: (0.0, 1.0), E.GOLD)
 assert len(autos) == 8 and len({(round(a.auto.x), round(a.auto.y), a.auto.winkel) for a in autos}) > 4

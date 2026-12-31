@@ -3,6 +3,17 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Kreisen auf der echten Straße
+
+- „Punkte fürs Fahren“ braucht keine runde Fläche mehr. Die Fläche wirkte gestellt.
+- Neue Regeln nur für dieses Experiment: Straße 70 statt 40 Pixel breit (`KREIS_BREITER`), Lenken 12 statt 6 Grad je Bild
+  (`KREIS_LENKUNG`). Mit 40 Pixeln und 6 Grad kreiste im Test keines von 10 Trainings.
+- Gemessen auf `track2`, je 30 Trainings (`messdaten/station3_kreisen_strasse.csv`): Punkte je Meter, 20 Versuche: 29
+  kreisen am Ende, erstes Kreisen im Median in Versuch 2. Checkpoint-Punkte auf derselben Straße, 40 Versuche: 30 schaffen
+  die Runde, 0 kreisen. 16 erzeugte gemalte Strecken: 14 kreisen.
+- Grenzen: Breite und Lenkung wurden nach dem Ziel „es soll kreisen“ ausgesucht. Das zeigt, dass die Belohnung ausgenutzt
+  wird, wenn die Regeln Kreise zulassen, nicht dass jedes Auto auf jeder Straße kreist.
+
 ## 31.12.2026: Forschungsbeispiele in Station 3 sachlicher
 
 - "In echt" heißt jetzt "Beispiel aus der Forschung" bzw. "Einordnung".

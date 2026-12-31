@@ -3,7 +3,7 @@
 Start (im Projektordner):  python station3_erzeugen.py             Strecken + gespeicherte Netze (einige Minuten)
                            python station3_erzeugen.py statistik   dazu die Erfolgsquoten als CSV (lange)
 
-  kreisen    Belohnung = gefahrene Strecke, Strecke track2 mit Parkplatz: NEAT lernt Kreise statt Runden
+  kreisen    Belohnung = gefahrene Strecke, track2 mit breiterer Strasse und staerkerem Lenken: NEAT lernt Kreise statt Runden
   augen      ein ausgesuchtes NEAT-Netz, bei dem jedes seitliche Auge gebraucht wird
   einseitig  Netz aus Beispielen, die nur Linkskurven enthalten, scheitert an der ersten Rechtskurve
   auswendig  Netz, das nur Ort und Richtung kennt (keine Augen), scheitert, sobald die Strasse verlegt ist
@@ -15,6 +15,7 @@ import json
 import math
 import os
 import pickle
+from multiprocessing import Pool
 import random
 import sys
 
@@ -28,9 +29,9 @@ from sim import Auto, Strecke
 ORDNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "station3")
 CONFIG = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet, neat.DefaultStagnation,
                      "config-neat.txt")
-PLATZ = (790, 425, 80)      # Parkplatz: Mitte x, y und Radius in Pixeln
+KREIS_BREITER, KREIS_LENKUNG = 15, 12.0   # wie experimente.py: Strasse je Seite breiter, Lenken je Bild
 KREIS_FRAMES = 900          # feste Fahrzeit beim Kreisen: 15 s
-KREIS_SAMEN = 15
+KREIS_SAMEN = 7
 AUGEN_SAMEN, AUGEN_VERSUCH = 17, 30
 OVAL_SAMEN = 0
 ORT_SAMEN = 3
@@ -43,11 +44,9 @@ def pfad(name):
 
 # ---------- Strecken ----------
 
-def speichere_strecke(name, linie, breite=40, platz=None):
+def speichere_strecke(name, linie, breite=40):
     bild = np.zeros((700, 1000), np.uint8)
     cv2.polylines(bild, [np.array(linie, np.int32).reshape(-1, 1, 2)], True, 255, breite)
-    if platz:
-        cv2.circle(bild, platz[:2], platz[2], 255, -1)
     cv2.imwrite(pfad(name + ".png"), bild)
     winkel = math.degrees(math.atan2(linie[1][1] - linie[0][1], linie[1][0] - linie[0][0]))
     punkte = [list(linie[i]) for i in range(6, len(linie), 6)] + [list(linie[0])]
@@ -79,17 +78,16 @@ def verlegte_strasse(von, bis, weite):
 
 def strecken():
     os.makedirs(ORDNER, exist_ok=True)
-    speichere_strecke("parkplatz", make_track.mittellinie(schwer=True), platz=PLATZ)
     speichere_strecke("oval", oval())
     speichere_strecke("baustelle", verlegte_strasse(*VERLEGT))
 
 
 # ---------- Fahren ----------
 
-def fahrt(netz, strecke, frames=2000, blind=(), timeout=True, sicht="augen", spur=None):
+def fahrt(netz, strecke, frames=2000, blind=(), timeout=True, sicht="augen", spur=None, lenkung_max=None):
     """Eine Fahrt. Gibt das Auto zurueck, dazu auto.weg (Pixel) und auto.drehung (Grad, + = rechtsherum).
     timeout=False: Kreisen ist erlaubt (keine Frist bis zum naechsten Checkpoint)."""
-    auto = Auto(strecke)
+    auto = Auto(strecke, {"lenkung": lenkung_max} if lenkung_max else None)
     auto.weg = auto.drehung = 0.0
     while auto.lebt and auto.frames < frames:
         if not timeout:
@@ -100,7 +98,7 @@ def fahrt(netz, strecke, frames=2000, blind=(), timeout=True, sicht="augen", spu
             spur.append((auto.x, auto.y, auto.winkel))
         auto.schritt(lenkung, gas)
         auto.weg += auto.tempo
-        auto.drehung += max(-1, min(1, lenkung)) * 6
+        auto.drehung += max(-1, min(1, lenkung)) * auto.max_lenkung
     return auto
 
 
@@ -144,8 +142,10 @@ def kreist(auto):
 
 
 def kreisen(samen=KREIS_SAMEN, art="weg", versuche=20):
+    """Gleiche breite Strasse und gleiches Lenken, nur die Belohnung ist verschieden."""
     belohnung = (lambda a: a.weg) if art == "weg" else (lambda a: a.fitness())
-    return evolution([Strecke(pfad("parkplatz"))], versuche, samen, belohnung, frames=KREIS_FRAMES, timeout=False)
+    return evolution([Strecke("track2", schmaler=-KREIS_BREITER)], versuche, samen, belohnung, frames=KREIS_FRAMES, timeout=False,
+                     lenkung_max=KREIS_LENKUNG)
 
 
 # ---------- 3. und 4. Lernen aus Beispielen ----------
@@ -247,7 +247,7 @@ def speichere(name, inhalt):
     print("gespeichert:", name, flush=True)
 
 
-def erzeuge_netze():
+def erzeuge_kreisen():
     verlauf = kreisen()
     erster = next(i for i, (_, (a,), _) in enumerate(verlauf) if kreist(a))
     normal = kreisen(art="runde", versuche=40)
@@ -255,6 +255,10 @@ def erzeuge_netze():
                               "beste": [verlauf[i][0] for i in (0, erster, -1)],
                               "alle": [verlauf[i][2] for i in (0, erster, -1)],
                               "normal": normal[-1][0], "normal_versuch": len(normal)})
+
+
+def erzeuge_netze():
+    erzeuge_kreisen()
     laeufe = [Strecke("track2", rueckwaerts=r, schmaler=s) for s in (0, 6) for r in (False, True)]
     speichere("augen.pkl", evolution(laeufe, AUGEN_VERSUCH, AUGEN_SAMEN, lambda a: a.fitness())[-1][0])
     for name, netze in (("einseitig", einseitig()), ("auswendig", auswendig())):
@@ -269,16 +273,23 @@ def schreibe_csv(name, zeilen):
         w.writerows(zeilen)
 
 
+def _kreisen_zeile(auftrag):
+    art, versuche, s = auftrag
+    v = kreisen(s, art, versuche)
+    k, r = [kreist(a) for _, (a,), _ in v], [a.runde_fertig for _, (a,), _ in v]
+    erg = k if art == "weg" else r
+    return {"belohnung": art, "samen": s, "erster_erfolg": erg.index(True) + 1 if any(erg) else "",
+            "kreist_am_ende": int(k[-1]), "runde_am_ende": int(r[-1]), "weg_ende": round(v[-1][1][0].weg)}
+
+
+def statistik_kreisen(samen=range(30)):
+    auftraege = [(art, versuche, s) for art, versuche in (("weg", 20), ("runde", 40)) for s in samen]
+    with Pool(os.cpu_count() or 2) as pool:
+        schreibe_csv("kreisen_strasse", pool.map(_kreisen_zeile, auftraege, chunksize=1))
+
+
 def statistik(samen=range(30)):
-    zeilen = []
-    for art, versuche in (("weg", 20), ("runde", 40)):
-        for s in samen:
-            v = kreisen(s, art, versuche)
-            k, r = [kreist(a) for _, (a,), _ in v], [a.runde_fertig for _, (a,), _ in v]
-            erg = k if art == "weg" else r
-            zeilen.append({"belohnung": art, "samen": s, "erster_erfolg": erg.index(True) + 1 if any(erg) else "",
-                           "kreist_am_ende": int(k[-1]), "runde_am_ende": int(r[-1]), "weg_ende": round(v[-1][1][0].weg)})
-    schreibe_csv("kreisen", zeilen)
+    statistik_kreisen(samen)
     zeilen = []
     for s in samen:
         for name, netz in zip(("nur_links", "beide"), einseitig(s)):
