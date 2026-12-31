@@ -30,9 +30,15 @@ LAEUFE, VERSUCHE = 30, 40
 DATEI = "messdaten/varianten.csv"
 DATEI_STRECKEN = "messdaten/varianten_strecken.csv"
 GEGENPROBE = ["wie im Spiel", "Reichweite 100 px", "Reichweite 300 px", "7 Abstaende (alle 30 Grad)", "ohne Gas (festes Tempo)"]
-BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50, "faktor": 1}
+BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50, "faktor": 1, "start": 0.2, "schritt": 0.2, "tempo": 4.0}
 # Kontrolle: Eine kurze Reichweite macht die Zahlen ins Netz auch groesser (Abstand / Reichweite). Was davon wirkt?
-KONTROLLE = {"200 px, Werte verdoppelt": {"faktor": 2}, "100 px, Werte halbiert": {"reichweite": 100, "faktor": 0.5}}
+KONTROLLE = {"200 px, Werte verdoppelt": {"faktor": 2}, "100 px, Werte halbiert": {"reichweite": 100, "faktor": 0.5},
+             # nachtraeglich ergaenzt (nach der ersten Kontrolle), erkundend:
+             "Startwerte 0,4": {"start": 0.4}, "Mutationsschritt 0,4": {"schritt": 0.4},
+             "beides 0,4": {"start": 0.4, "schritt": 0.4},
+             "300 px, Zahlen wie bei 200 px": {"reichweite": 300, "faktor": 1.5},
+             "300 px, Zahlen wie bei 100 px": {"reichweite": 300, "faktor": 3},
+             "ohne Gas, Tempo 7": {"gas": False, "tempo": 7.0}}
 VARIANTEN = {
     "wie im Spiel": {},
     "3 Abstaende (-45, 0, 45)": {"winkel": [-45, 0, 45]},
@@ -56,6 +62,7 @@ def _aufbauen(name, strecke):
 
     sim.SENSOR_WINKEL[:] = w["winkel"]
     sim.SENSOR_REICHWEITE = w["reichweite"]
+    sim.GESCHWINDIGKEIT = w["tempo"]
     train.DATEI = os.devnull
     if w["faktor"] != 1:
         messen_ohne = sim.Auto.messe_sensoren
@@ -65,7 +72,9 @@ def _aufbauen(name, strecke):
             return auto.sensoren
         sim.Auto.messe_sensoren = skaliert
     text = open("config-neat.txt", encoding="utf-8").read()
-    for schluessel, wert in (("pop_size", w["autos"]), ("num_inputs", len(w["winkel"])), ("num_outputs", 2 if w["gas"] else 1)):
+    for schluessel, wert in (("pop_size", w["autos"]), ("num_inputs", len(w["winkel"])), ("num_outputs", 2 if w["gas"] else 1),
+                             ("weight_init_stdev", w["start"]), ("bias_init_stdev", w["start"]),
+                             ("weight_mutate_power", w["schritt"]), ("bias_mutate_power", w["schritt"])):
         text, n = re.subn(rf"(?m)^({schluessel}\s*=\s*)\S+", rf"\g<1>{wert}", text)
         assert n == 1, schluessel
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
