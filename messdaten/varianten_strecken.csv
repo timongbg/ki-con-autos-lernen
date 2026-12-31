@@ -1,0 +1,701 @@
+variante,strecke,samen,versuch_erste_runde
+wie im Spiel,track1,0,1
+wie im Spiel,track1,1,1
+wie im Spiel,track1,2,1
+wie im Spiel,track1,3,1
+wie im Spiel,track1,4,2
+wie im Spiel,track1,5,2
+wie im Spiel,track1,6,3
+wie im Spiel,track1,7,2
+wie im Spiel,track1,8,2
+wie im Spiel,track1,9,2
+wie im Spiel,track1,10,1
+wie im Spiel,track1,11,1
+wie im Spiel,track1,12,4
+wie im Spiel,track1,13,1
+wie im Spiel,track1,14,1
+wie im Spiel,track1,15,2
+wie im Spiel,track1,16,1
+wie im Spiel,track1,17,1
+wie im Spiel,track1,18,1
+wie im Spiel,track1,19,2
+wie im Spiel,teststrecken/t1_breit_sanft,0,1
+wie im Spiel,teststrecken/t1_breit_sanft,1,1
+wie im Spiel,teststrecken/t1_breit_sanft,2,1
+wie im Spiel,teststrecken/t1_breit_sanft,3,1
+wie im Spiel,teststrecken/t1_breit_sanft,4,1
+wie im Spiel,teststrecken/t1_breit_sanft,5,2
+wie im Spiel,teststrecken/t1_breit_sanft,6,2
+wie im Spiel,teststrecken/t1_breit_sanft,7,2
+wie im Spiel,teststrecken/t1_breit_sanft,8,1
+wie im Spiel,teststrecken/t1_breit_sanft,9,2
+wie im Spiel,teststrecken/t1_breit_sanft,10,1
+wie im Spiel,teststrecken/t1_breit_sanft,11,1
+wie im Spiel,teststrecken/t1_breit_sanft,12,2
+wie im Spiel,teststrecken/t1_breit_sanft,13,1
+wie im Spiel,teststrecken/t1_breit_sanft,14,1
+wie im Spiel,teststrecken/t1_breit_sanft,15,2
+wie im Spiel,teststrecken/t1_breit_sanft,16,1
+wie im Spiel,teststrecken/t1_breit_sanft,17,1
+wie im Spiel,teststrecken/t1_breit_sanft,18,1
+wie im Spiel,teststrecken/t1_breit_sanft,19,1
+wie im Spiel,teststrecken/t2_normal,0,6
+wie im Spiel,teststrecken/t2_normal,1,1
+wie im Spiel,teststrecken/t2_normal,2,14
+wie im Spiel,teststrecken/t2_normal,3,6
+wie im Spiel,teststrecken/t2_normal,4,9
+wie im Spiel,teststrecken/t2_normal,5,11
+wie im Spiel,teststrecken/t2_normal,6,6
+wie im Spiel,teststrecken/t2_normal,7,4
+wie im Spiel,teststrecken/t2_normal,8,9
+wie im Spiel,teststrecken/t2_normal,9,6
+wie im Spiel,teststrecken/t2_normal,10,5
+wie im Spiel,teststrecken/t2_normal,11,7
+wie im Spiel,teststrecken/t2_normal,12,7
+wie im Spiel,teststrecken/t2_normal,13,3
+wie im Spiel,teststrecken/t2_normal,14,7
+wie im Spiel,teststrecken/t2_normal,15,7
+wie im Spiel,teststrecken/t2_normal,16,3
+wie im Spiel,teststrecken/t2_normal,17,5
+wie im Spiel,teststrecken/t2_normal,18,6
+wie im Spiel,teststrecken/t2_normal,19,4
+wie im Spiel,teststrecken/t3_schmal,0,10
+wie im Spiel,teststrecken/t3_schmal,1,10
+wie im Spiel,teststrecken/t3_schmal,2,11
+wie im Spiel,teststrecken/t3_schmal,3,11
+wie im Spiel,teststrecken/t3_schmal,4,19
+wie im Spiel,teststrecken/t3_schmal,5,13
+wie im Spiel,teststrecken/t3_schmal,6,7
+wie im Spiel,teststrecken/t3_schmal,7,23
+wie im Spiel,teststrecken/t3_schmal,8,9
+wie im Spiel,teststrecken/t3_schmal,9,8
+wie im Spiel,teststrecken/t3_schmal,10,8
+wie im Spiel,teststrecken/t3_schmal,11,12
+wie im Spiel,teststrecken/t3_schmal,12,15
+wie im Spiel,teststrecken/t3_schmal,13,13
+wie im Spiel,teststrecken/t3_schmal,14,6
+wie im Spiel,teststrecken/t3_schmal,15,10
+wie im Spiel,teststrecken/t3_schmal,16,7
+wie im Spiel,teststrecken/t3_schmal,17,8
+wie im Spiel,teststrecken/t3_schmal,18,8
+wie im Spiel,teststrecken/t3_schmal,19,10
+wie im Spiel,teststrecken/t4_sehr_schmal,0,8
+wie im Spiel,teststrecken/t4_sehr_schmal,1,8
+wie im Spiel,teststrecken/t4_sehr_schmal,2,8
+wie im Spiel,teststrecken/t4_sehr_schmal,3,6
+wie im Spiel,teststrecken/t4_sehr_schmal,4,11
+wie im Spiel,teststrecken/t4_sehr_schmal,5,26
+wie im Spiel,teststrecken/t4_sehr_schmal,6,0
+wie im Spiel,teststrecken/t4_sehr_schmal,7,15
+wie im Spiel,teststrecken/t4_sehr_schmal,8,5
+wie im Spiel,teststrecken/t4_sehr_schmal,9,21
+wie im Spiel,teststrecken/t4_sehr_schmal,10,11
+wie im Spiel,teststrecken/t4_sehr_schmal,11,4
+wie im Spiel,teststrecken/t4_sehr_schmal,12,5
+wie im Spiel,teststrecken/t4_sehr_schmal,13,12
+wie im Spiel,teststrecken/t4_sehr_schmal,14,8
+wie im Spiel,teststrecken/t4_sehr_schmal,15,0
+wie im Spiel,teststrecken/t4_sehr_schmal,16,13
+wie im Spiel,teststrecken/t4_sehr_schmal,17,18
+wie im Spiel,teststrecken/t4_sehr_schmal,18,14
+wie im Spiel,teststrecken/t4_sehr_schmal,19,10
+wie im Spiel,teststrecken/t5_kurvig,0,7
+wie im Spiel,teststrecken/t5_kurvig,1,5
+wie im Spiel,teststrecken/t5_kurvig,2,7
+wie im Spiel,teststrecken/t5_kurvig,3,6
+wie im Spiel,teststrecken/t5_kurvig,4,6
+wie im Spiel,teststrecken/t5_kurvig,5,11
+wie im Spiel,teststrecken/t5_kurvig,6,6
+wie im Spiel,teststrecken/t5_kurvig,7,6
+wie im Spiel,teststrecken/t5_kurvig,8,9
+wie im Spiel,teststrecken/t5_kurvig,9,6
+wie im Spiel,teststrecken/t5_kurvig,10,4
+wie im Spiel,teststrecken/t5_kurvig,11,7
+wie im Spiel,teststrecken/t5_kurvig,12,7
+wie im Spiel,teststrecken/t5_kurvig,13,7
+wie im Spiel,teststrecken/t5_kurvig,14,7
+wie im Spiel,teststrecken/t5_kurvig,15,11
+wie im Spiel,teststrecken/t5_kurvig,16,6
+wie im Spiel,teststrecken/t5_kurvig,17,5
+wie im Spiel,teststrecken/t5_kurvig,18,6
+wie im Spiel,teststrecken/t5_kurvig,19,3
+wie im Spiel,teststrecken/t6_schmal_kurvig,0,7
+wie im Spiel,teststrecken/t6_schmal_kurvig,1,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,2,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,3,12
+wie im Spiel,teststrecken/t6_schmal_kurvig,4,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,5,6
+wie im Spiel,teststrecken/t6_schmal_kurvig,6,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,7,13
+wie im Spiel,teststrecken/t6_schmal_kurvig,8,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,9,9
+wie im Spiel,teststrecken/t6_schmal_kurvig,10,3
+wie im Spiel,teststrecken/t6_schmal_kurvig,11,5
+wie im Spiel,teststrecken/t6_schmal_kurvig,12,8
+wie im Spiel,teststrecken/t6_schmal_kurvig,13,4
+wie im Spiel,teststrecken/t6_schmal_kurvig,14,17
+wie im Spiel,teststrecken/t6_schmal_kurvig,15,8
+wie im Spiel,teststrecken/t6_schmal_kurvig,16,9
+wie im Spiel,teststrecken/t6_schmal_kurvig,17,9
+wie im Spiel,teststrecken/t6_schmal_kurvig,18,7
+wie im Spiel,teststrecken/t6_schmal_kurvig,19,8
+Reichweite 100 px,track1,0,1
+Reichweite 100 px,track1,1,1
+Reichweite 100 px,track1,2,1
+Reichweite 100 px,track1,3,2
+Reichweite 100 px,track1,4,2
+Reichweite 100 px,track1,5,2
+Reichweite 100 px,track1,6,1
+Reichweite 100 px,track1,7,3
+Reichweite 100 px,track1,8,1
+Reichweite 100 px,track1,9,2
+Reichweite 100 px,track1,10,1
+Reichweite 100 px,track1,11,1
+Reichweite 100 px,track1,12,2
+Reichweite 100 px,track1,13,1
+Reichweite 100 px,track1,14,1
+Reichweite 100 px,track1,15,1
+Reichweite 100 px,track1,16,1
+Reichweite 100 px,track1,17,2
+Reichweite 100 px,track1,18,2
+Reichweite 100 px,track1,19,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,0,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,1,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,2,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,3,2
+Reichweite 100 px,teststrecken/t1_breit_sanft,4,2
+Reichweite 100 px,teststrecken/t1_breit_sanft,5,2
+Reichweite 100 px,teststrecken/t1_breit_sanft,6,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,7,3
+Reichweite 100 px,teststrecken/t1_breit_sanft,8,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,9,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,10,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,11,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,12,2
+Reichweite 100 px,teststrecken/t1_breit_sanft,13,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,14,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,15,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,16,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,17,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,18,1
+Reichweite 100 px,teststrecken/t1_breit_sanft,19,1
+Reichweite 100 px,teststrecken/t2_normal,0,3
+Reichweite 100 px,teststrecken/t2_normal,1,1
+Reichweite 100 px,teststrecken/t2_normal,2,2
+Reichweite 100 px,teststrecken/t2_normal,3,2
+Reichweite 100 px,teststrecken/t2_normal,4,2
+Reichweite 100 px,teststrecken/t2_normal,5,4
+Reichweite 100 px,teststrecken/t2_normal,6,3
+Reichweite 100 px,teststrecken/t2_normal,7,5
+Reichweite 100 px,teststrecken/t2_normal,8,2
+Reichweite 100 px,teststrecken/t2_normal,9,2
+Reichweite 100 px,teststrecken/t2_normal,10,1
+Reichweite 100 px,teststrecken/t2_normal,11,2
+Reichweite 100 px,teststrecken/t2_normal,12,2
+Reichweite 100 px,teststrecken/t2_normal,13,1
+Reichweite 100 px,teststrecken/t2_normal,14,3
+Reichweite 100 px,teststrecken/t2_normal,15,3
+Reichweite 100 px,teststrecken/t2_normal,16,3
+Reichweite 100 px,teststrecken/t2_normal,17,3
+Reichweite 100 px,teststrecken/t2_normal,18,2
+Reichweite 100 px,teststrecken/t2_normal,19,2
+Reichweite 100 px,teststrecken/t3_schmal,0,4
+Reichweite 100 px,teststrecken/t3_schmal,1,1
+Reichweite 100 px,teststrecken/t3_schmal,2,4
+Reichweite 100 px,teststrecken/t3_schmal,3,6
+Reichweite 100 px,teststrecken/t3_schmal,4,4
+Reichweite 100 px,teststrecken/t3_schmal,5,6
+Reichweite 100 px,teststrecken/t3_schmal,6,4
+Reichweite 100 px,teststrecken/t3_schmal,7,6
+Reichweite 100 px,teststrecken/t3_schmal,8,5
+Reichweite 100 px,teststrecken/t3_schmal,9,5
+Reichweite 100 px,teststrecken/t3_schmal,10,2
+Reichweite 100 px,teststrecken/t3_schmal,11,4
+Reichweite 100 px,teststrecken/t3_schmal,12,5
+Reichweite 100 px,teststrecken/t3_schmal,13,4
+Reichweite 100 px,teststrecken/t3_schmal,14,4
+Reichweite 100 px,teststrecken/t3_schmal,15,4
+Reichweite 100 px,teststrecken/t3_schmal,16,4
+Reichweite 100 px,teststrecken/t3_schmal,17,6
+Reichweite 100 px,teststrecken/t3_schmal,18,2
+Reichweite 100 px,teststrecken/t3_schmal,19,2
+Reichweite 100 px,teststrecken/t4_sehr_schmal,0,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,1,1
+Reichweite 100 px,teststrecken/t4_sehr_schmal,2,4
+Reichweite 100 px,teststrecken/t4_sehr_schmal,3,2
+Reichweite 100 px,teststrecken/t4_sehr_schmal,4,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,5,6
+Reichweite 100 px,teststrecken/t4_sehr_schmal,6,4
+Reichweite 100 px,teststrecken/t4_sehr_schmal,7,4
+Reichweite 100 px,teststrecken/t4_sehr_schmal,8,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,9,21
+Reichweite 100 px,teststrecken/t4_sehr_schmal,10,5
+Reichweite 100 px,teststrecken/t4_sehr_schmal,11,2
+Reichweite 100 px,teststrecken/t4_sehr_schmal,12,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,13,2
+Reichweite 100 px,teststrecken/t4_sehr_schmal,14,4
+Reichweite 100 px,teststrecken/t4_sehr_schmal,15,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,16,3
+Reichweite 100 px,teststrecken/t4_sehr_schmal,17,7
+Reichweite 100 px,teststrecken/t4_sehr_schmal,18,9
+Reichweite 100 px,teststrecken/t4_sehr_schmal,19,4
+Reichweite 100 px,teststrecken/t5_kurvig,0,4
+Reichweite 100 px,teststrecken/t5_kurvig,1,2
+Reichweite 100 px,teststrecken/t5_kurvig,2,4
+Reichweite 100 px,teststrecken/t5_kurvig,3,3
+Reichweite 100 px,teststrecken/t5_kurvig,4,5
+Reichweite 100 px,teststrecken/t5_kurvig,5,4
+Reichweite 100 px,teststrecken/t5_kurvig,6,4
+Reichweite 100 px,teststrecken/t5_kurvig,7,4
+Reichweite 100 px,teststrecken/t5_kurvig,8,3
+Reichweite 100 px,teststrecken/t5_kurvig,9,4
+Reichweite 100 px,teststrecken/t5_kurvig,10,3
+Reichweite 100 px,teststrecken/t5_kurvig,11,2
+Reichweite 100 px,teststrecken/t5_kurvig,12,4
+Reichweite 100 px,teststrecken/t5_kurvig,13,2
+Reichweite 100 px,teststrecken/t5_kurvig,14,5
+Reichweite 100 px,teststrecken/t5_kurvig,15,4
+Reichweite 100 px,teststrecken/t5_kurvig,16,4
+Reichweite 100 px,teststrecken/t5_kurvig,17,4
+Reichweite 100 px,teststrecken/t5_kurvig,18,4
+Reichweite 100 px,teststrecken/t5_kurvig,19,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,0,5
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,1,1
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,2,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,3,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,4,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,5,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,6,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,7,5
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,8,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,9,6
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,10,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,11,2
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,12,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,13,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,14,2
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,15,4
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,16,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,17,9
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,18,3
+Reichweite 100 px,teststrecken/t6_schmal_kurvig,19,2
+Reichweite 300 px,track1,0,1
+Reichweite 300 px,track1,1,1
+Reichweite 300 px,track1,2,1
+Reichweite 300 px,track1,3,2
+Reichweite 300 px,track1,4,3
+Reichweite 300 px,track1,5,3
+Reichweite 300 px,track1,6,3
+Reichweite 300 px,track1,7,3
+Reichweite 300 px,track1,8,2
+Reichweite 300 px,track1,9,3
+Reichweite 300 px,track1,10,3
+Reichweite 300 px,track1,11,1
+Reichweite 300 px,track1,12,4
+Reichweite 300 px,track1,13,3
+Reichweite 300 px,track1,14,2
+Reichweite 300 px,track1,15,2
+Reichweite 300 px,track1,16,1
+Reichweite 300 px,track1,17,1
+Reichweite 300 px,track1,18,2
+Reichweite 300 px,track1,19,4
+Reichweite 300 px,teststrecken/t1_breit_sanft,0,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,1,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,2,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,3,2
+Reichweite 300 px,teststrecken/t1_breit_sanft,4,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,5,3
+Reichweite 300 px,teststrecken/t1_breit_sanft,6,2
+Reichweite 300 px,teststrecken/t1_breit_sanft,7,3
+Reichweite 300 px,teststrecken/t1_breit_sanft,8,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,9,3
+Reichweite 300 px,teststrecken/t1_breit_sanft,10,2
+Reichweite 300 px,teststrecken/t1_breit_sanft,11,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,12,2
+Reichweite 300 px,teststrecken/t1_breit_sanft,13,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,14,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,15,2
+Reichweite 300 px,teststrecken/t1_breit_sanft,16,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,17,1
+Reichweite 300 px,teststrecken/t1_breit_sanft,18,3
+Reichweite 300 px,teststrecken/t1_breit_sanft,19,2
+Reichweite 300 px,teststrecken/t2_normal,0,10
+Reichweite 300 px,teststrecken/t2_normal,1,4
+Reichweite 300 px,teststrecken/t2_normal,2,10
+Reichweite 300 px,teststrecken/t2_normal,3,10
+Reichweite 300 px,teststrecken/t2_normal,4,11
+Reichweite 300 px,teststrecken/t2_normal,5,10
+Reichweite 300 px,teststrecken/t2_normal,6,4
+Reichweite 300 px,teststrecken/t2_normal,7,10
+Reichweite 300 px,teststrecken/t2_normal,8,12
+Reichweite 300 px,teststrecken/t2_normal,9,7
+Reichweite 300 px,teststrecken/t2_normal,10,4
+Reichweite 300 px,teststrecken/t2_normal,11,6
+Reichweite 300 px,teststrecken/t2_normal,12,7
+Reichweite 300 px,teststrecken/t2_normal,13,10
+Reichweite 300 px,teststrecken/t2_normal,14,5
+Reichweite 300 px,teststrecken/t2_normal,15,10
+Reichweite 300 px,teststrecken/t2_normal,16,7
+Reichweite 300 px,teststrecken/t2_normal,17,7
+Reichweite 300 px,teststrecken/t2_normal,18,10
+Reichweite 300 px,teststrecken/t2_normal,19,9
+Reichweite 300 px,teststrecken/t3_schmal,0,15
+Reichweite 300 px,teststrecken/t3_schmal,1,15
+Reichweite 300 px,teststrecken/t3_schmal,2,11
+Reichweite 300 px,teststrecken/t3_schmal,3,10
+Reichweite 300 px,teststrecken/t3_schmal,4,13
+Reichweite 300 px,teststrecken/t3_schmal,5,0
+Reichweite 300 px,teststrecken/t3_schmal,6,0
+Reichweite 300 px,teststrecken/t3_schmal,7,24
+Reichweite 300 px,teststrecken/t3_schmal,8,32
+Reichweite 300 px,teststrecken/t3_schmal,9,0
+Reichweite 300 px,teststrecken/t3_schmal,10,34
+Reichweite 300 px,teststrecken/t3_schmal,11,17
+Reichweite 300 px,teststrecken/t3_schmal,12,7
+Reichweite 300 px,teststrecken/t3_schmal,13,7
+Reichweite 300 px,teststrecken/t3_schmal,14,8
+Reichweite 300 px,teststrecken/t3_schmal,15,9
+Reichweite 300 px,teststrecken/t3_schmal,16,16
+Reichweite 300 px,teststrecken/t3_schmal,17,15
+Reichweite 300 px,teststrecken/t3_schmal,18,35
+Reichweite 300 px,teststrecken/t3_schmal,19,9
+Reichweite 300 px,teststrecken/t4_sehr_schmal,0,9
+Reichweite 300 px,teststrecken/t4_sehr_schmal,1,20
+Reichweite 300 px,teststrecken/t4_sehr_schmal,2,10
+Reichweite 300 px,teststrecken/t4_sehr_schmal,3,10
+Reichweite 300 px,teststrecken/t4_sehr_schmal,4,19
+Reichweite 300 px,teststrecken/t4_sehr_schmal,5,22
+Reichweite 300 px,teststrecken/t4_sehr_schmal,6,34
+Reichweite 300 px,teststrecken/t4_sehr_schmal,7,15
+Reichweite 300 px,teststrecken/t4_sehr_schmal,8,15
+Reichweite 300 px,teststrecken/t4_sehr_schmal,9,0
+Reichweite 300 px,teststrecken/t4_sehr_schmal,10,14
+Reichweite 300 px,teststrecken/t4_sehr_schmal,11,16
+Reichweite 300 px,teststrecken/t4_sehr_schmal,12,0
+Reichweite 300 px,teststrecken/t4_sehr_schmal,13,15
+Reichweite 300 px,teststrecken/t4_sehr_schmal,14,8
+Reichweite 300 px,teststrecken/t4_sehr_schmal,15,0
+Reichweite 300 px,teststrecken/t4_sehr_schmal,16,18
+Reichweite 300 px,teststrecken/t4_sehr_schmal,17,28
+Reichweite 300 px,teststrecken/t4_sehr_schmal,18,11
+Reichweite 300 px,teststrecken/t4_sehr_schmal,19,12
+Reichweite 300 px,teststrecken/t5_kurvig,0,9
+Reichweite 300 px,teststrecken/t5_kurvig,1,7
+Reichweite 300 px,teststrecken/t5_kurvig,2,5
+Reichweite 300 px,teststrecken/t5_kurvig,3,8
+Reichweite 300 px,teststrecken/t5_kurvig,4,6
+Reichweite 300 px,teststrecken/t5_kurvig,5,9
+Reichweite 300 px,teststrecken/t5_kurvig,6,9
+Reichweite 300 px,teststrecken/t5_kurvig,7,12
+Reichweite 300 px,teststrecken/t5_kurvig,8,8
+Reichweite 300 px,teststrecken/t5_kurvig,9,11
+Reichweite 300 px,teststrecken/t5_kurvig,10,7
+Reichweite 300 px,teststrecken/t5_kurvig,11,6
+Reichweite 300 px,teststrecken/t5_kurvig,12,12
+Reichweite 300 px,teststrecken/t5_kurvig,13,9
+Reichweite 300 px,teststrecken/t5_kurvig,14,12
+Reichweite 300 px,teststrecken/t5_kurvig,15,6
+Reichweite 300 px,teststrecken/t5_kurvig,16,6
+Reichweite 300 px,teststrecken/t5_kurvig,17,7
+Reichweite 300 px,teststrecken/t5_kurvig,18,9
+Reichweite 300 px,teststrecken/t5_kurvig,19,9
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,0,11
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,1,6
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,2,8
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,3,35
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,4,8
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,5,7
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,6,5
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,7,10
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,8,9
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,9,30
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,10,8
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,11,7
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,12,15
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,13,9
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,14,13
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,15,24
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,16,11
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,17,31
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,18,10
+Reichweite 300 px,teststrecken/t6_schmal_kurvig,19,7
+7 Abstaende (alle 30 Grad),track1,0,2
+7 Abstaende (alle 30 Grad),track1,1,1
+7 Abstaende (alle 30 Grad),track1,2,2
+7 Abstaende (alle 30 Grad),track1,3,2
+7 Abstaende (alle 30 Grad),track1,4,1
+7 Abstaende (alle 30 Grad),track1,5,1
+7 Abstaende (alle 30 Grad),track1,6,2
+7 Abstaende (alle 30 Grad),track1,7,1
+7 Abstaende (alle 30 Grad),track1,8,1
+7 Abstaende (alle 30 Grad),track1,9,1
+7 Abstaende (alle 30 Grad),track1,10,1
+7 Abstaende (alle 30 Grad),track1,11,1
+7 Abstaende (alle 30 Grad),track1,12,2
+7 Abstaende (alle 30 Grad),track1,13,1
+7 Abstaende (alle 30 Grad),track1,14,2
+7 Abstaende (alle 30 Grad),track1,15,1
+7 Abstaende (alle 30 Grad),track1,16,1
+7 Abstaende (alle 30 Grad),track1,17,2
+7 Abstaende (alle 30 Grad),track1,18,1
+7 Abstaende (alle 30 Grad),track1,19,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,0,2
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,1,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,2,2
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,3,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,4,2
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,5,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,6,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,7,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,8,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,9,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,10,2
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,11,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,12,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,13,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,14,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,15,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,16,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,17,2
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,18,1
+7 Abstaende (alle 30 Grad),teststrecken/t1_breit_sanft,19,1
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,0,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,1,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,2,2
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,3,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,4,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,5,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,6,5
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,7,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,8,4
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,9,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,10,2
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,11,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,12,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,13,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,14,2
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,15,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,16,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,17,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,18,3
+7 Abstaende (alle 30 Grad),teststrecken/t2_normal,19,3
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,0,3
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,1,8
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,2,11
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,3,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,4,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,5,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,6,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,7,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,8,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,9,7
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,10,3
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,11,8
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,12,5
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,13,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,14,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,15,6
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,16,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,17,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,18,4
+7 Abstaende (alle 30 Grad),teststrecken/t3_schmal,19,3
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,0,2
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,1,12
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,2,5
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,3,6
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,4,4
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,5,7
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,6,3
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,7,4
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,8,4
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,9,8
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,10,3
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,11,4
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,12,6
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,13,5
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,14,3
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,15,2
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,16,2
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,17,5
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,18,3
+7 Abstaende (alle 30 Grad),teststrecken/t4_sehr_schmal,19,3
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,0,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,1,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,2,4
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,3,6
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,4,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,5,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,6,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,7,8
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,8,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,9,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,10,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,11,6
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,12,4
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,13,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,14,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,15,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,16,6
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,17,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,18,5
+7 Abstaende (alle 30 Grad),teststrecken/t5_kurvig,19,5
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,0,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,1,4
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,2,5
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,3,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,4,9
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,5,8
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,6,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,7,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,8,3
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,9,6
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,10,10
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,11,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,12,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,13,8
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,14,2
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,15,9
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,16,6
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,17,7
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,18,6
+7 Abstaende (alle 30 Grad),teststrecken/t6_schmal_kurvig,19,6
+ohne Gas (festes Tempo),track1,0,2
+ohne Gas (festes Tempo),track1,1,3
+ohne Gas (festes Tempo),track1,2,1
+ohne Gas (festes Tempo),track1,3,1
+ohne Gas (festes Tempo),track1,4,2
+ohne Gas (festes Tempo),track1,5,2
+ohne Gas (festes Tempo),track1,6,1
+ohne Gas (festes Tempo),track1,7,2
+ohne Gas (festes Tempo),track1,8,1
+ohne Gas (festes Tempo),track1,9,1
+ohne Gas (festes Tempo),track1,10,1
+ohne Gas (festes Tempo),track1,11,3
+ohne Gas (festes Tempo),track1,12,2
+ohne Gas (festes Tempo),track1,13,1
+ohne Gas (festes Tempo),track1,14,2
+ohne Gas (festes Tempo),track1,15,2
+ohne Gas (festes Tempo),track1,16,3
+ohne Gas (festes Tempo),track1,17,1
+ohne Gas (festes Tempo),track1,18,1
+ohne Gas (festes Tempo),track1,19,2
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,0,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,1,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,2,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,3,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,4,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,5,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,6,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,7,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,8,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,9,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,10,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,11,2
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,12,2
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,13,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,14,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,15,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,16,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,17,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,18,1
+ohne Gas (festes Tempo),teststrecken/t1_breit_sanft,19,1
+ohne Gas (festes Tempo),teststrecken/t2_normal,0,3
+ohne Gas (festes Tempo),teststrecken/t2_normal,1,6
+ohne Gas (festes Tempo),teststrecken/t2_normal,2,5
+ohne Gas (festes Tempo),teststrecken/t2_normal,3,6
+ohne Gas (festes Tempo),teststrecken/t2_normal,4,3
+ohne Gas (festes Tempo),teststrecken/t2_normal,5,7
+ohne Gas (festes Tempo),teststrecken/t2_normal,6,3
+ohne Gas (festes Tempo),teststrecken/t2_normal,7,6
+ohne Gas (festes Tempo),teststrecken/t2_normal,8,4
+ohne Gas (festes Tempo),teststrecken/t2_normal,9,1
+ohne Gas (festes Tempo),teststrecken/t2_normal,10,6
+ohne Gas (festes Tempo),teststrecken/t2_normal,11,5
+ohne Gas (festes Tempo),teststrecken/t2_normal,12,7
+ohne Gas (festes Tempo),teststrecken/t2_normal,13,4
+ohne Gas (festes Tempo),teststrecken/t2_normal,14,10
+ohne Gas (festes Tempo),teststrecken/t2_normal,15,7
+ohne Gas (festes Tempo),teststrecken/t2_normal,16,7
+ohne Gas (festes Tempo),teststrecken/t2_normal,17,6
+ohne Gas (festes Tempo),teststrecken/t2_normal,18,4
+ohne Gas (festes Tempo),teststrecken/t2_normal,19,2
+ohne Gas (festes Tempo),teststrecken/t3_schmal,0,7
+ohne Gas (festes Tempo),teststrecken/t3_schmal,1,20
+ohne Gas (festes Tempo),teststrecken/t3_schmal,2,7
+ohne Gas (festes Tempo),teststrecken/t3_schmal,3,4
+ohne Gas (festes Tempo),teststrecken/t3_schmal,4,15
+ohne Gas (festes Tempo),teststrecken/t3_schmal,5,9
+ohne Gas (festes Tempo),teststrecken/t3_schmal,6,5
+ohne Gas (festes Tempo),teststrecken/t3_schmal,7,9
+ohne Gas (festes Tempo),teststrecken/t3_schmal,8,7
+ohne Gas (festes Tempo),teststrecken/t3_schmal,9,8
+ohne Gas (festes Tempo),teststrecken/t3_schmal,10,7
+ohne Gas (festes Tempo),teststrecken/t3_schmal,11,10
+ohne Gas (festes Tempo),teststrecken/t3_schmal,12,10
+ohne Gas (festes Tempo),teststrecken/t3_schmal,13,14
+ohne Gas (festes Tempo),teststrecken/t3_schmal,14,9
+ohne Gas (festes Tempo),teststrecken/t3_schmal,15,18
+ohne Gas (festes Tempo),teststrecken/t3_schmal,16,12
+ohne Gas (festes Tempo),teststrecken/t3_schmal,17,11
+ohne Gas (festes Tempo),teststrecken/t3_schmal,18,7
+ohne Gas (festes Tempo),teststrecken/t3_schmal,19,7
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,0,3
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,1,8
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,2,6
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,3,11
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,4,12
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,5,16
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,6,10
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,7,7
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,8,7
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,9,4
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,10,8
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,11,13
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,12,7
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,13,17
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,14,10
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,15,10
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,16,11
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,17,8
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,18,7
+ohne Gas (festes Tempo),teststrecken/t4_sehr_schmal,19,5
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,0,5
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,1,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,2,5
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,3,11
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,4,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,5,9
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,6,7
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,7,7
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,8,7
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,9,7
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,10,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,11,9
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,12,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,13,6
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,14,11
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,15,9
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,16,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,17,8
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,18,7
+ohne Gas (festes Tempo),teststrecken/t5_kurvig,19,5
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,0,4
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,1,15
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,2,15
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,3,12
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,4,22
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,5,8
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,6,12
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,7,13
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,8,10
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,9,5
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,10,14
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,11,13
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,12,15
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,13,8
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,14,6
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,15,13
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,16,7
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,17,9
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,18,9
+ohne Gas (festes Tempo),teststrecken/t6_schmal_kurvig,19,23

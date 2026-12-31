@@ -3,6 +3,8 @@
     python messung_varianten.py            alle Varianten, messdaten/varianten.csv
     python messung_varianten.py auswerten  Tabelle aus der CSV
     python messung_varianten.py strecken   Gegenprobe auf anderen Strecken, messdaten/varianten_strecken.csv
+    python messung_varianten.py kontrolle  Reichweite oder Zahlengroesse? messdaten/varianten_kontrolle.csv
+    python messung_varianten.py station2   Reichweite beim Lernen aus Beispielen, messdaten/varianten_station2.csv
 
 Vor dem Messen festgelegt: je Variante 30 Laeufe (Zufallsstarts 0 bis 29, fuer alle Varianten dieselben), 40 Versuche auf
 track2. Hauptwert: Versuch der ersten ganzen Runde. Dazu: beste Rundenzeit und Runden des besten Netzes auf 7 unbekannten
@@ -28,7 +30,9 @@ LAEUFE, VERSUCHE = 30, 40
 DATEI = "messdaten/varianten.csv"
 DATEI_STRECKEN = "messdaten/varianten_strecken.csv"
 GEGENPROBE = ["wie im Spiel", "Reichweite 100 px", "Reichweite 300 px", "7 Abstaende (alle 30 Grad)", "ohne Gas (festes Tempo)"]
-BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50}
+BASIS = {"winkel": [-90, -45, 0, 45, 90], "reichweite": 200, "gas": True, "autos": 50, "faktor": 1}
+# Kontrolle: Eine kurze Reichweite macht die Zahlen ins Netz auch groesser (Abstand / Reichweite). Was davon wirkt?
+KONTROLLE = {"200 px, Werte verdoppelt": {"faktor": 2}, "100 px, Werte halbiert": {"reichweite": 100, "faktor": 0.5}}
 VARIANTEN = {
     "wie im Spiel": {},
     "3 Abstaende (-45, 0, 45)": {"winkel": [-45, 0, 45]},
@@ -44,7 +48,7 @@ VARIANTEN = {
 
 def _aufbauen(name, strecke):
     """Werte der Variante setzen und die Strecke laden. Gibt (train, sim, neat, config) zurueck."""
-    w = dict(BASIS, **VARIANTEN[name])
+    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE}[name])
     sys.argv = [sys.argv[0], "--headless"]
     import neat
     import sim
@@ -53,6 +57,13 @@ def _aufbauen(name, strecke):
     sim.SENSOR_WINKEL[:] = w["winkel"]
     sim.SENSOR_REICHWEITE = w["reichweite"]
     train.DATEI = os.devnull
+    if w["faktor"] != 1:
+        messen_ohne = sim.Auto.messe_sensoren
+
+        def skaliert(auto):
+            auto.sensoren = [x * w["faktor"] for x in messen_ohne(auto)]
+            return auto.sensoren
+        sim.Auto.messe_sensoren = skaliert
     text = open("config-neat.txt", encoding="utf-8").read()
     for schluessel, wert in (("pop_size", w["autos"]), ("num_inputs", len(w["winkel"])), ("num_outputs", 2 if w["gas"] else 1)):
         text, n = re.subn(rf"(?m)^({schluessel}\s*=\s*)\S+", rf"\g<1>{wert}", text)
@@ -145,6 +156,47 @@ def strecken():
         print(f"{v} | Median je Strecke {je} | nie {nie} von {20 * len(je)}")
 
 
+def kontrolle():
+    auftraege = [(n, s) for n in KONTROLLE for s in range(LAEUFE)]
+    with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool:
+        zeilen = pool.map(_lauf, auftraege, chunksize=1)
+    with open("messdaten/varianten_kontrolle.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, zeilen[0].keys())
+        w.writeheader()
+        w.writerows(zeilen)
+    for n in KONTROLLE:
+        t = [z for z in zeilen if z["variante"] == n]
+        print(n, "| Median", statistics.median(z["versuch_erste_runde"] or math.inf for z in t),
+              "| nie", sum(not z["versuch_erste_runde"] for z in t), "| fremde", sum(z["fremde_runden"] for z in t))
+
+
+def _beispiele(auftrag):
+    reichweite, strecke, weise, lauf = auftrag
+    sys.argv = [sys.argv[0]]
+    import random
+    import sim
+    sim.SENSOR_REICHWEITE = reichweite
+    import messung_mensch as M
+    s = M.Strecke(strecke)
+    fahrten = M.fahre(s, M.Mensch(s, random.Random(lauf), **M.FAHRWEISEN[weise]), 1800)
+    a = M.teste(M.lerne([(fahrten, 1)], lauf + 1, **M.JETZT), s)
+    return {"reichweite": reichweite, "strecke": strecke, "fahrweise": weise, "lauf": lauf, "runde": int(a.runde_fertig)}
+
+
+def station2():
+    import messung_mensch as M
+    auftraege = [(r, s, f, lauf) for r in (100, 200, 300) for s in M.STRECKEN for f in M.FAHRWEISEN for lauf in range(20)]
+    with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool:
+        zeilen = pool.map(_beispiele, auftraege, chunksize=1)
+    with open("messdaten/varianten_station2.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, zeilen[0].keys())
+        w.writeheader()
+        w.writerows(zeilen)
+    for r in (100, 200, 300):
+        t = [z["runde"] for z in zeilen if z["reichweite"] == r]
+        print(f"Reichweite {r} px: {sum(t)}/{len(t)} Runden")
+
+
 def vorzeichentest(besser, schlechter):
     """Zweiseitiger Vorzeichentest fuer gepaarte Laeufe (Gleichstaende zaehlen nicht)."""
     n, k = besser + schlechter, min(besser, schlechter)
@@ -170,4 +222,4 @@ def auswerten():
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    {"auswerten": auswerten, "strecken": strecken}.get((sys.argv[1:] or [""])[0], messen)()
+    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2}.get((sys.argv[1:] or [""])[0], messen)()
