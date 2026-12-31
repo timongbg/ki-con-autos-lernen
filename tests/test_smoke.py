@@ -512,4 +512,4 @@ def test_ueben_haelt_die_gewaehlte_kurve():
     nr = len(train.strecke.checkpoints) - 3
     assert beispiele.uebernahmen(Geradeaus(), train.strecke, nr) == []
     starts = beispiele.schiefe_starts(train.strecke, nr)
-    assert len(starts) == 4 and all(a.cp_gesamt == nr for a in starts)
+    assert len(starts) == 4 and all(a.naechster_cp == nr for a in starts)
