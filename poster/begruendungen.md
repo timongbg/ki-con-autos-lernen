@@ -38,7 +38,7 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 | Kurve bis Versuch 40, Spiel stoppt nach 30 | 29 von 30 Läufen schaffen die Runde bis Versuch 21, einer in 40 nie. Rot ist der Median | `lernkurve` |
 | 240 Siege | 60 Paare mal 4 Zeiten (30 s, 1, 2, 3 min). Sieg heißt: weiter gekommen. Bei 4 und 5 min je 59 von 60. Die anderen Zeilen: NEAT mit 20 Versuchen (63 min) gegen 30 s | `messung_mensch.py fair`, `duell` |
 | Nur Linkskurven geübt | rechts 0 von 30, mit beiden Richtungen 23 von 30. Auch links schaffen es nur 22 | `station3_einseitig.csv` |
-| Rot und Grün in einem Bild | im Spiel fahren sie nacheinander, das Bild zeigt beide Spuren zum Vergleich | Gestaltung |
+| Rot und Grün in einem Bild | im Spiel fahren erst acht rote, dann acht grüne Autos. Das Bild zeigt je eine Spur zum Vergleich, das Kreuz markiert den Crash | Gestaltung |
 | Drei von vier Experimenten | „Auge zu“ zeigt einen Sensorausfall an einem ausgesuchten Netz, darum keine Zahl auf dem Poster | `messungen.md` |
 | Zeitraffer | sechsfaches Tempo, gerechnet wird dasselbe. Gezeichnet wird jedes 6. Bild, das Eltern-Bild entfällt | `train.py` |
 | Linien im Netz | Auf dem Poster: Dicke = Stärke des Gewichts, Vorzeichen nicht gezeigt (im Spiel: Blau verstärkt, Orange hemmt). Rot beim Kind: mindestens 0,05 anders als A | `eltern.py` |
@@ -57,3 +57,4 @@ In 1173 von 1200 gemessenen Generationen gab es nur eine Art.
 - **„Ist das Netz aus Beispielen auf fremden Strecken immer besser?“** Nein. In 34 von 60 Paaren schafft es mehr fremde Strecken, in 14 gleich viele, in 12 weniger. Auf der breiten, sanften Strecke liegt NEAT vorn (58 zu 56 von 60), auf der kurvigen das Netz (60 zu 31). Kein Signifikanztest.
 - **„Verraten die Checkpoints nicht schon die Lösung?“** Zum Teil. Sie liegen auf der Mittellinie und belohnen den Weg, das ist Vorwissen. Das Netz sieht sie nicht, es bekommt nur 5 Abstände. Nur Punkte für die ganze Runde: nicht gemessen.
 - **„Wäre Deep RL wie PPO besser, und ginge das mit echten Autos?“** Beides nicht gemessen. Die Simulation ist einfach: keine Trägheit, kein Rutschen, kein Sensorrauschen, keine anderen Autos. Die Ergebnisse gelten nur für dieses Spiel.
+- **„Im Spiel steht 0 von 8, auf dem Poster 0 von 30. Was stimmt?“** Beides. Im Spiel fährt ein Netz acht Autos, leicht verschieden aufgestellt. Auf dem Poster sind es 30 einzeln trainierte Netze.
