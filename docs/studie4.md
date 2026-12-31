@@ -1,6 +1,6 @@
 # 100 Strecken in vier Stufen
 
-Stand 31.12.2026. Plan: [studiendesign.md](studiendesign.md). Je 25 erzeugte Strecken (`studie4/`), Straßenbreite normal, je 10 Zufallsstarts, Grenze 40 Versuche, 50 Autos je Versuch. Hypothese vorher: Je höher die Stufe, desto später die erste Runde. "Ohne Lernen": in jedem Versuch 50 neue Netze mit den Anfangsgewichten von NEAT.
+Stand 31.12.2026. Plan: [studiendesign.md](studiendesign.md). Je 25 erzeugte Strecken (`studie4/`), Straßenbreite normal, je 30 Zufallsstarts, Grenze 40 Versuche, 50 Autos je Versuch. Hypothese vorher: Je höher die Stufe, desto später die erste Runde. "Ohne Lernen": in jedem Versuch 50 neue Netze mit den Anfangsgewichten von NEAT.
 
 | Stufe | Wechsel links/rechts | engster Radius | Länge (Median) |
 |---|---|---|---|
@@ -9,16 +9,18 @@ Stand 31.12.2026. Plan: [studiendesign.md](studiendesign.md). Je 25 erzeugte Str
 | schwer | 6 bis 8 | 50 bis 59 px | 1867 px |
 | sehr schwer | 10 bis 12 | 37 bis 47 px | 1894 px |
 
+Gemessen mit dem Spielstand a1a7cb9 (alte Standardwerte für Station 1). Spätere Standardwerte geben andere Zahlen.
+
 ## Ergebnis
 
-Erst je Strecke der Median über 10 Läufe, dann der Median über 25 Strecken.
+Erst je Strecke der Median über 30 Läufe, dann der Median über 25 Strecken.
 
 | Stufe | NEAT: Versuch | NEAT: gelöst | NEAT: in Versuch 1 | ohne Lernen: Versuch | ohne Lernen: gelöst | ohne Lernen: in Versuch 1 |
 |---|---|---|---|---|---|---|
-| leicht | 1 | 100 % | 82 % | 1 | 100 % | 83 % |
-| mittel | 3 | 100 % | 12 % | 15,5 | 74 % | 14 % |
-| schwer | 4 | 100 % | 2 % | über 40 | 37 % | 3 % |
-| sehr schwer | 6 | 100 % | 1 % | über 40 | 6 % | 0 % |
+| leicht | 1 | 100 % | 82 % | 1 | 100 % | 81 % |
+| mittel | 3 | 100 % | 13 % | 14 | 76 % | 13 % |
+| schwer | 4 | 100 % | 2 % | über 40 | 35 % | 2 % |
+| sehr schwer | 6 | 100 % | 0 % | über 40 | 5 % | 0 % |
 
 ![Versuch der ersten Runde je Stufe](studie4.png)
 
@@ -28,7 +30,7 @@ Erst je Strecke der Median über 10 Läufe, dann der Median über 25 Strecken.
 
 ## Gegenprobe: größere Anfangsgewichte (`messung_breit_start.py`, `messdaten/studie4_breit.csv`)
 
-Gleiche 100 Strecken, gleiche Zufallsstarts, andere Streuung der Anfangsgewichte (die Mutation blieb gleich). In den CSV-Dateien heißt 0: nicht gelöst. Auf der Teststrecke (`track2`, 30 Starts) mit Streuung 1,0: NEAT 5, ohne Lernen 5; mit 2,0: NEAT 4, ohne Lernen 2. Median-Versuch der ersten Runde.
+Gleiche 100 Strecken, je 10 Zufallsstarts (die ersten 10 der Hauptmessung), andere Streuung der Anfangsgewichte (die Mutation blieb gleich). In den CSV-Dateien heißt 0: nicht gelöst. Auf der Teststrecke (`track2`, 30 Starts) mit Streuung 1,0: NEAT 5, ohne Lernen 5; mit 2,0: NEAT 4, ohne Lernen 2. Median-Versuch der ersten Runde.
 
 | Streuung | Verfahren | leicht | mittel | schwer | sehr schwer |
 |---|---|---|---|---|---|

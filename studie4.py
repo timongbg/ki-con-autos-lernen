@@ -1,7 +1,7 @@
 """4 x 25 Strecken: Ab welchem Versuch schafft NEAT die erste ganze Runde, und wie weit kommt man ohne Lernen?
 
     python studie4.py erzeugen    je 25 Strecken in vier Stufen (studie4/), jedes Mal dieselben
-    python studie4.py messen      jede Strecke mit 10 Zufallsstarts, mit NEAT und ohne Lernen (messdaten/studie4.csv)
+    python studie4.py messen      jede Strecke mit 30 Zufallsstarts, mit NEAT und ohne Lernen (messdaten/studie4.csv)
     python studie4.py             Auswertung je Stufe und Bild docs/studie4.png (braucht matplotlib)
 
 Die Stufen sind vor der Messung an der Form festgelegt (docs/studiendesign.md): Wechsel links/rechts und Radius der
@@ -21,7 +21,7 @@ import studie
 import studie_auswertung as A
 
 ORDNER, DATEI = "studie4", "messdaten/studie4.csv"
-ANZAHL, STARTS, GRENZE = 25, 10, 40
+ANZAHL, STARTS, GRENZE = 25, 30, 40
 #         Name            Wechsel    Radius in px
 STUFEN = {"leicht":       ((0, 0),   (75, 999)),
           "mittel":       ((2, 4),   (60, 75)),
