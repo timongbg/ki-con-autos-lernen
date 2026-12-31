@@ -94,7 +94,7 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 
 | Frage | Ergebnis |
 |---|---|
-| Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 30 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde |
+| Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 30 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde auf der Teststrecke. Auf leichteren Strecken kommt das vor ([docs/studie.md](docs/studie.md)) |
 | Wann klappt in Station 1 die erste ganze Runde? | auf unserer Teststrecke nach 6 bis 21 Versuchen, Median 9 (29 von 30 Läufen, einer schaffte es in 40 Versuchen nicht) |
 | Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 37, nach 200 Lernrunden 59 |

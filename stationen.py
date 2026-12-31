@@ -73,7 +73,7 @@ EINFUEHRUNG_FACH = {
 
 LEKTION = {
     1: ("Eine KI kann ohne Beispiele lernen.",
-        ["Versuch 1 ist reiner Zufall. Fast immer fliegen alle raus.",
+        ["Versuch 1 ist reiner Zufall. Meist fliegen alle raus.",
          "Die besten bekommen Kinder: gemischt und leicht verändert.",
          "So bleibt erhalten, was klappt. Jeder Versuch sind 50 Fahrten.",
          "Das Netz lernt eine Regel: Bei welchem Abstand wohin lenken?",
@@ -647,8 +647,8 @@ def versuche_ende(erste, maximal):
                Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40))]
     if erste == 1:
         saetze = ["Die erste ganze Runde gelang schon in Versuch 1.",
-                  "Das war Glück: Die Strecke ist so leicht, dass eines von 50 zufälligen Gehirnen schon passend lenkte.",
-                  "Male engere Kurven, dann muss die KI wirklich lernen."]
+                  "Das war Glück: Die Strecke ist so leicht, dass mindestens eines von 50 Zufallsgehirnen schon passend lenkte.",
+                  "Male Links- und Rechtskurven, dann reicht Zufall selten."]
     elif erste:
         saetze = [f"Die erste ganze Runde gelang in Versuch {erste}.",
                   f"Das sind {erste} mal 50 = {erste * 50} Fahrten, bis ein Gehirn gut genug war.",

@@ -850,8 +850,8 @@ def zeichne_streifen(titel, genom, config, best, live):
         zeilen = ["Warum werden sie besser?", "Nur die besten bekommen Kinder: zwei",
                   "Gehirne gemischt, leicht verändert.", "Was hilft, bleibt erhalten."]
     elif rundenzeiten and rundenzeiten[0] is not None and len(verlauf) <= 5:
-        zeilen = ["Schon im 1. Versuch eine Runde", "Reines Glück bei leichter Strecke: Eines von",
-                  "50 Zufallsgehirnen lenkte schon passend.", "Mit engeren Kurven muss die KI lernen."]
+        zeilen = ["Schon im 1. Versuch eine Runde", "Glück bei leichter Strecke: Mindestens eines",
+                  "von 50 Zufallsgehirnen lenkte schon passend.", "Mit Links- und Rechtskurven muss sie lernen."]
     else:
         zeilen = ["Warum klappt die ganze Runde?", "Das Gehirn speichert keine Strecke, nur eine",
                   "Regel: Was tun bei welchem Abstand?", "Die hilft oft auch in der nächsten Kurve."]

@@ -50,7 +50,9 @@ Versuche bis zur ersten ganzen Runde, Median. Die Mittellinie ist jeweils diesel
 
 ### Zufallsnetze ohne Lernen (`lerntempo`)
 
-0 von 2000 zufälligen Startnetzen schaffen die Runde. Mit den alten Startwerten waren es 4 von 2000.
+0 von 2000 zufälligen Startnetzen schaffen die Runde auf unserer Teststrecke. Mit den alten Startwerten waren es 4 von 2000.
+Auf leichteren Strecken ist das anders: Auf 30 Zufallsstrecken gelang die Runde in 73 von 300 Läufen schon in Versuch 1
+([`studie.md`](studie.md)).
 
 ### Wartezeit für Zuschauer (`dauer`, 10 Läufe)
 

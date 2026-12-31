@@ -3,6 +3,14 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Aussagen an die Streckenstudie angepasst
+
+- Die Studie zeigt, dass auf leichten Strecken Versuch 1 oft schon eine Runde schafft. Die Texte im Spiel sagen jetzt
+  „meist“ statt „fast immer“ und „mindestens eines von 50“. Statt engerer Kurven empfehlen sie Links- und Rechtskurven,
+  weil die Wirkung enger Kurven nicht getrennt belegt ist.
+- `studie.md`: Anteil in Versuch 1 nach Richtungswechseln getrennt, Kennwerte als nicht vorab registriert bezeichnet,
+  Grenzen genauer.
+
 ## 31.12.2026: Stolperstellen für Besucher
 
 Gefunden beim Durchspielen aller Stationen mit programmierten Eingaben (nicht mit echten Besuchern).
