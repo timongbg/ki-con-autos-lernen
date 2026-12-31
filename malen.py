@@ -165,7 +165,7 @@ def zeichne():
             if e.type == pygame.KEYDOWN and e.key == pygame.K_BACKSPACE:
                 return None
             if e.type == pygame.KEYDOWN and e.key == pygame.K_f:
-                pygame.display.toggle_fullscreen()
+                train.vollbild()
             if not malt and breite_geklickt(e, BREITE_Y):
                 continue
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 3:

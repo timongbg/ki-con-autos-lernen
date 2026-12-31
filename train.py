@@ -513,6 +513,14 @@ def spul_knoepfe(ziel="zum Ende"):
         schreibe(text, (x, r.y + 9), font_klein, TEXT)
 
 
+def vollbild():
+    """F: Vollbild an/aus. Manche Bildschirmtreiber koennen das nicht, dann bleibt das Fenster, wie es ist."""
+    try:
+        pygame.display.toggle_fullscreen()
+    except pygame.error:
+        pass
+
+
 def verarbeite_tasten():
     """Tasten abfragen (Esc, F, C, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
     global SCHUMMEL, sprung
@@ -521,7 +529,7 @@ def verarbeite_tasten():
             pygame.quit()
             sys.exit()
         if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
-            pygame.display.toggle_fullscreen()
+            vollbild()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if _spulen_an and _spul_feld(1).collidepoint(event.pos):
                 sprung = True

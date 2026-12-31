@@ -236,7 +236,7 @@ def _warte(zeichne, knoepfe, knoepfe_malen=True):
                 pygame.quit()
                 sys.exit()
             if e.type == pygame.KEYDOWN and e.key == pygame.K_f:
-                pygame.display.toggle_fullscreen()
+                train.vollbild()
             elif e.type == pygame.KEYDOWN:
                 for k in knoepfe:
                     if e.key == k.taste or (k.taste == pygame.K_RETURN and e.key == pygame.K_KP_ENTER):

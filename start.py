@@ -142,7 +142,7 @@ def scan_bildschirm(kamera, meldung):
                 if e.type != pygame.KEYDOWN:
                     continue
                 if e.key == pygame.K_f:
-                    pygame.display.toggle_fullscreen()
+                    train.vollbild()
                 elif e.key == pygame.K_b:
                     return None   # Aufrufer waehlt die naechste Backup-Strecke
                 elif e.key == pygame.K_m:
