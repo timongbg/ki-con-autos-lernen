@@ -1,20 +1,18 @@
 % A: Station 1
 \frei{Station 1: Lernen ohne Beispiele (NEAT)}
-\begin{tikzpicture}
-\begin{axis}[poster, width=234mm, height=46mm, xmin=1, xmax=40, ymin=0, ymax=1.08,
-  xtick={1,10,20,30,40}, ytick={0,0.5,1}, yticklabels={0\,\%,50\,\%,100\,\%},
-  xlabel={Versuch (je 50 Autos)}, ylabel={Strecke}]
-  \foreach \s in {0,...,29} {
-    \addplot[rot!22!white, line width=1.2pt, forget plot] table[x=v, y=s\s] {data/lernkurve.dat};}
-  \addplot[hellgrau, line width=4pt] table[x=v, y=mittel] {data/lernkurve.dat};
-  \addplot[rot, line width=5pt] table[x=v, y=best] {data/lernkurve.dat};
-  \fill[tinte] (axis cs:9,1) circle (2.2mm);
-  \node[font=\achse\bfseries,text=tinte,anchor=south] at (axis cs:9,1.04) {Versuch \Wmedian};
-  \node[font=\achse\bfseries,text=rot,anchor=north west] at (axis cs:22,0.98) {bestes Auto};
-  \node[font=\achse\bfseries,text=grau,anchor=north west] at (axis cs:22,0.34) {Schnitt aller 50};
-\end{axis}
-\end{tikzpicture}\par\vspace{1.5mm}
-\abb{3}{\Wlaeufe{} Läufe, 1 Strecke, rot: Median. Erste Runde: \Werste, einmal nie~[7]}
+{\klein\setlength{\tabcolsep}{0pt}\arrayrulecolor{linie}\setlength{\arrayrulewidth}{1.4pt}%
+\begin{tabular}{@{}m{83mm}>{\centering\arraybackslash}m{37mm}>{\centering\arraybackslash}m{37mm}>{\centering\arraybackslash}m{37mm}>{\centering\arraybackslash}m{60mm}@{}}
+\rule[-3mm]{0pt}{11mm}Strecken & leicht & mittel & schwer & sehr schwer\\
+\noalign{{\color{tinte}\hrule height 1mm}}
+\noalign{\vspace{2.5mm}}
+\rule[-4mm]{0pt}{14mm}\cond\color{rot}\fontsize{30}{30}\selectfont NEAT & \color{rot}\bfseries\fontsize{40}{40}\selectfont 1 & \color{rot}\bfseries\fontsize{40}{40}\selectfont 3 & \color{rot}\bfseries\fontsize{40}{40}\selectfont 4 & \color{rot}\bfseries\fontsize{40}{40}\selectfont 6\\
+\hline
+\noalign{\vspace{2.5mm}}
+\rule[-4mm]{0pt}{14mm}\cond\fontsize{30}{30}\selectfont ohne Lernen & \bfseries\fontsize{40}{40}\selectfont 1 & \bfseries\fontsize{40}{40}\selectfont 14 & \bfseries\fontsize{40}{40}\selectfont >\,40 & \bfseries\fontsize{40}{40}\selectfont >\,40\\
+\end{tabular}\par}\vspace{2mm}
+\abb{3}{Erste Runde in Versuch (Median). 4 × 25 Strecken, je 30 Läufe~[7]}
+\vspace{2mm}{\klein\p{Schwerer: mehr, engere Kurven. Ohne Lernen: nur Zufall}
+\p{Startgewichte 0,2; mit großen reicht oft Zufall}}
 \vspace{2mm}\vfill
 % B: beide Lernwege im Vergleich (messungen.md, Duell)
 \trenn
@@ -23,7 +21,7 @@
 \begin{tabular}{@{}m{113mm}m{71mm}m{71mm}@{}}
  & \cond\color{rot}\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Belohnung & \cond\fontsize{30}{30}\selectfont\rule[-3mm]{0pt}{11mm}Beispiele\\
 \noalign{{\color{tinte}\hrule height 1mm}}
-\vgl{Siege bei gleicher Zeit}{0 von 240}{240 von 240}
+\vgl{Weiter bei gleicher Übzeit}{0 von 240}{240 von 240}
 \noalign{{\color{tinte}\hrule height 0.6mm}}
 \vgl{Fahrzeit zum Lernen}{63 min}{30 s}
 \vgl{Zeit pro Runde}{7,9 s}{13,6 s}
