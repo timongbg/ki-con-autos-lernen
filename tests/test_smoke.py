@@ -1,6 +1,7 @@
 """Schnelltests: laeuft die Simulation, das Training (ohne Fenster) und der Scan?
 Start:  python tests/test_smoke.py
 """
+import glob
 import math
 import os
 import subprocess
@@ -513,3 +514,31 @@ def test_ueben_haelt_die_gewaehlte_kurve():
     assert beispiele.uebernahmen(Geradeaus(), train.strecke, nr) == []
     starts = beispiele.schiefe_starts(train.strecke, nr)
     assert len(starts) == 4 and all(a.naechster_cp == nr for a in starts)
+
+
+def test_nacht_neu():
+    """Eigene Strecke bekommt fuer "Punkte fuers Fahren" eine runde Flaeche, acht Autos starten verschieden, langes
+    Nichtstun fuehrt ins Menue."""
+    code = """
+import shutil, pygame, train, experimente as E, stationen as S
+from sim import Strecke
+for e in (".png", ".json"):
+    shutil.copy("track2" + e, "test_eigen" + e)
+E.EIGENE = "test_eigen"
+s, runde = E._eigene_mit_flaeche()
+assert s.maske.sum() > Strecke("test_eigen").maske.sum() and 150 < runde < 400
+autos = E._schwarm(Strecke("track2"), lambda ein: (0.0, 1.0), E.GOLD)
+assert len(autos) == 8 and len({(round(a.auto.x), round(a.auto.y), a.auto.winkel) for a in autos}) > 4
+S.LEERLAUF = 0
+try:
+    S._warte(lambda maus: pygame.time.wait(5), [])
+except S.Leerlauf:
+    print("ok")
+"""
+    umgebung = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+    try:
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=umgebung)
+    finally:
+        for datei in glob.glob("test_eigen*"):
+            os.remove(datei)
+    assert r.stdout.strip().endswith("ok"), r.stderr[-800:]
