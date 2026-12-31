@@ -49,8 +49,14 @@ class Strecke:
 
 
 class Auto:
-    def __init__(self, strecke):
+    def __init__(self, strecke, werte=None):
+        """werte: eigene Augen, Sichtweite, Lenkung und Hoechsttempo (Station 1, einstellungen.py); sonst der Standard oben."""
         self.strecke = strecke
+        werte = werte or {}
+        self.sensor_winkel = werte.get("winkel", SENSOR_WINKEL)
+        self.reichweite = werte.get("reichweite", SENSOR_REICHWEITE)
+        self.max_lenkung = werte.get("lenkung", MAX_LENKUNG)
+        self.max_tempo = werte.get("tempo", MAX_TEMPO)
         self.x, self.y = strecke.start
         self.winkel = strecke.start_winkel
         self.lebt = True
@@ -60,18 +66,18 @@ class Auto:
         self.frames_seit_cp = 0
         self.frames = 0             # Frames seit dem Start (fuer den Tempo-Bonus)
         self.tempo = GESCHWINDIGKEIT
-        self.sensoren = [1.0] * len(SENSOR_WINKEL)
+        self.sensoren = [1.0] * len(self.sensor_winkel)
 
     def messe_sensoren(self):
         """Strahl pro Sensor, bis er auf Wand trifft. Ergebnis 0..1 (1 = frei)."""
         werte = []
-        for rel in SENSOR_WINKEL:
+        for rel in self.sensor_winkel:
             a = math.radians(self.winkel + rel)
             dx, dy = math.cos(a), math.sin(a)
             d = 0
-            while d < SENSOR_REICHWEITE and self.strecke.ist_strasse(self.x + dx * d, self.y + dy * d):
+            while d < self.reichweite and self.strecke.ist_strasse(self.x + dx * d, self.y + dy * d):
                 d += 2
-            werte.append(d / SENSOR_REICHWEITE)
+            werte.append(d / self.reichweite)
         self.sensoren = werte
         return werte
 
@@ -81,10 +87,10 @@ class Auto:
         if not self.lebt:
             return
         self.frames += 1
-        self.winkel += max(-1, min(1, lenkung)) * MAX_LENKUNG
+        self.winkel += max(-1, min(1, lenkung)) * self.max_lenkung
         if gas is not None:
             # Gas -1..1 auf MIN_TEMPO..MAX_TEMPO umrechnen
-            self.tempo = MIN_TEMPO + (MAX_TEMPO - MIN_TEMPO) * (max(-1, min(1, gas)) + 1) / 2
+            self.tempo = MIN_TEMPO + (self.max_tempo - MIN_TEMPO) * (max(-1, min(1, gas)) + 1) / 2
         a = math.radians(self.winkel)
         self.x += math.cos(a) * self.tempo
         self.y += math.sin(a) * self.tempo

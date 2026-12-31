@@ -3,6 +3,13 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Einstellungen vor Station 1, neuer Standard
+
+- Vor dem Start von Station 1 können Besucher 7 Werte verstellen (`einstellungen.py`), mit Vorschau. Im Menü gilt wieder
+  der Standard. Stationen 2 bis 4 nutzen die Einstellungen nicht.
+- Standard in Station 1: Startgewichte 0,1, Mutation 0,15 (vorher 0,2 / 0,2), damit die erste Runde später kommt. Messung
+  und Grenzen in [`entscheidungen.md`](entscheidungen.md). `messungen.md` beschreibt den bisherigen Standard.
+
 ## 31.12.2026: Grundentscheidungen begründet und Alternativen gemessen
 
 - [`entscheidungen.md`](entscheidungen.md) neu: warum Autos, Sensoren, Lenken und Gas, 50 Autos, NEAT.

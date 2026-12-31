@@ -46,7 +46,8 @@ def aenderungen(kind, elter):
 
 def _knoten(genom, x, y, b, h):
     """Wo welcher Knoten liegt: Augen links (-1..-5), Lenken (0) und Gas (1) rechts, neue Knoten in der Mitte."""
-    ort = {-1 - i: (x + 8, y + 8 + i * (h - 16) / 4) for i in range(5)}
+    augen = len(train.auto_werte["winkel"]) if train.auto_werte else 5
+    ort = {-1 - i: (x + 8, y + 8 + i * (h - 16) / (augen - 1)) for i in range(augen)}
     ort[1], ort[0] = (x + b - 8, y + h * 0.3), (x + b - 8, y + h * 0.7)   # Gas oben, wie im Streifen rechts
     mitte = sorted(n for n in genom.nodes if n > 1)
     for i, n in enumerate(mitte):
@@ -67,7 +68,7 @@ def _gehirn(genom, x, y, b, h, geaendert=None, namen=False):
     for n, p in ort.items():
         pygame.draw.circle(train.fenster, train.STRAHL if n < 0 else GOLD if n < 2 else TEXT, (int(p[0]), int(p[1])), 7)
     if namen:
-        for i, n in enumerate(train.AUGEN_NAMEN):
+        for i, n in enumerate(train.augen_namen(sum(k < 0 for k in ort))):
             train.schreibe_rechts(n, x - 6, ort[-1 - i][1] - 10, train.font_klein, TEXT)
         schreibe("Lenken", (x + b + 6, ort[0][1] - 10), train.font_klein, TEXT)
         schreibe("Gas", (x + b + 6, ort[1][1] - 10), train.font_klein, TEXT)
@@ -75,13 +76,14 @@ def _gehirn(genom, x, y, b, h, geaendert=None, namen=False):
 
 def _worte(kind, elter, wie):
     """Die zwei groessten Aenderungen in Worten."""
+    namen = train.augen_namen(len(train.auto_werte["winkel"]) if train.auto_werte else 5)
     def gewicht(g, k):
         c = g.connections.get(k)
         return c.weight if c and c.enabled else 0.0
     liste = sorted(wie, key=lambda k: -abs(gewicht(kind, k) - gewicht(elter, k)))
     text = []
     for k in liste[:2]:
-        von = train.AUGEN_NAMEN[-k[0] - 1] if k[0] < 0 else "neue Zwischenstelle"
+        von = namen[-k[0] - 1] if k[0] < 0 else "neue Zwischenstelle"
         nach = {0: "Lenken", 1: "Gas"}.get(k[1], "neue Zwischenstelle")
         was = {"neu": "neue Verbindung", "weg": "abgeschaltet", "staerker": "stärker", "schwaecher": "schwächer",
                "gedreht": "wirkt jetzt andersherum"}[wie[k]]
@@ -107,7 +109,7 @@ def zeige(kind, anteil, vater, mutter, versuch, dauer=None):
                                           [(150, "Elternteil A", vater), (630, "Elternteil B", mutter)]):
             schreibe(f"{name}: kam {weit * 100:.0f} % weit", (x - 20, 70), train.font, TEXT)
             _gehirn(genom, x, 108, 220, 130)
-        schreibe("Kopie, leicht verändert" if gleich else "gemischt und leicht verändert", (375, 252), train.font, GRAU)
+        schreibe("Kopie, zufällig verändert" if gleich else "gemischt und zufällig verändert", (375, 252), train.font, GRAU)
         schreibe(f"Kind: kam {anteil * 100:.0f} % weit", (400, 290), train.font_hud,
                  train.GRUEN if anteil > vater[1] + 0.005 else TEXT)
         _gehirn(kind, 330, 334, 340, 200, wie, namen=True)

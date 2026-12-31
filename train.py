@@ -12,6 +12,7 @@ import pickle
 import sys
 import neat
 import math
+import sim
 from sim import Strecke, Auto, SENSOR_WINKEL, SENSOR_REICHWEITE
 
 HEADLESS = "--headless" in sys.argv
@@ -251,15 +252,15 @@ def male_auto(a, farbe, deckkraft=255, schatten=True):
 def male_strahlen(auto, ziel=None):
     """Die 5 Augen des Autos: Strahl bis zur Wand, Punkt dort, wo er auftrifft."""
     ziel = ziel or fenster
-    r = SENSOR_REICHWEITE + 6   # eigene kleine Ebene um das Auto (schneller als eine fensterbreite Ebene)
+    r = auto.reichweite + 6   # eigene kleine Ebene um das Auto (schneller als eine fensterbreite Ebene)
     ebene = pygame.Surface((2 * r, 2 * r), pygame.SRCALPHA)
     ox, oy = int(auto.x) - r, int(auto.y) - r
     mitte = (auto.x - ox, auto.y - oy)
-    for rel, frei in zip(SENSOR_WINKEL, auto.sensoren):
+    for rel, frei in zip(auto.sensor_winkel, auto.sensoren):
         if frei <= 0:
             continue   # abgeschaltetes Auge (augen.py): kein Strahl
         w = math.radians(auto.winkel + rel)
-        ende = (mitte[0] + math.cos(w) * frei * SENSOR_REICHWEITE, mitte[1] + math.sin(w) * frei * SENSOR_REICHWEITE)
+        ende = (mitte[0] + math.cos(w) * frei * auto.reichweite, mitte[1] + math.sin(w) * frei * auto.reichweite)
         pygame.draw.line(ebene, STRAHL + (150,), mitte, ende, 2)
         if frei < 1:
             pygame.draw.circle(ebene, STRAHL + (255,), (int(ende[0]), int(ende[1])), 4)
@@ -360,6 +361,12 @@ def zeichne_lernkurve(x, y, b, h, live=None):
 
 # ---------- Streifen rechts: Gehirn ----------
 AUGEN_NAMEN = ["links", "schräg links", "vorne", "schräg rechts", "rechts"]
+auto_werte = None   # Station 1: eigene Werte der Autos (einstellungen.py); None = Standard
+
+
+def augen_namen(anzahl):
+    return {3: ["schräg links", "vorne", "schräg rechts"],
+            7: ["links", "60° links", "30° links", "vorne", "30° rechts", "60° rechts", "rechts"]}.get(anzahl, AUGEN_NAMEN)
 
 
 def _mische(a, b, t):
@@ -421,7 +428,7 @@ def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=No
             frei = auto.sensoren[nr]
             pygame.draw.circle(fenster, _mische((34, 44, 62), STRAHL, frei), p, 10)
             pygame.draw.circle(fenster, (12, 12, 16), p, 10, 2)
-            schreibe(AUGEN_NAMEN[nr], (x0 + 16, py - 10), font_klein, TEXT if nr not in blind else ROT)
+            schreibe(augen_namen(len(eingaenge))[nr], (x0 + 16, py - 10), font_klein, TEXT if nr not in blind else ROT)
             if nr in blind:
                 schreibe("frei!", (px + 16, py - 10), font_klein, ROT)   # das meldet ein zugehaltenes Auge ans Netz
                 pygame.draw.line(fenster, ROT, (px - 9, py - 9), (px + 9, py + 9), 4)
@@ -719,6 +726,9 @@ def _crash_fleck(a):
         s.blit(fleck, (int(a.x) - r, int(a.y) - r))
 
 
+autos_je_versuch = 50
+
+
 def zeichne(autos, titel, bestes, genom, config):
     verarbeite_tasten()
     f = szene["frame"]
@@ -828,7 +838,7 @@ def zeichne_streifen(titel, genom, config, best, live):
     pygame.draw.line(fenster, GOLD, (x0 + 16, 92 + 179), (x0 + 34, 92 + 179), 3)
     schreibe("bestes Auto", (x0 + 40, 92 + 168), font_klein, TEXT)
     pygame.draw.line(fenster, GRAU, (x0 + 134, 92 + 179), (x0 + 152, 92 + 179), 2)
-    schreibe("Durchschnitt aller 50", (x0 + 158, 92 + 168), font_klein, TEXT)
+    schreibe(f"Durchschnitt aller {autos_je_versuch}", (x0 + 158, 92 + 168), font_klein, TEXT)
     # Gehirn
     zeichne_gehirn(genom, config, best, x0=x0, y0=320, b=b, h=272)
     # Erklaerung
@@ -845,13 +855,13 @@ def zeichne_streifen(titel, genom, config, best, live):
                   "Noch hat kein Auto etwas gelernt."]
     elif not zeiten and max(verlauf) < 0.15:   # gemessen: bis etwa Versuch 5 bleibt die Kurve flach
         zeilen = ["Noch kommt keines weit", "Die besten bekommen Kinder: zwei Gehirne",
-                  "gemischt, dazu kleine Zufallsänderungen.", "Ab und zu ist eines davon besser."]
+                  "gemischt, dazu Zufallsänderungen.", "Ab und zu ist eines davon besser."]
     elif not zeiten:
         zeilen = ["Warum werden sie besser?", "Nur die besten bekommen Kinder: zwei",
-                  "Gehirne gemischt, leicht verändert.", "Was hilft, bleibt erhalten."]
+                  "Gehirne gemischt, zufällig verändert.", "Was hilft, bleibt erhalten."]
     elif rundenzeiten and rundenzeiten[0] is not None and len(verlauf) <= 5:
-        zeilen = ["Schon im 1. Versuch eine Runde", "Glück bei leichter Strecke: Mindestens eines",
-                  "von 50 Zufallsgehirnen lenkte schon passend.", "Mit Links- und Rechtskurven muss sie lernen."]
+        zeilen = ["Schon im 1. Versuch eine Runde", "Zufallstreffer: Mindestens eines",
+                  f"von {autos_je_versuch} Zufallsgehirnen lenkte schon passend.", "Mit Links- und Rechtskurven muss sie lernen."]
     else:
         zeilen = ["Warum klappt die ganze Runde?", "Das Gehirn speichert keine Strecke, nur eine",
                   "Regel: Was tun bei welchem Abstand?", "Die hilft oft auch in der nächsten Kurve."]
@@ -909,8 +919,9 @@ def _standbild(bilder, zeichne_eins):
 
 def fahre_lauf(netze, genomes, config, lauf, titel):
     """Alle Autos fahren einen Lauf (eine Strecke in einer Richtung). Gibt die Autos zurueck."""
-    global _sprung_bis
-    autos = [Auto(lauf) for _ in netze]
+    global _sprung_bis, autos_je_versuch
+    autos_je_versuch = len(netze)
+    autos = [Auto(lauf, auto_werte) for _ in netze]
     zeigen = not HEADLESS and lauf is strecke   # nur den ersten Lauf zeichnen
     bestes = 0
     if zeigen:
@@ -960,7 +971,7 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
 def _schafft_runde(netze, lauf):
     """Vorab ohne Bild rechnen: Schafft in diesem Versuch ein Auto die ganze Runde? (Gleiche Netze fahren immer gleich.)"""
     for netz in netze:
-        auto = Auto(lauf)
+        auto = Auto(lauf, auto_werte)
         for _ in range(MAX_FRAMES):
             if not auto.lebt:
                 break
@@ -1001,7 +1012,10 @@ def bewerte(genomes, config):
     # bestes Netz dieses Trainings speichern (ueberschreibt die Datei vom letzten Training)
     # im Schummel-Modus nicht speichern, sonst ersetzt ein Schnecken-Netz das gute Netz
     top = max((g for _, g in genomes), key=lambda g: g.fitness)
-    if not SCHUMMEL and top.fitness > bewerte.rekord:
+    # nur Netze fuer das normale Auto speichern (Augen, Sicht, Lenkung, Tempo), sonst passt die Datei nicht zu --zeige
+    normal = auto_werte is None or (auto_werte["winkel"], auto_werte["reichweite"], auto_werte["lenkung"],
+                                    auto_werte["tempo"]) == (SENSOR_WINKEL, SENSOR_REICHWEITE, sim.MAX_LENKUNG, sim.MAX_TEMPO)
+    if not SCHUMMEL and normal and top.fitness > bewerte.rekord:
         bewerte.rekord = top.fitness
         try:
             with open(DATEI, "wb") as f:

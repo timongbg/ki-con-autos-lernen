@@ -32,7 +32,7 @@ Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmen�
 
 | Station | Was man tut | Was man lernt |
 |---|---|---|
-| 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
+| 1 Ohne Beispiele | Strecke malen, scannen oder fertige nehmen; 7 Werte einstellen (Startgewichte, Mutation, Autos, Augen, Sichtweite, Lenkung, Tempo); 50 Autos lernen durch Ausprobieren | KI kann ohne Beispiele lernen, nur mit Ziel und vielen Versuchen (Neuroevolution, Lernen aus Belohnung) |
 | 2 Mit Beispielen | selbst fahren (WASD), die KI sortiert die Lagen (Clustering), ein Netz macht es nach | KI lernt aus Beispielen und kann dabei auch Fehler übernehmen (überwachtes Lernen); Sortieren allein bringt ihr das Fahren nicht bei (unüberwachtes Lernen) |
 | 3 Wo KI scheitert | vier kurze Experimente: tippen, zusehen, Auflösung | KI lernt, was belohnt wird, nicht was gemeint ist; ohne passende Beispiele oder Sensoren scheitert sie |
 | 4 Duell | NEAT (Station 1) und das Netz aus der eigenen Fahrt (Station 2) lernen dieselbe Strecke und treten gegeneinander an, erst mit gleicher Fahrzeit (30 s bis 5 min wählbar), dann nach viel mehr Übung für NEAT | Mit Beispielen reicht wenig Fahrzeit; ohne Beispiele braucht es viel mehr, dafür zählt das Tempo |
@@ -95,7 +95,7 @@ Kurzfassung. Verfahren, Vergleiche und alle Werte stehen in [`docs/messungen.md`
 | Frage | Ergebnis |
 |---|---|
 | Fahren die Autos am Anfang gegen die Wand? | Ja. Bestes Auto in Versuch 1: 8 % der Strecke (Median, 30 Läufe). 0 von 2000 Zufallsnetzen schaffen die Runde auf der Teststrecke. Auf leichteren Strecken kommt das vor ([docs/studie.md](docs/studie.md)) |
-| Wann klappt in Station 1 die erste ganze Runde? | auf unserer Teststrecke nach 6 bis 21 Versuchen, Median 9 (29 von 30 Läufen, einer schaffte es in 40 Versuchen nicht) |
+| Wann klappt in Station 1 die erste ganze Runde? | mit den Standardwerten auf unserer Teststrecke im Median in Versuch 13 (30 von 30 Läufen innerhalb von 30 Versuchen), siehe [`entscheidungen.md`](docs/entscheidungen.md) |
 | Fahren die Netze auch auf neuen Strecken? | oft: 320 von 420 Runden auf 7 Strecken, die sie nie gesehen haben |
 | Wie lernt das Netz in Station 2? | ganze Runden von 60: ohne Lernen 0, nach 10 Lernrunden 0, nach 30 Lernrunden 37, nach 200 Lernrunden 59 |
 | Klappt das auch bei schwierigen Fahrern? | Testfahrer, der wie ein Mensch vorausschaut und oft crasht: 277 von 300 Runden. Früher waren es 12 (anderes Lernziel, ohne Spiegeln, weniger Lernrunden) |

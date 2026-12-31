@@ -30,6 +30,7 @@ import pygame
 import augen
 import beispiele
 import duell
+import einstellungen
 import experimente
 import malen
 import stationen
@@ -50,7 +51,7 @@ class Weiter(Exception):
 
 
 im_training = False   # True, solange in Station 1 die Evolution laeuft
-MAX_VERSUCHE = 30     # so viele Versuche mit je 50 Autos (gemessen: erste ganze Runde nach 6 bis 21, in 29 von 30 Laeufen)
+MAX_VERSUCHE = 30     # so viele Versuche (Standardwerte, track2: erste ganze Runde im Median in Versuch 13, in 30 von 30 Laeufen)
 
 
 def taste_im_training(taste):
@@ -254,7 +255,8 @@ def neue_evolution(namen):
     train.lade_strecke(namen)
     config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
                          neat.DefaultStagnation, os.path.join(ordner, "config-neat.txt"))
-    return neat.Population(config)
+    train.auto_werte = einstellungen.auto_werte()
+    return neat.Population(einstellungen.anwenden(config))
 
 
 def trainiere(population):
@@ -295,12 +297,14 @@ def main():
                 experimente.EIGENE = None
                 stationen.TIPP.clear()
                 scan.waehle_breite("normal")
+                einstellungen.zuruecksetzen()   # neuer Besucher: wieder Standard
+                train.auto_werte = None
                 station = stationen.menue()
                 wohin = "intro"
             elif wohin == "intro":
                 wahl = stationen.einfuehrung(station, population is not None, kamera is not None)
                 # Duell auf einer neu gewaehlten Strecke: immer selbst vorfahren, nie still das Netz von vorher nehmen
-                danach = "beispiele" if station == 2 else "evolution" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
+                danach = "beispiele" if station == 2 else "einstellungen" if station == 1 else "duell" if wahl == "weiter" else "vorfahren"
                 if wahl in stationen.EXPERIMENTE:
                     experiment, wohin = wahl, "tippen"
                 elif station == 3 and wahl == "malen":   # eigene Strecke fuer die Experimente; Station 1 bleibt unberuehrt
@@ -328,6 +332,10 @@ def main():
             elif wohin == "beispiele":
                 sekunden = stationen.fahrzeit_wahl(2)
                 wohin = "intro" if sekunden == "intro" else "beispiele_los"
+            elif wohin == "einstellungen":   # Station 1: vor dem Start verstellen, was die Autos koennen
+                wohin = einstellungen.bildschirm(os.path.join(ordner, "config-neat.txt"))
+                if wohin == "evolution":
+                    population = neue_evolution(train.namen)   # mit den gewaehlten Werten
             elif wohin == "wuerfeln":
                 population = neue_evolution(train.namen)
                 wohin = "evolution"
@@ -377,7 +385,7 @@ def main():
                     else:   # "evolution": dieselbe Population lernt weiter, kein Neustart
                         trainiere(population)
                         erste = next((i + 1 for i, t in enumerate(train.rundenzeiten) if t is not None), None)
-                        wohin = stationen.versuche_ende(erste, MAX_VERSUCHE)
+                        wohin = stationen.versuche_ende(erste, MAX_VERSUCHE, population.config.pop_size)
                 except Weiter as w:
                     wohin = w.wohin
                     if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht

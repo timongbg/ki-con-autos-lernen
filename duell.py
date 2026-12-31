@@ -54,7 +54,7 @@ def aktiv():
 # ---------- Lernen ----------
 
 def lerne_neat(strecke, versuche=VERSUCHE, samen=None, jedes_bild=None, pause_nach=None, pause=None):
-    """NEAT von vorn, genau wie in Station 1 (config-neat.txt, 50 Autos, gleiche Punkte), aber ohne den Verlauf von
+    """NEAT von vorn wie in Station 1, aber immer mit config-neat.txt (ohne die Einstellungen; 50 Autos, gleiche Punkte), aber ohne den Verlauf von
     Station 1 anzufassen. jedes_bild(stand, autos): zeichnet und sagt, in wie vielen Schritten das
     naechste Bild kommt. pause(Netz-Funktion, Stand): wird einmal gerufen, sobald alle Autos zusammen pause_nach Bilder
     gefahren sind, mit dem besten Netz bis dahin. Danach geht das Training unveraendert weiter. Gibt (Netz-Funktion, Stand) zurueck."""

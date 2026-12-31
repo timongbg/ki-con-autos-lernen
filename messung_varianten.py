@@ -6,6 +6,7 @@
     python messung_varianten.py kontrolle  Reichweite oder Zahlengroesse? messdaten/varianten_kontrolle.csv
     python messung_varianten.py auswahl    Eltern, unveraenderte Beste, Tempo-Bonus, Abbruchzeit, messdaten/varianten_auswahl.csv
     python messung_varianten.py netz       Zahl versteckter Knoten in Station 2, messdaten/varianten_netz.csv
+    python messung_varianten.py standard   Kandidaten fuer den neuen Standard, messdaten/varianten_standard.csv
     python messung_varianten.py station2   Reichweite beim Lernen aus Beispielen, messdaten/varianten_station2.csv
 
 Vor dem Messen festgelegt: je Variante 30 Laeufe (Zufallsstarts 0 bis 29, fuer alle Varianten dieselben), 40 Versuche auf
@@ -61,7 +62,7 @@ VARIANTEN = {
 
 def _aufbauen(name, strecke):
     """Werte der Variante setzen und die Strecke laden. Gibt (train, sim, neat, config) zurueck."""
-    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE, **AUSWAHL}[name])
+    w = dict(BASIS, **{**VARIANTEN, **KONTROLLE, **AUSWAHL, **STANDARD}[name])
     sys.argv = [sys.argv[0], "--headless"]
     import neat
     import sim
@@ -202,6 +203,33 @@ def _beispiele(auftrag):
     return {"reichweite": reichweite, "strecke": strecke, "fahrweise": weise, "lauf": lauf, "runde": int(a.runde_fertig)}
 
 
+# Neuer Standard fuer Station 1 (Wunsch: nicht so schnell die ganze Strecke). Vor dem Messen festgelegt: gesucht ist
+# Median erste Runde auf track2 zwischen 13 und 18 Versuchen und mindestens 28 von 30 Laeufen innerhalb der 30 Versuche am Stand.
+# Nach der ersten Runde geaendert (neues Ziel des Ausstellers): moeglichst viele Laeufe mit erster Runde in Versuch 8 bis 15.
+STANDARD = {f"Start {a}, Schritt {b}": {"start": a, "schritt": b}
+            for a, b in ((0.1, 0.2), (0.2, 0.1), (0.1, 0.1), (0.05, 0.1), (0.05, 0.2), (0.1, 0.05),
+                         (0.1, 0.15), (0.2, 0.15), (0.05, 0.15), (0.15, 0.15))}
+
+
+NEU = "Start 0.1, Schritt 0.15"   # gewaehlt (einstellungen.py), Gegenprobe auf den 7 anderen Strecken
+
+
+def standard():
+    kontrolle(STANDARD, "messdaten/varianten_standard.csv")
+
+
+def standard_strecken():
+    auftraege = [(NEU, s, n) for n in _namen() for s in range(20)]
+    with Pool(os.cpu_count() or 2, maxtasksperchild=1) as pool:
+        zeilen = pool.map(_bis_zur_runde, auftraege, chunksize=1)
+    with open("messdaten/varianten_standard_strecken.csv", "w", newline="", encoding="utf-8") as f:
+        schreiber = csv.DictWriter(f, ["variante", "strecke", "samen", "versuch_erste_runde"])
+        schreiber.writeheader()
+        schreiber.writerows(zeilen)
+    je = [statistics.median(z["versuch_erste_runde"] or math.inf for z in zeilen if z["strecke"] == n) for n in _namen()]
+    print(f"{NEU} | Median je Strecke {je} | nie {sum(not z['versuch_erste_runde'] for z in zeilen)} von {len(zeilen)}")
+
+
 def station2():
     import messung_mensch as M
     auftraege = [(r, s, f, lauf) for r in (100, 200, 300) for s in M.STRECKEN for f in M.FAHRWEISEN for lauf in range(20)]
@@ -272,4 +300,4 @@ def auswerten():
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2, "auswahl": auswahl, "netz": netz}.get((sys.argv[1:] or [""])[0], messen)()
+    {"auswerten": auswerten, "strecken": strecken, "kontrolle": kontrolle, "station2": station2, "auswahl": auswahl, "netz": netz, "standard": standard, "standard_strecken": standard_strecken}.get((sys.argv[1:] or [""])[0], messen)()

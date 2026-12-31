@@ -70,6 +70,20 @@ Regeln der Hauptmessung. Gegenprobe und Kontrollen kamen nach den ersten Ergebni
   hat eigene Läufe und kommt auf 308). Ein Unterschied im Lerntempo (Median 7,5 gegen 9) ist nicht gesichert.
 - **Nicht gemessen:** andere Lernverfahren, etwa PPO (Reinforcement Learning mit Gradienten).
 
+## Einstellungen und Standard in Station 1 (seit 31.12.2026 abends)
+Besucher dürfen vor dem Start 7 Werte verstellen: Startgewichte, Mutation, Autos, Augen, Sichtweite, Lenkung, Höchsttempo.
+- **Warum:** selbst ausprobieren statt nur zuschauen. Die Vorschau zeigt Zufallsgehirne mit den gewählten Werten.
+- **Nur Station 1.** Stationen 2 bis 4 nutzen gespeicherte oder verglichene Netze und bleiben fest.
+- **Alle 7 sichtbar:** Wunsch des Ausstellers. Nicht mit Besuchern getestet.
+- **Neuer Standard:** Startgewichte 0,1 statt 0,2, Mutation 0,15 statt 0,2. Ziel: nicht so schnell eine ganze Runde, erste Runde
+  etwa in Versuch 8 bis 15. Auf `track2` (30 Läufe): Median 13 statt 9, 21 Läufe in Versuch 8 bis 15, 2 früher, 7 in 16 bis
+  30, keiner ohne Runde. Auf 7 anderen Strecken (je 20 Läufe): Median je Strecke 2 bis 13,5 (vorher 1 bis 11), 4 von 140 ohne
+  Runde (vorher 2). Auf leichten Strecken klappt es also weiter nach wenigen Versuchen.
+- **Ehrlich:** Die Werte wurden unter 10 Paaren nach diesem Ziel ausgesucht (`messdaten/varianten_standard*.csv`). Das Ziel
+  wurde während der Messung von "Median 13 bis 18" auf "Versuch 8 bis 15" geändert.
+- Alle Zahlen oben, das Duell und `docs/messungen.md` beziehen sich auf den bisherigen Standard 0,2 / 0,2
+  (`config-neat.txt`, unverändert).
+
 ## Grenzen
 Je Vergleich wird eine Einstellung geändert, teils mit Nebenwirkungen (die Reichweite ändert auch die Zahlengröße,
 Sensoren und Gas ändern die Netzgröße). 30 Läufe auf einer Strecke, Gegenprobe auf 7 Strecken mit je 20. Die Simulation hat

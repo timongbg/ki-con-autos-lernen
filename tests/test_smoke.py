@@ -560,3 +560,34 @@ start.main()
     umgebung = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=umgebung)
     assert "menue 3" in r.stdout and "menue 4" not in r.stdout and r.returncode != 0, r.stderr[-800:]
+
+
+def test_einstellungen_station_1():
+    import einstellungen as E
+    import sim
+    E.zuruecksetzen()
+    assert E.auto_werte() == {"winkel": sim.SENSOR_WINKEL, "reichweite": sim.SENSOR_REICHWEITE,
+                              "lenkung": sim.MAX_LENKUNG, "tempo": sim.MAX_TEMPO}
+    train.lade_strecke(["track2"])
+    train.DATEI = os.path.join(tempfile.mkdtemp(), "netz.pkl")
+    pfad = os.path.join(train.ordner, "config-neat.txt")
+    try:
+        for ende in (0, -1):   # alle Regler ganz unten, dann ganz oben
+            for _, schluessel, stufen, *_ in E.REGLER:
+                E.aktuell[schluessel] = stufen[ende]
+            train.auto_werte = E.auto_werte()
+            config = E.anwenden(neat.Config(neat.DefaultGenome, neat.DefaultReproduction, neat.DefaultSpeciesSet,
+                                            neat.DefaultStagnation, pfad))
+            population = neat.Population(config, seed=1)
+            assert len(population.population) == E.aktuell["autos"]
+            population.run(train.bewerte, 2)
+            augen = len(train.Auto(train.strecke, train.auto_werte).messe_sensoren())
+            assert augen == len(config.genome_config.input_keys) == len(train.augen_namen(augen))
+            train.lade_strecke(["track2"])
+        assert not os.path.exists(train.DATEI)   # oben: anderes Auto, Netz nicht speichern
+        E.verstelle("augen", 1)
+        assert E.aktuell["augen"] == 7 and not E.ist_standard()   # am Rand bleibt es stehen
+        assert len(train.Auto(train.strecke).sensoren) == 5       # ohne Werte immer das normale Auto
+    finally:
+        E.zuruecksetzen()
+        train.auto_werte = None

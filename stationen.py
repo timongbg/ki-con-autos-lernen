@@ -14,6 +14,7 @@ import sys
 import neat
 import pygame
 
+import einstellungen
 import grafik
 import train
 from train import schreibe, GOLD, TEXT, GRAU
@@ -74,7 +75,7 @@ EINFUEHRUNG_FACH = {
 LEKTION = {
     1: ("Eine KI kann ohne Beispiele lernen.",
         ["Versuch 1 ist reiner Zufall. Meist fliegen alle raus.",
-         "Die besten bekommen Kinder: gemischt und leicht verändert.",
+         "Die besten bekommen Kinder: gemischt und zufällig verändert.",
          "So bleibt erhalten, was klappt. Jeder Versuch sind 50 Fahrten.",
          "Das Netz lernt eine Regel: Bei welchem Abstand wohin lenken?",
          "Die hilft oft auch auf fremden Strecken, aber nicht immer."],
@@ -640,22 +641,29 @@ def dein_ergebnis(station):
     return None
 
 
-def versuche_ende(erste, maximal):
+def versuche_ende(erste, maximal, autos=50):
     """Station 1 nach dem letzten Versuch: Wie viele waren noetig? Gibt "lektion", "wuerfeln" oder "menue" zurueck."""
     knoepfe = [Knopf("Was habe ich gelernt?", pygame.K_RETURN, "lektion", (32, 586, 380, 56), gross=True),
                Knopf("Neue Gehirne", pygame.K_w, "wuerfeln", (426, 586, 262, 56), gross=True),
-               Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40))]
-    if erste == 1:
+               Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40)),
+               Knopf("Anders einstellen", pygame.K_e, "einstellungen", (216, 652, 472, 40))]
+    if erste == 1 and not einstellungen.ist_standard():
         saetze = ["Die erste ganze Runde gelang schon in Versuch 1.",
-                  "Das war Glück: Die Strecke ist so leicht, dass mindestens eines von 50 Zufallsgehirnen schon passend lenkte.",
+                  f"Mindestens eines von {autos} Zufallsgehirnen lenkte schon passend. Das kann auch an deinen Einstellungen liegen.",
+                  "Probier andere Einstellungen oder male Links- und Rechtskurven."]
+    elif erste == 1:
+        saetze = ["Die erste ganze Runde gelang schon in Versuch 1.",
+                  f"Das war Glück: Die Strecke ist so leicht, dass mindestens eines von {autos} Zufallsgehirnen schon passend lenkte.",
                   "Male Links- und Rechtskurven, dann reicht Zufall selten."]
     elif erste:
         saetze = [f"Die erste ganze Runde gelang in Versuch {erste}.",
-                  f"Das sind {erste} mal 50 = {erste * 50} Fahrten, bis ein Gehirn gut genug war.",
+                  f"Das sind {erste} mal {autos} = {erste * autos} Fahrten, bis ein Gehirn gut genug war.",
                   "In Versuch 1 waren alle Gehirne zufällig. Danach wurden immer die besten gemischt und verändert."]
     else:
-        saetze = [f"In {maximal} Versuchen ({maximal * 50} Fahrten) hat es kein Auto ins Ziel geschafft.",
-                  "Das kommt vor: Die Änderungen sind Zufall. Mit neuen Gehirnen geht es oft schneller."]
+        saetze = [f"In {maximal} Versuchen ({maximal * autos} Fahrten) hat es kein Auto ins Ziel geschafft.",
+                  "Das kommt vor: Die Änderungen sind Zufall. Mit neuen Gehirnen geht es oft schneller."
+                  if einstellungen.ist_standard() else
+                  "Das kann an deinen Einstellungen liegen. Stell etwas um und probier es nochmal."]
 
     def zeichne(maus):
         _tafel()
@@ -672,6 +680,8 @@ def lektion(station):
     """Ende einer Station: "Das hast du gelernt" in einem Satz. Gibt "menue" oder "beispiele" (Station 2: neu vorfahren) zurueck."""
     satz, zeilen, fach = LEKTION[station]
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 600, 280, 56), gross=True)]
+    if station == 1:
+        knoepfe.append(Knopf("Anders einstellen", pygame.K_e, "einstellungen", (326, 600, 362, 56), gross=True))
     if station == 2:
         knoepfe.append(Knopf("Neu vorfahren", pygame.K_v, "beispiele", (326, 600, 362, 56), gross=True))
 
@@ -680,6 +690,8 @@ def lektion(station):
         _kopfzeile("Das hast du gelernt", station)
         y = _absatz(satz, 34, 160, train.font_hud, GOLD, abstand=34) + 12
         for z in zeilen:
+            if station == 1:
+                z = z.replace("50 Fahrten", f"{einstellungen.aktuell['autos']} Fahrten")
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 10
         y = _absatz(fach, 34, y + 10, train.font_klein, FACH)
         if ergebnis:
