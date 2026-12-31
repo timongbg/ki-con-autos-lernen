@@ -109,8 +109,8 @@ EXPERIMENTE = {
                   "Kreisen bringt in 15 Sekunden meist über doppelt so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
                   "Mit runder Fläche lernten sie das in 30 von 30 Trainings."],
-        "echt": "In echt: 2016 sollte eine KI ein Bootsrennen gewinnen. Punkte gab es für Ziele auf der Strecke. "
-                "Sie fuhr im Kreis, sammelte dieselben Ziele immer wieder und kam nie ins Ziel (OpenAI, CoastRunners).",
+        "echt": "Beispiel aus der Forschung: Im Spiel CoastRunners (OpenAI, 2016) gab es Punkte für getroffene Ziele, nicht für "
+                "das Rennergebnis. Die KI fuhr im Kreis, sammelte dieselben Ziele wieder und beendete das Rennen nie.",
         "fach": "Fachbegriffe: Reward Hacking, Specification Gaming"},
     "augen": {
         "knopf": "Auge zu", "satz": "Zwei Autos mit demselben fertigen Netz. Beide fahren sauber.",
@@ -123,7 +123,8 @@ EXPERIMENTE = {
                   "Ist vorne zu, bremst es vor der Kurve nicht.",
                   "Gleicher Start, gleiches Netz: Es crasht immer an derselben Stelle.",
                   "Dieses Netz ist ausgesucht. Andere kommen ohne manches Auge aus."],
-        "echt": "Wozu das gut ist: Man schaltet einen Teil ab und sieht, wofür die KI ihn braucht.",
+        "echt": "Einordnung: Man schaltet gezielt einen Teil ab und misst die Wirkung. So prüft man, wofür ein Netz eine "
+                "Eingabe braucht.",
         "fach": "Fachbegriffe: Ablation, Sensorausfall"},
     "einseitig": {
         "knopf": "Einseitig geübt", "satz": "Zwei Autos haben an Beispielen geübt. Beide hatten gleich viele.",
@@ -137,8 +138,8 @@ EXPERIMENTE = {
                   "In Station 2 legen wir darum Spiegelbilder dazu.",
                   "Von je 30 Netzen schafften die Runde: Rot linksherum 22,",
                   "rechtsherum 0. Grün rechtsherum 23."],
-        "echt": "In echt: 2018 erkannten Programme das Geschlecht auf Fotos dunkelhäutiger Frauen bis zu 34,7 % falsch, "
-                "bei hellhäutigen Männern höchstens 0,8 % (Gender Shades). Beispiele müssen alle Fälle zeigen.",
+        "echt": "Beispiel aus der Forschung: KI-Modelle zur Hautkrebs-Erkennung waren bei dunkler Haut deutlich schlechter. "
+                "Mit Bildern verschiedener Hauttöne nachtrainiert, verschwand der Unterschied (Daneshjou u. a., 2022).",
         "fach": "Fachbegriff: Data Bias (Verzerrung durch einseitige Daten)"},
     "auswendig": {
         "knopf": "Auswendig gelernt", "satz": "Beide übten auf derselben Strecke. Jetzt wird eine Kurve verlegt.",
@@ -152,8 +153,8 @@ EXPERIMENTE = {
                   "Grün sieht Abstände. Seine Regel passt auch hier.",
                   "Je 30 Netze: Rot schaffte die alte Strecke 24 mal, die neue nie.",
                   "Grün schaffte beide immer."],
-        "echt": "In echt: 2018 suchten Netze Lungenentzündung auf Röntgenbildern. In 3 von 5 Vergleichen waren sie bei "
-                "Bildern aus fremden Krankenhäusern schlechter (Zech u. a.). Darum prüft man eine KI mit neuen Daten.",
+        "echt": "Beispiel aus der Forschung: KI zur Erkennung von Lungenentzündung auf Röntgenbildern war in 3 von 5 Vergleichen "
+                "auf Bildern fremder Kliniken signifikant schlechter (Zech u. a., 2018). Darum testet man mit unabhängigen Daten.",
         "fach": "Fachbegriffe: Distribution Shift, fehlende Generalisierung"},
 }
 KURZ = {"kreisen": "Punkte", "augen": "Auge zu", "einseitig": "Einseitig", "auswendig": "Auswendig"}   # fuer "(gesehen)"

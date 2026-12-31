@@ -3,6 +3,14 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Forschungsbeispiele in Station 3 sachlicher
+
+- "In echt" heißt jetzt "Beispiel aus der Forschung" bzw. "Einordnung".
+- "Einseitig geübt" zeigt statt Gender Shades die Hautkrebs-Erkennung: Daneshjou u. a. 2022, Science Advances
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC9374341). Drei Modelle waren bei dunkler Haut schlechter. Zwei ließen sich
+  nachtrainieren, danach war der Unterschied weg. Grund: Hier ist belegt, dass andere Trainingsbilder die Lücke schließen.
+- "Auswendig gelernt" behält Zech u. a. 2018 (Röntgenbilder aus fremden Kliniken), neu formuliert.
+
 ## 31.12.2026: Einstellungen vor Station 1, neuer Standard
 
 - Vor dem Start von Station 1 können Besucher 7 Werte verstellen (`einstellungen.py`), mit Vorschau. Im Menü gilt wieder
