@@ -1,4 +1,6 @@
-track2, Zufallsstarts 100 bis 129, Median-Versuch der ersten Runde (geloest von 30)
-0.5 neat 6.5 (30) | ohne Lernen: ueber 40 (5)
-1.0 neat 5 (30)   | ohne Lernen: 5 (30)
-2.0 neat 4 (30)   | ohne Lernen: 2 (30)
+track2, Zufallsstarts 100 bis 129, Median-Versuch der ersten Runde (geloest von 30), Grenze 40
+0.05 neat 10 (29)  | ohne Lernen: ueber 40 (0)
+0.2  neat 8 (30)   | ohne Lernen: ueber 40 (0)
+0.5  neat 6.5 (30) | ohne Lernen: ueber 40 (5)
+1.0  neat 5 (30)   | ohne Lernen: 5 (30)
+2.0  neat 4 (30)   | ohne Lernen: 2 (30)

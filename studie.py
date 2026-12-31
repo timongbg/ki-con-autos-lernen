@@ -1,6 +1,5 @@
-"""50-Strecken-Studie: In welchem Versuch schafft NEAT die erste ganze Runde?
+"""Studie mit 30 Zufallsstrecken: In welchem Versuch schafft NEAT die erste ganze Runde?
 
-    python studie.py              20 eigene Strecken malen (studie/hand_01 ... hand_20), Abbrechen mit der Ruecktaste
     python studie.py erzeugen     30 zufaellige Strecken (studie/zufall_01 ... zufall_30), jedes Mal dieselben
     python studie.py messen       jede Strecke mit 10 Zufallsstarts, Ergebnis in messdaten/studie.csv
 
@@ -18,34 +17,11 @@ import sys
 from multiprocessing import Pool
 
 ORDNER = "studie"
-ANZAHL_HAND, ANZAHL_ZUFALL, STARTS, GRENZE = 20, 30, 10, 40
+ANZAHL_ZUFALL, STARTS, GRENZE = 30, 10, 40
 
 
 def _pfad(art, nr):
     return f"{ORDNER}/{art}_{nr:02d}"
-
-
-def malen():
-    """Mal-Bildschirm aus dem Spiel, eine Strecke nach der anderen. Vorhandene werden uebersprungen."""
-    import pygame
-    import malen as brett
-    import scan
-    import stationen
-
-    brett.breite_geklickt = lambda e, y: False      # Breite fest, sonst sind die Strecken nicht vergleichbar
-    brett.zeichne_breiten = lambda y: None
-    scan.waehle_breite("normal")
-    for nr in range(1, ANZAHL_HAND + 1):
-        if os.path.exists(_pfad("hand", nr) + ".json"):
-            continue
-        pygame.display.set_caption(f"Studie: Strecke {nr} von {ANZAHL_HAND} (Ruecktaste = Pause)")
-        try:
-            if brett.zeichne(_pfad("hand", nr)) is None:
-                break
-        except stationen.Leerlauf:
-            break
-    fertig = len(glob.glob(f"{ORDNER}/hand_*.json"))
-    print(f"{fertig} von {ANZAHL_HAND} Strecken gespeichert in {os.path.abspath(ORDNER)}")
 
 
 def erzeugen():
@@ -104,7 +80,7 @@ def _lauf(auftrag):
 
 
 def zusammenfassung(zeilen):
-    for art in ("hand", "zufall", ""):
+    for art in ("zufall", ""):
         werte = [v or math.inf for n, _, v in zeilen if os.path.basename(n).startswith(art)]
         if not werte:
             continue
@@ -132,11 +108,10 @@ def messen():
 
 
 if __name__ == "__main__":
-    was = sys.argv[1] if len(sys.argv) > 1 else "malen"
-    if was != "malen":
-        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-        os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-        sys.argv = [sys.argv[0], "--headless"]
+    was = sys.argv[1] if len(sys.argv) > 1 else "messen"
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    sys.argv = [sys.argv[0], "--headless"]
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     os.makedirs(ORDNER, exist_ok=True)
-    {"malen": malen, "erzeugen": erzeugen, "messen": messen}[was]()
+    {"erzeugen": erzeugen, "messen": messen}[was]()

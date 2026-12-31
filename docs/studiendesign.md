@@ -49,7 +49,7 @@ Straßenbreite immer gleich.
 
 ## Ablauf
 
-25 Strecken je Stufe, je 10 Zufallsstarts (jede Strecke eigene, NEAT und Vergleich dieselben), Grenze 40 Versuche, einmal mit NEAT und einmal ohne Lernen: 2000 Läufe. Zuerst je Strecke der Median, dann Vergleich der Stufen (25 Werte je Stufe, nicht 250) und Anteil gelöster Läufe. Gemalte Strecken bleiben eine eigene Gruppe.
+25 Strecken je Stufe, je 10 Zufallsstarts (jede Strecke eigene, NEAT und Vergleich dieselben), Grenze 40 Versuche, einmal mit NEAT und einmal ohne Lernen: 2000 Läufe. Zuerst je Strecke der Median, dann Vergleich der Stufen (25 Werte je Stufe, nicht 250) und Anteil gelöster Läufe.
 
 ## Andere Möglichkeiten
 
