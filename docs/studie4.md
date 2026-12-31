@@ -24,13 +24,32 @@ Erst je Strecke der Median über 10 Läufe, dann der Median über 25 Strecken.
 
 - Die Hypothese passt: Der Median steigt mit jeder Stufe.
 - Leichte Strecken zeigen kein Lernen: Meist klappt schon Versuch 1, mit und ohne NEAT.
-- Ab "mittel" macht das Lernen den Unterschied.
+- Ab "mittel" macht das Lernen den Unterschied, aber vor allem bei kleinen Anfangsgewichten (Spiel: Streuung 0,2). Siehe Gegenprobe.
+
+## Gegenprobe: größere Anfangsgewichte (`messung_breit_start.py`, `messdaten/studie4_breit.csv`)
+
+Gleiche 100 Strecken, gleiche Zufallsstarts, andere Streuung der Anfangsgewichte (die Mutation blieb gleich). In den CSV-Dateien heißt 0: nicht gelöst. Auf der Teststrecke (`track2`, 30 Starts) mit Streuung 1,0: NEAT 5, ohne Lernen 5; mit 2,0: NEAT 4, ohne Lernen 2. Median-Versuch der ersten Runde.
+
+| Streuung | Verfahren | leicht | mittel | schwer | sehr schwer |
+|---|---|---|---|---|---|
+| 0,2 (Spiel) | NEAT | 1 | 3 | 4 | 6 |
+| 0,2 (Spiel) | ohne Lernen | 1 | 15,5 | über 40 | über 40 |
+| 0,5 | NEAT | 1 | 2 | 2 | 3 |
+| 0,5 | ohne Lernen | 1 | 2 | 3 | 6,5 |
+| 1,0 | NEAT | 1 | 1 | 2 | 2 |
+| 1,0 | ohne Lernen | 1 | 1 | 2 | 2,5 |
+| 2,0 | NEAT | 1 | 1 | 1,5 | 2 |
+| 2,0 | ohne Lernen | 1 | 1 | 1,5 | 2 |
+
+- Ab Streuung 1,0 findet reiner Zufall die erste Runde etwa so schnell wie NEAT. Die erste Runde auf diesen Strecken ist dann eine Suchaufgabe, kein Beleg für Lernen.
+- Das Spiel nutzt 0,2 mit Absicht, damit man das Lernen sieht (docs/entwicklung.md).
+- Ungeprüft: ob NEAT mit großen Gewichten danach schneller fährt als Zufall.
 
 ## Grenzen
 
 - Die Stufengrenzen sind selbst gesetzt. Radius, Wechsel und Länge ändern sich zusammen; welcher Teil wirkt, trennt die Messung nicht.
 - Erzeugte Strecken: Wellen um eine Ellipse. Gemalte Strecken sind eine eigene Gruppe und fehlen noch.
-- "Ohne Lernen" nutzt die kleinen Anfangsgewichte von NEAT. Größere Zufallsgewichte sind nicht getestet.
+- Die Tabelle oben gilt für Anfangsgewichte mit Streuung 0,2.
 
 ## Vergleich mit gleich viel Fahrzeit (`messung_gleich.py`, `messdaten/gleich.csv`)
 
