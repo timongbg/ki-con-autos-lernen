@@ -132,8 +132,8 @@ def _tabelle(y, titel, zeilen):
     for i, (name, links, rechts) in enumerate(zeilen):
         yy = y + 64 + i * 30
         schreibe(name, (x0 + 16, yy), train.font_klein, GRAU)
-        train.schreibe_rechts(str(links), s1, yy, train.font_fett, TEXT)
-        train.schreibe_rechts(str(rechts), s2, yy, train.font_fett, TEXT)
+        train.schreibe_rechts(str(links).replace("Runde ", ""), s1, yy, train.font_fett, TEXT)    # sonst zu breit
+        train.schreibe_rechts(str(rechts).replace("Runde ", ""), s2, yy, train.font_fett, TEXT)
     return y + h + 12
 
 

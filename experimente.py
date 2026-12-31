@@ -232,7 +232,7 @@ def male_fahrer(fahrer):
     for g in fahrer:
         if not g.gecrasht:
             train.male_auto(g.auto, g.farbe)
-    for nr, g in enumerate(fahrer):
+    for nr, g in sorted(enumerate(fahrer), key=lambda p: p[1].gecrasht):    # "ist raus" liegt obenauf
         if g.gecrasht and g.name:                    # Kreuz, wo ein benanntes Auto rausgeflogen ist
             x, y = g.auto.x, g.auto.y
             for d in (-1, 1):

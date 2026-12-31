@@ -370,3 +370,12 @@ hat und in jeder Lernrunde bis zu 1800 Beispiele sieht.
 mehrere Minuten Fahrzeit aller Autos zusammen.
 
 **Gestrichen**, weil nicht belegt: „Die KI wird höchstens so gut wie ihr Vorbild.“
+
+## 31.12.2026: Bilder der Anleitung und Ergebnistabelle im Duell
+
+- Alle Bilder in der README wurden aus dem aktuellen Programm neu aufgenommen (mit dem simulierten Fahrer, nicht mit
+  einem Menschen). Die alten zeigten frühere Texte und Farben.
+- Duell: In der Tabelle rechts liefen „raus: 8 %“ und „Runde 11,3 s“ ineinander. In der Tabelle steht die Zeit jetzt ohne
+  das Wort „Runde“. Die Schilder ausgeschiedener Autos liegen über den anderen, damit „ist raus“ lesbar bleibt.
+- Station 1, Abschlussbildschirm: „alle fliegen raus“ heißt jetzt „fast immer fliegen alle raus“, weil Versuch 1 reiner
+  Zufall ist.

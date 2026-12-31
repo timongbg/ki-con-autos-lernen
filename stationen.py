@@ -73,7 +73,7 @@ EINFUEHRUNG_FACH = {
 
 LEKTION = {
     1: ("Eine KI kann ohne Beispiele lernen.",
-        ["Versuch 1 ist reiner Zufall. Alle Autos fliegen raus.",
+        ["Versuch 1 ist reiner Zufall. Fast immer fliegen alle raus.",
          "Die besten bekommen Kinder: gemischt und leicht verändert.",
          "So bleibt erhalten, was klappt. Jeder Versuch sind 50 Fahrten.",
          "Das Netz lernt eine Regel: Bei welchem Abstand wohin lenken?",
