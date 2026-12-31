@@ -143,7 +143,7 @@ python make_vorlage.py     # Zeichenvorlage neu erzeugen
 - Station 1, 2 und Duell: Leertaste halten = Zeitraffer, Z = springen (zur ersten ganzen Runde oder ans Ende)
 - Strecke malen und scannen: 1–3 = Straße schmal, normal, breit
 - F = Vollbild
-- Esc = Ende
+- Esc = zurück ins Menü; im Menü beendet Esc das Programm
 
 ## Tests
 

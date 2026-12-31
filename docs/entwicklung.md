@@ -3,6 +3,19 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Stolperstellen für Besucher
+
+Gefunden beim Durchspielen aller Stationen mit programmierten Eingaben (nicht mit echten Besuchern).
+
+- Esc führt ins Menü, beendet wird nur im Menü. Vorher schloss Esc von jedem Bild aus das Programm.
+- Z „zur 1. Runde“ übersprang den Versuch mit der ersten Runde. Er wird jetzt vorab berechnet und dann gezeigt.
+- Nach der ersten Runde steht in der Einblendung „Weiter: Taste E“.
+- Beim Vorfahren stehen die Tasten groß auf der Strecke, solange die Startampel läuft. Die Warnung „Zu wenige
+  Beispiele“ verschwindet, sobald es reicht.
+- Duell: „raus“ steht erst da, wenn das Auto draußen ist.
+- Das Eltern-Kind-Bild kommt nach Versuch 2 und nach der ersten Runde, nicht mehr bei jedem Rekord.
+- Der Hinweis zu den Familienfarben steht oben statt unter dem Z-Knopf.
+
 ## 31.12.2026: Robustheit am Stand
 
 - Auf Bildschirmen schmaler als 1360 oder niedriger als 850 Pixel startet das Programm im Vollbild (F schaltet um), sonst fehlt die Tastenleiste.

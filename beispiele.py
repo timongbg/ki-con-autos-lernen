@@ -283,6 +283,8 @@ def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die K
         pygame.draw.rect(train.fenster, train.KANTE, (x0 + 16, 140, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, GOLD, (x0 + 16, 140, int((b - 32) * rest), 12), border_radius=6)
         schreibe(f"Beispiele gesammelt: {len(X) + len(fahrt)}", (x0 + 16, 158), train.font_fett, TEXT)
+        if hinweis.startswith("Zu wenige") and len(X) + len(fahrt) >= MIN_BEISPIELE:
+            hinweis = ""   # reicht inzwischen: Warnung weg
         if hinweis:   # roter Kasten unter dem Titel (wie beim Schummel-Modus)
             kasten = pygame.Surface((470, 32), pygame.SRCALPHA)
             kasten.fill((150, 14, 36, 225))
@@ -294,6 +296,10 @@ def fahre_selbst(X, Y, spur, nummer, hinweis="", schritt="Schritt 1 von 5: Die K
                       "und wohin du gleich darauf lenkst.", "Kurz vor einem Crash zählt nicht."])
         train.leiste([("A D", "lenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
+        if frame == 1:   # die Tasten gross zeigen, solange die Startampel laeuft
+            x, y = train.strecke.breite // 2, train.strecke.hoehe - 120
+            train.hud_kasten(x - 300, y, 600, 84)
+            train.schreibe_mittig("A / D lenken     W Gas     S bremsen", x, y + 22, train.font_hud, GOLD)
         pygame.display.flip()
         if frame == 1:   # Beginn einer Fahrt: Startampel
             train.startampel()

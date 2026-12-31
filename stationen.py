@@ -234,15 +234,19 @@ LEERLAUF = 180   # Sekunden ohne Maus und Tasten auf einem Auswahl- oder Textbil
 ZIFFERNBLOCK = {getattr(pygame, f"K_KP{i}"): getattr(pygame, f"K_{i}") for i in range(10)}
 
 
+class ZumMenue(Exception):
+    """Esc ausserhalb des Menues."""
+
+
 class Leerlauf(Exception):
     """Niemand mehr da: start.py vergisst Netz und Strecke des vorigen Besuchers."""
 
 
-def _warte(zeichne, knoepfe, knoepfe_malen=True):
+def _warte(zeichne, knoepfe, knoepfe_malen=True, menue=False):
     """Bildschirm zeigen, bis ein Knopf geklickt oder seine Taste gedrueckt wird. Gibt dessen Wert zurueck."""
     uhr = pygame.time.Clock()
     bild = 0
-    zuletzt = pygame.time.get_ticks()
+    zuletzt = anfang = pygame.time.get_ticks()
     while True:
         maus = pygame.mouse.get_pos()
         if pygame.time.get_ticks() - zuletzt > LEERLAUF * 1000:
@@ -250,6 +254,11 @@ def _warte(zeichne, knoepfe, knoepfe_malen=True):
         for e in pygame.event.get():
             if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 zuletzt = pygame.time.get_ticks()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE and train.esc_zum_menue and not menue:
+                raise ZumMenue
+            if (menue and train.esc_zum_menue and e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE
+                    and pygame.time.get_ticks() - anfang < 2000):
+                continue   # doppelt gedrueckt: das zweite Esc soll das Programm nicht gleich beenden
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 pygame.quit()
                 sys.exit()
@@ -400,9 +409,9 @@ def menue():
         f.blit(etikett, (x, 646))
         pygame.draw.circle(f, train.AKZENT, (x + 14, 663), 5)
         schreibe(hinweis, (x + 26, 653), train.font_klein, TEXT)
-        train.leiste([(" ".join(map(str, liste)), "Station wählen"), ("F", "Vollbild"), ("Esc", "Ende")], legende=False)
+        train.leiste([(" ".join(map(str, liste)), "Station wählen"), ("F", "Vollbild"), ("Esc", "Programm beenden")], legende=False)
 
-    return _warte(zeichne, knoepfe, knoepfe_malen=False)
+    return _warte(zeichne, knoepfe, knoepfe_malen=False, menue=True)
 
 
 def einfuehrung(station, hat_strecke, hat_kamera):

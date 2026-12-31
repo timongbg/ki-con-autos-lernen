@@ -145,7 +145,9 @@ def scan_bildschirm(kamera, meldung):
             for e in pygame.event.get():
                 if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                     zuletzt = time.time()
-                if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+                if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
+                    raise stationen.ZumMenue
+                if e.type == pygame.QUIT:
                     beenden(kamera)
                 if malen.breite_geklickt(e, BREITE_Y):
                     sucher.treffer = None   # mit der neuen Breite nochmal suchen
@@ -273,7 +275,7 @@ def trainiere(population):
 
 def main():
     kamera = oeffne_kamera()
-    train.tastenhaken = taste_im_training
+    train.tastenhaken, train.esc_zum_menue = taste_im_training, True
     meldung = ""   # Hinweis-Kasten erscheint erst, wenn es etwas zu melden gibt (wie beim Malen)
     backup_nr = -1
     population = None
@@ -377,6 +379,9 @@ def main():
                     if wohin == "menue":   # N = naechster Besucher: Das Netz des vorigen gehoert ihm nicht
                         beispiele.ZULETZT["daten"] = None
                         stationen.gesehen.clear()
+        except stationen.ZumMenue:   # Esc auf einem Text- oder Auswahlbild: wie N
+            beispiele.ZULETZT["daten"] = None
+            wohin = "menue"
         except stationen.Leerlauf:   # lange nichts gedrueckt: Der Besucher ist weg, der naechste faengt frisch an
             beispiele.ZULETZT["daten"] = None
             population = None

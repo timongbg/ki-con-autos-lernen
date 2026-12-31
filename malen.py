@@ -165,6 +165,8 @@ def zeichne(name=NAME):
         for e in pygame.event.get():
             if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 zuletzt = pygame.time.get_ticks()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE and train.esc_zum_menue:
+                raise stationen.ZumMenue
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 pygame.quit()
                 sys.exit()

@@ -198,7 +198,10 @@ def _neat_bild(stand, autos, budget=0):
 
 
 def _wertung(auto):
-    return f"Runde {train.zahl(auto.frames / train.FPS)} s" if auto.runde_fertig else f"raus: {auto.anteil() * 100:.0f} %"
+    if auto.runde_fertig:
+        return f"Runde {train.zahl(auto.frames / train.FPS)} s"
+    faehrt = auto.lebt and auto.frames < train.MAX_FRAMES
+    return f"{auto.anteil() * 100:.0f} %" if faehrt else f"raus: {auto.anteil() * 100:.0f} %"
 
 
 def sieger(a, b):

@@ -298,7 +298,11 @@ def leiste(tasten=None, legende=None):
     pygame.draw.rect(fenster, HG, (0, y0, fenster.get_width(), LEISTE))
     pygame.draw.rect(fenster, AKZENT, (0, y0, fenster.get_width(), 3))
     x = 18
-    for taste, text in (tasten if tasten is not None else tasten_hilfe):
+    liste = list(tasten if tasten is not None else tasten_hilfe)
+    if esc_zum_menue and ("Esc", "Ende") in liste:   # steht N schon da, braucht es Esc nicht auch noch
+        i = liste.index(("Esc", "Ende"))
+        liste[i:i + 1] = [] if ("N", "Menü") in liste else [("Esc", "Menü")]
+    for taste, text in liste:
         x += taste_kaestchen(taste, x, y0 + 19) + 8
         schreibe(text, (x, y0 + 21), font_klein, TEXT)
         x += font_klein.size(text)[0] + 24
@@ -308,10 +312,8 @@ def leiste(tasten=None, legende=None):
 
 def _legende(rechts, y):
     """Rechts unten: was die Farben auf der Strecke bedeuten."""
-    eintraege = [("autos", "Farbe = Familie (Art)"), ("fleck", "dunkler Fleck = hier gab es einen Crash"),
+    eintraege = [("fleck", "dunkler Fleck = hier gab es einen Crash"),
                  ("strahl", "helle Strahlen = Augen des besten Autos")]
-    if not szene["arten"] or szene["arten"] < 2:
-        eintraege = eintraege[1:]   # alle Autos eine Farbe: nichts zu erklaeren
     zeilen = [eintraege[:-1], eintraege[-1:]]
     for z, zeile in enumerate(zeilen):
         x = rechts
@@ -321,11 +323,7 @@ def _legende(rechts, y):
             schreibe(text, (x, y + z * 24), font_klein, GRAU)
             x -= 10
             mitte_y = y + z * 24 + 11
-            if art == "autos":
-                for i, f in enumerate(grafik.ART_FARBEN[:4][::-1]):
-                    pygame.draw.circle(fenster, f, (x - 6 - i * 11, mitte_y), 5)
-                x -= 4 * 11 + 6
-            elif art == "strahl":
+            if art == "strahl":
                 pygame.draw.line(fenster, STRAHL, (x - 34, mitte_y), (x - 6, mitte_y), 2)
                 pygame.draw.circle(fenster, STRAHL, (x - 6, mitte_y), 4)
                 x -= 40
@@ -471,6 +469,7 @@ def gehirn_legende(x, y):
 
 
 # ---------- Tasten ----------
+esc_zum_menue = False   # start.py: Esc fuehrt ins Menue, beendet wird nur dort (Besucher lesen Esc als "zurueck")
 tastenhaken = None   # start.py setzt hier eine Funktion ein, die auf Tasten reagiert (N = naechster Besucher usw.)
 REGLER_AKTIV = True   # C und Pfeil hoch/runter (Belohnung) nur im Training; beim Selbstfahren/Augen-Spiel aus
 toast = ("", 0)       # kurze Meldung nach einer Tastenaenderung: (Text, Zeitpunkt in ms, bis zu dem sie sichtbar bleibt)
@@ -528,6 +527,9 @@ def verarbeite_tasten():
     """Tasten abfragen (Esc, F, C, und die Tasten von start.py). Muss oft passieren, sonst friert das Fenster ein."""
     global SCHUMMEL, sprung
     for event in pygame.event.get():
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and esc_zum_menue and tastenhaken:
+            tastenhaken(pygame.K_n)
+            continue
         if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             pygame.quit()
             sys.exit()
@@ -733,6 +735,8 @@ def zeichne(autos, titel, bestes, genom, config):
                     rekord = szene["rekord"] is not None and zeit < szene["rekord"] - 0.05
                     szene["banner"] = (f, "NEUER REKORD!" if rekord else "RUNDE GESCHAFFT!",
                                        f"{zahl(zeit)} Sekunden" + (f"  (vorher {zahl(szene['rekord'])} s)" if rekord else ""))
+                    if szene["rekord"] is None and any(t == "E" for t, _ in tasten_hilfe):   # erste Runde in Station 1
+                        szene["banner"] = szene["banner"][:2] + (szene["banner"][2] + ".  Weiter: Taste E",)
             else:
                 _crash_fleck(a)
     fenster.blit(szene["spuren"], (0, 0))   # Strecke mit den Crash-Flecken
@@ -803,7 +807,7 @@ def zeichne_streifen(titel, genom, config, best, live):
     schreibe(titel.upper(), (x0 + 2, 4), font_gross)
     unter = "Generation " + titel.split()[-1] if titel.startswith("Versuch") else ""
     if szene["arten"] and szene["arten"] > 1 and unter:   # meist gibt es nur eine Art, dann nichts dazu sagen
-        unter += f" mit {szene['arten']} Familien (Arten)"
+        unter = "Farbe = Familie (Art)"   # die Versuchsnummer steht schon gross darueber
     schreibe(unter, (x0 + 4, 60), font_klein, GRAU)
     # Lernkurve
     karte(x0, 92, b, 218, "Lernkurve: wie weit?")
@@ -905,6 +909,7 @@ def _standbild(bilder, zeichne_eins):
 
 def fahre_lauf(netze, genomes, config, lauf, titel):
     """Alle Autos fahren einen Lauf (eine Strecke in einer Richtung). Gibt die Autos zurueck."""
+    global _sprung_bis
     autos = [Auto(lauf) for _ in netze]
     zeigen = not HEADLESS and lauf is strecke   # nur den ersten Lauf zeichnen
     bestes = 0
@@ -944,10 +949,25 @@ def fahre_lauf(netze, genomes, config, lauf, titel):
         if szene["wege"]:
             szene["zufall_ende"] = True
             _standbild(5 * FPS, stehen)
+        if szene["rekord"] is None and any(a.runde_fertig for a in autos):
+            _sprung_bis = None   # Z erst in diesem Versuch gedrueckt: die erste Runde trotzdem nicht ueberspringen
         if szene["banner"] is not None:
             # Runde geschafft: das Bild kurz stehen lassen, damit man die Einblendung lesen kann
             _standbild(NACHLAUF, stehen)
     return autos
+
+
+def _schafft_runde(netze, lauf):
+    """Vorab ohne Bild rechnen: Schafft in diesem Versuch ein Auto die ganze Runde? (Gleiche Netze fahren immer gleich.)"""
+    for netz in netze:
+        auto = Auto(lauf)
+        for _ in range(MAX_FRAMES):
+            if not auto.lebt:
+                break
+            steuere(auto, netz)
+        if auto.runde_fertig:
+            return True
+    return False
 
 
 def bewerte(genomes, config):
@@ -957,6 +977,8 @@ def bewerte(genomes, config):
     bewerte.zaehler += 1
     netze = [neat.nn.FeedForwardNetwork.create(g, config) for _, g in genomes]
     titel = f"Versuch {generation + 1}"   # fuer Besucher: "Versuch" statt "Generation"
+    if not HEADLESS and _springt() and not vorher and _schafft_runde(netze, laeufe[0]):
+        _sprung_bis = None   # in diesem Versuch faellt die erste Runde: nicht ueberspringen, sondern zeigen
     alle = [fahre_lauf(netze, genomes, config, lauf, titel) for lauf in laeufe]
     bewerte.letzte_laeufe = alle   # fuer messungen.py (z.B. wie viele Frames insgesamt gefahren wurden)
 
@@ -1000,12 +1022,12 @@ def bewerte(genomes, config):
 
 
 def _zeige_eltern(genomes, autos, generation):
-    """Nach Versuch 2, 3 und jedem neuen Rekord: bestes Kind mit seinen Eltern (eltern.py)."""
+    """Nach Versuch 2 und nach der ersten ganzen Runde (oefter stoert es): bestes Kind mit seinen Eltern (eltern.py)."""
     import eltern
     vorige = bewerte.vorige if generation and generation == bewerte.vorige_nr + 1 else {}
     bewerte.vorige, bewerte.vorige_nr = eltern.merke(genomes, autos), generation
-    rekord = max(a.anteil() for a in autos) > max(verlauf[:-1], default=0) + 0.02
-    if vorige and (generation <= 2 or rekord) and not _springt() and not spult():
+    erste_runde = rundenzeiten[-1] is not None and not any(rundenzeiten[:-1])
+    if vorige and (generation == 1 or erste_runde) and not _springt() and not spult():
         kind = eltern.bestes_kind(genomes, autos, vorige, population.reproduction.ancestors)
         if kind:
             eltern.zeige(*kind, versuch=generation + 1)
