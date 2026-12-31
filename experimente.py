@@ -170,12 +170,18 @@ def _male_augen(fahrer):
 SCHILDER = ("Rot", "Grün", "NEAT", "Netz")   # diese Autos tragen ihren Namen
 
 
-def _schild(text, x, y, farbe, unten=False):
+def _schild(text, x, y, farbe, unten=False, belegt=None):
     """Namensschild ueber (oder unter) einem Auto, immer ganz im Bild. Das zweite Auto traegt es unten: so ueberdecken
     sich die Schilder nicht, wenn beide nebeneinander fahren."""
     b = train.font_fett.size(text)[0] + 16
     x = max(4, min(train.strecke.breite - b - 4, x - b / 2))
     y = y + 24 if unten or y < 130 else y - 46
+    if belegt is not None:                 # nie auf ein anderes Schild legen
+        platz = pygame.Rect(x, y, b, 25)
+        while platz.collidelist(belegt) >= 0:
+            platz.y += 28
+        belegt.append(platz)
+        y = platz.y
     kasten = pygame.Surface((b, 25), pygame.SRCALPHA)
     kasten.fill((12, 13, 19, 215))
     train.fenster.blit(kasten, (x, y))
@@ -232,14 +238,15 @@ def male_fahrer(fahrer):
     for g in fahrer:
         if not g.gecrasht:
             train.male_auto(g.auto, g.farbe)
-    for nr, g in sorted(enumerate(fahrer), key=lambda p: p[1].gecrasht):    # "ist raus" liegt obenauf
+    belegt = []
+    for nr, g in enumerate(fahrer):
         if g.gecrasht and g.name:                    # Kreuz, wo ein benanntes Auto rausgeflogen ist
             x, y = g.auto.x, g.auto.y
             for d in (-1, 1):
                 pygame.draw.line(f, (15, 15, 20), (x - 15, y - 15 * d), (x + 15, y + 15 * d), 10)
                 pygame.draw.line(f, g.farbe, (x - 14, y - 14 * d), (x + 14, y + 14 * d), 6)
         if g.name in SCHILDER:
-            _schild(g.name + (" ist raus" if g.gecrasht else ""), g.auto.x, g.auto.y, g.farbe, unten=nr % 2 == 1)
+            _schild(g.name + (" ist raus" if g.gecrasht else ""), g.auto.x, g.auto.y, g.farbe, unten=nr % 2 == 1, belegt=belegt)
 
 
 def _kopf(x, b, titel, tipp, live=False):
@@ -266,7 +273,7 @@ def _balken(x, y, b, eintraege, titel, hoechstens):
     for i, (name, farbe, wert) in enumerate(eintraege):
         yy = y + 40 + i * 56
         schreibe(name, (x + 16, yy), train.font_klein, TEXT)
-        train.schreibe_rechts(str(int(wert)), x + b - 16, yy - 9, train.font_zahl, farbe)
+        train.schreibe_rechts(str(round(wert)), x + b - 16, yy - 9, train.font_zahl, farbe)
         pygame.draw.rect(train.fenster, train.KANTE, (x + 16, yy + 28, b - 32, 12), border_radius=6)
         pygame.draw.rect(train.fenster, farbe, (x + 16, yy + 28, int((b - 32) * min(1, wert / hoechstens)), 12), border_radius=6)
     return y + h + 12

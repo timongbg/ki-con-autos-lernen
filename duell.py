@@ -126,7 +126,7 @@ def _tabelle(y, titel, zeilen):
     x0, b = train.strecke.breite + 16, train.PANEL - 32
     h = 72 + 30 * len(zeilen)
     train.karte(x0, y, b, h, titel)
-    s1, s2 = x0 + b - 96, x0 + b - 14
+    s1, s2 = x0 + b - 104, x0 + b - 14
     train.schreibe_rechts("NEAT", s1, y + 38, train.font_fett, BLAU)
     train.schreibe_rechts("Netz", s2, y + 38, train.font_fett, GOLD)
     for i, (name, links, rechts) in enumerate(zeilen):
@@ -247,7 +247,7 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
         _tabelle(y, "Ergebnis" if fertig else "Unterwegs",
                  [("ganze Runde", "ja" if a.runde_fertig else ("nein" if fertig else "…"),
                    "ja" if b.runde_fertig else ("nein" if fertig else "…")),
-                  ("Zeit oder Strecke", _wertung(a), _wertung(b))])
+                  ("Zeit/Strecke", _wertung(a), _wertung(b))])
         if fertig:
             wer = sieger(a, b)
             experimente._einblendung({"NEAT": "NEAT gewinnt", "Netz": "Dein Netz gewinnt", "": "Unentschieden"}[wer],

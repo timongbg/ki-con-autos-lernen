@@ -8,9 +8,11 @@ Beispielen (Station 2), und wo beides scheitert (Station 3). In Station 1 zeichn
 Niemand programmiert ihnen das Fahren ein: Die besten Autos jedes Versuchs bekommen „Kinder“ (gemischte und leicht
 veränderte Kopien ihrer Gehirne). Anfangs tut sich wenig, auf unserer Teststrecke meist nach 6 bis 21 Versuchen schafft das erste Auto die Runde.
 
-| Station 1, Versuch 1: reiner Zufall, alle fliegen raus | Station 1, Versuch 9: In Versuch 8 kam das erste Auto ganz herum |
+| Station 1, Versuch 1: reiner Zufall, alle fliegen raus | Station 1, Versuch 8: In Versuch 7 kam das erste Auto ganz herum |
 |---|---|
-| ![Versuch 1](docs/fenster_versuch1.png) | ![Versuch 9](docs/fenster_spaeter.png) |
+| ![Versuch 1](docs/fenster_versuch1.png) | ![Versuch 8](docs/fenster_spaeter.png) |
+
+Die Bilder zu Station 2 und zum Duell stammen aus Läufen mit einem simulierten Fahrer, nicht mit einem Menschen.
 
 Station 2: Alle 20 Lernrunden fährt ein Auto mit dem Netz von genau diesem Moment los. Die Zahl am Auto nennt die Lernrunden.
 
@@ -25,7 +27,8 @@ Was wann und warum geändert wurde, steht in [`docs/entwicklung.md`](docs/entwic
 ## Ablauf auf der Con
 
 Das Programm ist ein geführtes Spiel: **„Wie lernt eine KI?“** Im Startmenü wählt man eine von drei Stationen oder das Duell
-(klicken oder Taste 1–4). Jede beginnt mit einer kurzen Erklärung und endet mit **„Das hast du gelernt“** (Taste E).
+(klicken oder Taste 1–4). Jede beginnt mit einer kurzen Erklärung. Die Stationen 1 bis 3 enden mit
+**„Das hast du gelernt“** (Station 1 und 2 mit Taste E, Station 3 nach dem vierten Experiment), das Duell mit einer Ergebnistafel.
 
 | Station | Was man tut | Was man lernt |
 |---|---|---|
@@ -50,7 +53,7 @@ Die einzelnen Teile:
 4. **Selbst fahren (Station 2):** Der Besucher wählt, wie lange er vorfährt (30 Sekunden bis 5 Minuten auf der Uhr, im Spiel wegen der Zeitlupe 0,6-mal so viel), und fährt mit WASD (A/D lenken, W Gas, S bremsen; Pfeiltasten gehen auch). Danach sortiert k-Means (`sortieren.py`) die Lagen in drei Gruppen, ohne die Tasten zu sehen, und zeigt, was man in jeder Gruppe im Schnitt gedrückt hat (Clustering, unüberwacht). Dann lernt ein kleines Netz
    per Gradientenabstieg aus den Beispielen, ihn nachzumachen, und fährt danach allein. Scheitert die KI, klickt man eine Stelle der
    Strecke an, übt ab dort noch einmal, und sie lernt mit alten und neuen Beispielen weiter.
-5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man 20 bis 50 Sekunden zu, danach
+5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man je nach Experiment etwa eine Drittelminute bis eine Minute zu, danach
    steht da, warum es so kam (Methode: Predict-Observe-Explain). „Punkte fürs Fahren“ lernt live mit neuen Zufallszahlen; die anderen Netze sind vorher trainiert. „Punkte fürs Fahren“, „Auge zu“ und „Einseitig geübt“ gehen auch auf einer selbst gemalten Strecke (bei „Punkte“ bekommt sie eine runde Fläche).
    - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Auf einer Strecke mit runder Fläche drehen die Autos Kreise, statt ins Ziel zu fahren.
    - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man selbst beliebig Augen zuhalten.

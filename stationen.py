@@ -587,7 +587,7 @@ def duell_ergebnis(erg):
             schreibe(frage, (34, y + 3), train.font_klein, (214, 216, 226))
             for w, x in zip(werte, rechts):
                 train.schreibe_rechts(str(w), x, y, train.font, TEXT)
-            pygame.draw.line(train.fenster, (44, 46, 60), (34, y + 34), (TAFEL - 34, y + 32))
+            pygame.draw.line(train.fenster, (44, 46, 60), (34, y + 34), (TAFEL - 34, y + 34))
             y += 38
         y += 12
         for z in saetze:

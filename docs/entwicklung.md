@@ -379,3 +379,6 @@ mehrere Minuten Fahrzeit aller Autos zusammen.
   das Wort „Runde“. Die Schilder ausgeschiedener Autos liegen über den anderen, damit „ist raus“ lesbar bleibt.
 - Station 1, Abschlussbildschirm: „alle fliegen raus“ heißt jetzt „fast immer fliegen alle raus“, weil Versuch 1 reiner
   Zufall ist.
+- Nachprüfung: Bild zu Station 1 passte nicht zur Unterschrift und wurde neu aufgenommen (erste Runde in Versuch 7).
+  Namensschilder weichen einander aus. Die Punktezahl im Kasten wird wie am Auto gerundet. README: Nicht jede Station
+  endet mit Taste E.
