@@ -272,7 +272,7 @@ Drei Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `s
 ### Falsch belohnt
 
 Belohnung = gefahrene Strecke, 15 Sekunden Fahrzeit, `track2` mit einer runden Fläche an der Straße. Auf der normalen, 40 Pixel breiten
-Straße passt kein Kreis hinein, darum die Fläche.
+Straße ginge ein Kreis nur sehr knapp, darum die Fläche.
 
 | Belohnung | Trainings | im Kreis | ganze Runde |
 |---|---|---|---|
