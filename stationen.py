@@ -627,7 +627,7 @@ def duell_ergebnis(erg):
         for z in saetze:
             y = _absatz(z, 34, y, train.font, GOLD, abstand=27) + 6
         if gedreht:
-            _kasten("Hier reichte mit Beispielen wenig Fahrzeit. NEAT brauchte viel mehr, fuhr am Ende aber besser.", y, TEXT, rand=GOLD)
+            _kasten("Hier reichte mit Beispielen wenig Fahrzeit. NEAT brauchte viel mehr, war am Ende auf der geübten Strecke aber besser.", y, TEXT, rand=GOLD)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 
     return _warte(zeichne, knoepfe)
@@ -644,7 +644,7 @@ def dein_ergebnis(station):
         zeiten = [(i + 1, z) for i, z in enumerate(train.rundenzeiten) if z is not None]
         if not zeiten:
             return (f"Deine Autos: {versuche} Versuche, noch keine ganze Runde (bestes Auto {_prozent(max(train.verlauf))}). "
-                    "Auf unserer Teststrecke klappte die erste Runde meist nach 6 bis 21 Versuchen.")
+                    "Auf unserer Teststrecke, mit den Standardwerten, meist nach 8 bis 15 Versuchen, manchmal viel später.")
         rekord = min(z for _, z in zeiten)
         return (f"Deine Autos: erste ganze Runde in Versuch {zeiten[0][0]}, nach {versuche} Versuchen "
                 f"Rekord {train.zahl(rekord)} s.")
@@ -664,7 +664,7 @@ def versuche_ende(erste, maximal, autos=50):
     knoepfe = [Knopf("Was habe ich gelernt?", pygame.K_RETURN, "lektion", (32, 586, 380, 56), gross=True),
                Knopf("Neue Gehirne", pygame.K_w, "wuerfeln", (426, 586, 262, 56), gross=True),
                Knopf("Zum Menü", pygame.K_n, "menue", (32, 652, 170, 40)),
-               Knopf("Anders einstellen", pygame.K_e, "einstellungen", (216, 652, 472, 40))]
+               Knopf("Anders einstellen", pygame.K_a, "einstellungen", (216, 652, 472, 40))]
     if erste == 1 and not einstellungen.ist_standard():
         saetze = ["Die erste ganze Runde gelang schon in Versuch 1.",
                   f"Mindestens eines von {autos} Zufallsgehirnen lenkte schon passend. Das kann auch an deinen Einstellungen liegen.",
@@ -699,7 +699,7 @@ def lektion(station):
     satz, zeilen, fach = LEKTION[station]
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 600, 280, 56), gross=True)]
     if station == 1:
-        knoepfe.append(Knopf("Anders einstellen", pygame.K_e, "einstellungen", (326, 600, 362, 56), gross=True))
+        knoepfe.append(Knopf("Anders einstellen", pygame.K_a, "einstellungen", (326, 600, 362, 56), gross=True))
     if station == 2:
         knoepfe.append(Knopf("Neu vorfahren", pygame.K_v, "beispiele", (326, 600, 362, 56), gross=True))
 

@@ -72,9 +72,30 @@ def _eigene(rechtsherum=False):
     return strecke
 
 
+def _platz_zum_verbreitern(strecke):
+    """Wie viele Pixel darf die Strasse je Seite breiter werden (hoechstens KREIS_BREITER)? Gemessen an der Linie durch
+    die Checkpoints: der kleinste Abstand zwischen zwei Stellen, die entlang der Strecke weit auseinander liegen."""
+    ecken = np.array([strecke.start] + strecke.checkpoints, dtype=float)
+    stuecke = [ecken[i] + (ecken[i + 1] - ecken[i]) * t for i in range(len(ecken) - 1)
+               for t in np.arange(0, 1, 5 / max(5.0, math.dist(ecken[i], ecken[i + 1])))]
+    p = np.array(stuecke)
+    weg = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    entlang = np.abs(weg[:, None] - weg[None, :])
+    entlang = np.minimum(entlang, weg[-1] - entlang)          # die Strecke ist eine Runde
+    abstand = np.hypot(*(p[:, None] - p[None, :]).transpose(2, 0, 1))
+    fern = abstand[entlang > 150]
+    if not len(fern):
+        return KREIS_BREITER
+    breite = strecke.maske.sum() / max(1.0, weg[-1])          # Strassenbreite: Flaeche durch Laenge
+    return int(max(0, min(KREIS_BREITER, (fern.min() - breite - 6) / 2)))
+
+
 def _eigene_breit():
     """Die gemalte Strecke, fuer das Kreisen verbreitert. Gibt (Strecke, Punkte fuer eine ganze Runde) zurueck."""
-    train.strecke = Strecke(EIGENE, schmaler=-KREIS_BREITER)
+    schmal = Strecke(EIGENE)
+    # nur so breit, dass zwischen zwei Stellen der Strasse noch Wiese bleibt (sonst wachsen z. B. Haarnadeln zusammen)
+    breiter = _platz_zum_verbreitern(schmal)
+    train.strecke = Strecke(EIGENE, schmaler=-breiter) if breiter else schmal
     train.hintergrund = train.baue_hintergrund()
     punkte = [train.strecke.start] + train.strecke.checkpoints
     return train.strecke, sum(math.dist(a, b) for a, b in zip(punkte, punkte[1:])) / 10

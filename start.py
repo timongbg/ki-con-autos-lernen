@@ -111,7 +111,10 @@ class Sucher(threading.Thread):
                 fehler = str(f)
             except Exception:                 # ein kaputtes Bild darf die Suche nicht beenden
                 traceback.print_exc()
-            self.info, self.fehler = info, fehler
+            self.info = info
+            # Die Meldung der gruendlichen Pruefung ist die genauere: sie bleibt bis zur naechsten gruendlichen stehen
+            if nr % 3 == 0 or not fehler or not self.fehler:
+                self.fehler = fehler
         shutil.rmtree(ordner, ignore_errors=True)
 
 
@@ -164,11 +167,12 @@ def scan_bildschirm(kamera, meldung):
                 elif e.key == pygame.K_BACKSPACE:
                     return ["zurueck"]   # zurueck zur Einfuehrung der Station
                 elif e.key == pygame.K_SPACE:
-                    bis = time.time() + 4
                     if foto is None:
                         meldung, farbe = "Keine Kamera gefunden. Mit B geht eine fertige Strecke.", ROT
+                        bis = time.time() + 4
                         continue
                     bild = treffer[0] if treffer else foto
+                    zeige(fenster, foto, "Wird geprüft …", GOLD, {}, False)
                     try:
                         scan.scanne(bild, "besucher")
                         return ["besucher"]
@@ -177,6 +181,7 @@ def scan_bildschirm(kamera, meldung):
                     except Exception:   # alles andere: nicht abstuerzen, Besucher bekommt einen netten Satz
                         traceback.print_exc()
                         meldung, farbe = "Das hat nicht geklappt. Bitte nochmal versuchen.", ROT
+                    bis = time.time() + 4   # erst jetzt: das Pruefen selbst kann dauern
                     try:
                         merke_fehlerbild(bild)
                     except OSError:   # z. B. vom Virenscanner gesperrt: nur das Nachschau-Bild fehlt dann

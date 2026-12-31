@@ -3,6 +3,15 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 1.1.2027: Korrekturen aus dem Gesamttest
+
+- Kreisen auf gemalter Strecke: nur so weit verbreitert, dass enge Stellen nicht zusammenwachsen.
+- Scan: „Wird geprüft …“, die Fehlermeldung bleibt danach 4 s stehen; die genauere Live-Meldung wird nicht überschrieben.
+- Station 2 geht nach 180 s ohne Eingabe ins Menü wie die anderen Stationen.
+- „Anders einstellen“ liegt auf A statt E (zweimal E übersprang die Lektion).
+- Veraltete Zahlen (6 bis 21 Versuche, runde Fläche) und ein Satz im Duell-Ergebnis korrigiert; Kurvenzahlen im Duell bleiben
+  über der Einblendung sichtbar.
+
 ## 1.1.2027: Kreisen sichtbar, Auge zu mit drei Tipps
 
 - „Punkte fürs Fahren“: Vorher sah man während des Lernens nur Balken. Jetzt fährt jeder der 20 Versuche sichtbar (Versuch 1

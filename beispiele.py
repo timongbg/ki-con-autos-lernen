@@ -19,6 +19,7 @@ Das Netz startet immer mit Zufallszahlen, es wird kein fertiges Netz geladen. Oh
 """
 import copy
 import math
+import time
 import random
 
 import numpy as np
@@ -26,6 +27,7 @@ import pygame
 
 import kurven
 import grafik
+import stationen
 import train
 from train import schreibe, GOLD, GRUEN, TEXT, GRAU
 from sim import Auto, SENSOR_WINKEL
@@ -73,7 +75,22 @@ def neue_tasten():
     """Tasten abfragen und zurueckgeben, welche seit dem letzten Mal gedrueckt wurden."""
     _tasten.clear()
     train.verarbeite_tasten()
+    _pruefe_leerlauf()
     return list(_tasten)
+
+
+_eingabe = {"gesehen": 0.0, "zuletzt": 0.0, "maus": None}
+
+
+def _pruefe_leerlauf():
+    """Station 2: Drueckt und bewegt lange niemand etwas, ist der Besucher weg: zurueck ins Menue."""
+    jetzt, maus = time.time(), pygame.mouse.get_pos()
+    neu_hier = jetzt - _eingabe["gesehen"] > 5   # Die Station fragt ohnehin laufend: nach einer Pause neu zaehlen
+    if neu_hier or _tasten or train.klicks or maus != _eingabe["maus"] or any(pygame.key.get_pressed()):
+        _eingabe["zuletzt"] = jetzt
+    _eingabe["gesehen"], _eingabe["maus"] = jetzt, maus
+    if jetzt - _eingabe["zuletzt"] > stationen.LEERLAUF:
+        raise stationen.Leerlauf
 
 
 class Netz:
