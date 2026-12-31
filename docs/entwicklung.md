@@ -3,6 +3,17 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: Prüfdurchlauf und Korrekturen
+
+Alle Stationen mit Tastatureingaben ohne Fenster durchgespielt (keine Abstürze). Korrigiert:
+
+- Üben einer getippten Kurve: Kam die KI nicht bis dorthin, begann das Üben an ihrer Crashstelle. Jetzt beginnt es an der gewählten Kurve.
+- Bleibt nach dem Üben der alte Netzstand der beste (im Test 31 von 117 Fällen nach einer 10-s-Runde), sagt das Spiel das jetzt.
+- Nach dem Üben heißt es „Vor dem Üben“ statt „Ohne Lernen“, die Runden sind „weitere“ Lernrunden.
+- Z im Eltern-Bild übersprang das Training; E/N dort verlor den gerade gezeigten Versuch.
+- Eltern-Bild: gleiches Elternteil nur einmal, abgeschaltete Verbindungen getrennt gezählt, Gas oben wie im Seitenstreifen.
+- Station 3: verdeckte Zeile im Intro; Auflösung „Einseitig“ auf eigener Strecke sagt, wenn beide Netze scheitern.
+
 ## 31.12.2026: Station 3 lernt live, Strecke selbst malen
 
 **Problem.** „Falsch belohnt“ sah aus wie ein abgespieltes Video: Sprünge von Versuch 1 zu 4 zu 20, ein einzelnes blaues Auto daneben.

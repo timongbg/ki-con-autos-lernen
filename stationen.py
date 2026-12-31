@@ -50,9 +50,7 @@ EINFUEHRUNG = {
         "Scheitert es an einer Kurve, zeigst du ihm diese nochmal.",
         "",
         "Tipp: Fahr sauber. Die KI kann auch deine Fehler lernen."],
-    3: ["Vier Experimente, jedes dauert 10 bis 30 Sekunden.",
-        "Erst tippst du, was passiert. Dann siehst du es.",
-        "Danach steht hier, warum es so kam.",
+    3: ["Vier kurze Experimente. Erst tippst du, dann siehst du es.",
         "",
         "Punkte fürs Fahren: Jeder Meter zählt, das Ziel nicht.",
         "Auge zu: Ein Sensor fällt aus.",
@@ -492,7 +490,11 @@ def aufloesung(art):
             schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "stimmt nicht."), (34, y),
                      train.font, train.GRUEN if richtig else GOLD)
         y += 42
-        for z in e["warum"]:
+        warum = e["warum"]
+        if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus"):
+            warum = ["Auf deiner Strecke scheitern beide Netze.", "Darum zeigt dieser Versuch hier nichts über",
+                     "einseitiges Üben. Auf unserer Strecke schon."]
+        for z in warum:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 9
         y = _kasten(e["echt"], y - 6, TEXT, rand=GOLD)
         fach = e["fach"] + (". Zahlen: von unseren Teststrecken" if eigene else "")

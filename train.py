@@ -949,14 +949,14 @@ def bewerte(genomes, config):
     # Fitness = Punkte der Fahrt (bei mehreren Strecken die Summe)
     for i, (_, genom) in enumerate(genomes):
         genom.fitness = sum(punkte(autos[i]) for autos in alle)
-    if not HEADLESS and population is not None:
-        _zeige_eltern(genomes, alle[0], generation)
     # Balken und Rundenzeit im Fenster: nur die Fahrt, die man sieht (sonst passt die Zahl nicht zum Bild)
     sichtbar = alle[0]
     verlauf.append(max(a.anteil() for a in sichtbar))
     mittelwerte.append(sum(a.anteil() for a in sichtbar) / len(sichtbar))
     zeiten = [a.frames / FPS for a in sichtbar if a.runde_fertig]
     rundenzeiten.append(min(zeiten) if zeiten else None)
+    if not HEADLESS and population is not None:   # erst jetzt: N oder E im Standbild verliert den Versuch nicht
+        _zeige_eltern(genomes, sichtbar, generation)
     if _sprung_bis is not None and (len(verlauf) >= _sprung_bis or (zeiten and not vorher)):
         _sprung_bis = None   # angekommen: Der naechste Versuch laeuft wieder normal
     # fuers Terminal zusaetzlich: bestes Netz im Schnitt ueber alle Strecken
@@ -987,7 +987,7 @@ def _zeige_eltern(genomes, autos, generation):
     import eltern
     vorige = bewerte.vorige if generation and generation == bewerte.vorige_nr + 1 else {}
     bewerte.vorige, bewerte.vorige_nr = eltern.merke(genomes, autos), generation
-    rekord = max(a.anteil() for a in autos) > max(verlauf, default=0) + 0.02
+    rekord = max(a.anteil() for a in autos) > max(verlauf[:-1], default=0) + 0.02
     if vorige and (generation <= 2 or rekord) and not _springt() and not spult():
         kind = eltern.bestes_kind(genomes, autos, vorige, population.reproduction.ancestors)
         if kind:

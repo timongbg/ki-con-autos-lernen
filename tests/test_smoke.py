@@ -499,3 +499,17 @@ assert len(gefunden) == 3 and all(gefunden)
     ordner = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     r = subprocess.run([sys.executable, "-c", code], cwd=ordner, env=env, capture_output=True, text=True, timeout=90)
     assert r.returncode == 0, r.stderr[-2000:]
+
+
+def test_ueben_haelt_die_gewaehlte_kurve():
+    """Kommt die KI nicht bis zur getippten Stelle, beginnt das Ueben dort und nicht an ihrer Crashstelle."""
+    import beispiele, train
+
+    class Geradeaus:
+        def aktiviere(self, _):
+            return 0.0, 1.0
+
+    nr = len(train.strecke.checkpoints) - 3
+    assert beispiele.uebernahmen(Geradeaus(), train.strecke, nr) == []
+    starts = beispiele.schiefe_starts(train.strecke, nr)
+    assert len(starts) == 4 and all(a.cp_gesamt == nr for a in starts)

@@ -3,7 +3,7 @@
   2. zusehen  (zeige)               15 bis 30 Sekunden, dann ist von selbst Schluss
   3. Aufloesung (stationen.aufloesung)  Was war los, warum, und wo passiert das in echt?
 
-Alle Netze sind vorher trainiert und werden hier nur abgespielt (Ordner station3/, erzeugt mit station3_erzeugen.py).
+"kreisen" trainiert beim Zusehen; die anderen Netze sind vorher trainiert und werden hier abgespielt (Ordner station3/, erzeugt mit station3_erzeugen.py).
 Anders ginge es nicht: Ein Training bis zum Kreisen dauert Minuten, und ob es klappt, haengt vom Zufall ab.
 
   kreisen    Punkte fuer jeden gefahrenen Meter       -> Autos drehen Kreise statt Runden   (Reward Hacking)
@@ -51,6 +51,7 @@ def _buehne(name, rueckwaerts=False):
     return train.strecke
 
 
+AUSGANG = {}        # was beim letzten Zusehen wirklich passiert ist (fuer die Aufloesung)
 EIGENE = None       # Name der Strecke, die der Besucher fuer "Auge zu" und "Einseitig" selbst gemalt hat (sonst unsere)
 
 
@@ -457,6 +458,7 @@ def _fahre(autos, titel, zeile, panel, tempo, davor=None, ende=None):
 
 
 def einseitig(tipp):
+    AUSGANG["gruen_raus"] = False
     daten = _lade("einseitig")
     netze = [_beispielnetz(daten["problem"]), _beispielnetz(daten["vergleich"])]
 
@@ -476,10 +478,12 @@ def einseitig(tipp):
     wo = "auf deiner Strecke" if EIGENE else "rechtsherum"
     _fahre([rot], f"Rot fährt {wo}", "Jetzt kommen Rechtskurven. Die hat es nie geübt.", panel, 1,
            ende=[("Rot ist raus", ["In seinen Beispielen gab es keine Rechtskurve."], HELLROT),
-                 ("Rot kommt durch", ["Diesmal hat es gereicht. Meistens nicht."], HELLROT)])
+                 ("Rot kommt durch", ["Diesmal hat es gereicht."], HELLROT)])
+    AUSGANG["gruen_raus"] = False
     _fahre([gruen], f"Grün fährt {wo}", "Grün hat beide Richtungen geübt.", panel, 2,
            ende=[("Grün ist raus", ["Auch mit beiden Richtungen klappt nicht jede Strecke."], HELLGRUEN),
                  ("Grün kommt an", ["Es hatte Beispiele für beide Richtungen."], HELLGRUEN)])
+    AUSGANG["gruen_raus"] = gruen.gecrasht
 
 
 def auswendig(tipp):

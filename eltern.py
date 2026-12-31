@@ -47,7 +47,7 @@ def aenderungen(kind, elter):
 def _knoten(genom, x, y, b, h):
     """Wo welcher Knoten liegt: Augen links (-1..-5), Lenken (0) und Gas (1) rechts, neue Knoten in der Mitte."""
     ort = {-1 - i: (x + 8, y + 8 + i * (h - 16) / 4) for i in range(5)}
-    ort[0], ort[1] = (x + b - 8, y + h * 0.3), (x + b - 8, y + h * 0.7)
+    ort[1], ort[0] = (x + b - 8, y + h * 0.3), (x + b - 8, y + h * 0.7)   # Gas oben, wie im Streifen rechts
     mitte = sorted(n for n in genom.nodes if n > 1)
     for i, n in enumerate(mitte):
         ort[n] = (x + b / 2, y + h * (i + 1) / (len(mitte) + 1))
@@ -101,19 +101,24 @@ def zeige(kind, anteil, vater, mutter, versuch, dauer=7):
         train.fenster.blit(hinten, (0, 0))
         train.fenster.blit(schleier, (0, 0))
         schreibe(f"SO ENTSTEHT EIN NEUES GEHIRN (VERSUCH {versuch})", (40, 20), train.font_hud, GOLD)
-        for x, name, (genom, weit, _) in ((150, "Elternteil A", vater), (630, "Elternteil B", mutter)):
+        gleich = vater[0] is mutter[0] or vater[0].key == mutter[0].key
+        for x, name, (genom, weit, _) in ([(390, "Ein Elternteil", vater)] if gleich else
+                                          [(150, "Elternteil A", vater), (630, "Elternteil B", mutter)]):
             schreibe(f"{name}: kam {weit * 100:.0f} % weit", (x - 20, 70), train.font, TEXT)
             _gehirn(genom, x, 108, 220, 130)
-        schreibe("gemischt und leicht verändert", (375, 252), train.font, GRAU)
+        schreibe("Kopie, leicht verändert" if gleich else "gemischt und leicht verändert", (375, 252), train.font, GRAU)
         schreibe(f"Kind: kam {anteil * 100:.0f} % weit", (400, 290), train.font_hud,
                  train.GRUEN if anteil > vater[1] + 0.005 else TEXT)
         _gehirn(kind, 330, 334, 340, 200, wie, namen=True)
-        train.schreibe_mittig(f"Weiß umrandet: {len(wie)} Änderungen gegenüber Elternteil A" if wie else "Gleich wie Elternteil A",
+        neu, aus = sum(v != "weg" for v in wie.values()), sum(v == "weg" for v in wie.values())
+        erster = "diesem Elternteil" if gleich else "Elternteil A"
+        train.schreibe_mittig(f"Weiß umrandet: {neu} anders als bei {erster}" + (f", {aus} abgeschaltet" if aus else "")
+                              if wie else f"Gleich wie bei {erster}",
                               500, 540, train.font_klein, TEXT)
         worte = _worte(kind, vater[0], wie)
         if worte:
             train.schreibe_mittig("z. B. " + "; ".join(worte), 500, 562, train.font_klein, GRAU)
-        schreibe("Die Änderungen sind Zufall. Kein Auto versteht, warum es crasht.", (40, 596), train.font, TEXT)
+        schreibe("Mischung und Änderungen sind Zufall. Kein Auto versteht, warum es crasht.", (40, 596), train.font, TEXT)
         schreibe("Wer zufällig besser lenkt, kommt weiter und bekommt wieder Kinder.", (40, 626), train.font, TEXT)
         schreibe("Blau verstärkt, Orange hemmt, dick = stark", (40, 664), train.font_klein, GRAU)
         train.spul_knoepfe("weiter")
@@ -122,4 +127,4 @@ def zeige(kind, anteil, vater, mutter, versuch, dauer=7):
         train.uhr.tick(train.FPS)
 
     train._standbild(dauer * train.FPS, bild)
-    train.sprung = False
+    train.sprung, train._sprung_bis = False, None   # Z heisst hier nur "weiter", nicht das Training ueberspringen

@@ -435,7 +435,7 @@ def waehle_start(ende):
         x0, b = streifen("Kurve üben", "Schritt 5 von 5: Zeig ihr eine Stelle nochmal")
         train.karte(x0, 92, b, 220, "So geht's")
         zeilen = ["Such dir eine Stelle aus.", "Fahr ab dort bis zu "
-                  f"{UEBUNGSZEIT / (train.FPS * ZEITLUPE):.0f} Sekunden.", "Danach lernt die KI neu:",
+                  f"{UEBUNGSZEIT / (train.FPS * ZEITLUPE):.0f} Sekunden.", "Danach lernt die KI weiter:",
                   "alte und neue Beispiele zusammen.", "Neue zählen dreifach."]
         for i, z in enumerate(zeilen):
             schreibe(z, (x0 + 16, 132 + i * 32), train.font_klein, TEXT)
@@ -454,7 +454,9 @@ def uebe(nr, X, Y, spur, netz=None):
     """Der Besucher uebt die Stelle hinter Streckenpunkt nr. Mit netz uebernimmt er dort von der KI (uebernahmen), ohne
     faehrt er ab nr los. Haengt die neuen Beispiele an X, Y an (und ihre Orte an ORTE)."""
     train.klicks.clear()
-    lagen = uebernahmen(netz, train.strecke, nr) if netz else [auto_ab(train.strecke, nr)]
+    lagen = uebernahmen(netz, train.strecke, nr) if netz else []
+    netz = netz if lagen else None   # ab hier: netz gesetzt heisst "man uebernimmt von der KI"
+    lagen = lagen or schiefe_starts(train.strecke, nr)
     versuch = 0
     auto, lenkung, frame, fahrt, neu, crashs = copy.copy(lagen[0]), 0.0, 0, [], 0, 0
     zeit, warte = UEBUNGSZEIT, 0
@@ -503,7 +505,7 @@ def uebe(nr, X, Y, spur, netz=None):
             zeichne_fertig_knopf(False)
         zeilen_unten(["Rette sie durch diese Kurve" if netz else "Gezielt neue Beispiele",
                       "Die KI kam bis hier. So wie sie steht,", "übernimmst du und fährst sauber weiter." ] if netz else
-                     ["Gezielt neue Beispiele", "Du zeigst ihr genau die Stelle."])
+                     ["Zeig ihr diese Kurve", "Die KI kommt noch nicht bis hierher.", "Du startest dort, mal gerade, mal schief."])
         train.leiste([("A D", "lenken"), ("W", "Gas"), ("S", "Bremse"), ("Enter", "fertig"), ("N", "Menü"),
                       ("Esc", "Ende")])
         pygame.display.flip()
@@ -616,7 +618,24 @@ def uebernahmen(netz, strecke, nr):
     while a.lebt and a.frames < train.MAX_FRAMES and a.cp_gesamt < nr + VOR_DEM_CRASH:
         lagen.append(copy.copy(a))
         a.schritt(*netz.aktiviere(a.messe_sensoren()))
+    if not a.runde_fertig and a.cp_gesamt < nr:   # die KI kommt gar nicht bis zur gewaehlten Stelle
+        return []
     return [copy.copy(lagen[max(0, len(lagen) - v)]) for v in UEBERNAHME]
+
+
+def schiefe_starts(strecke, nr):
+    """Startlagen an der gewaehlten Stelle, wenn die KI dort nie ankommt: leicht schraeg und neben der Mitte, damit man
+    auch das Retten zeigt."""
+    lagen = []
+    for winkel, seite in ((0, 0), (12, 8), (-12, -8), (8, -8)):
+        a = auto_ab(strecke, nr)
+        r = math.radians(a.winkel + 90)
+        x, y = a.x + math.cos(r) * seite, a.y + math.sin(r) * seite
+        if strecke.ist_strasse(x, y):
+            a.x, a.y = x, y
+        a.winkel += winkel
+        lagen.append(a)
+    return lagen
 
 
 def guete(auto):
@@ -718,10 +737,15 @@ def lerne(X, Y, spur, geuebt=0, altes=None):
             if ganz and any(a.lebt for s, a in gestartet if s < ganz[0]):
                 ganz = []   # ein frueheres Auto faehrt noch: die Zahl koennte noch kleiner werden
             unterwegs = any(a.lebt for _, a in gestartet)
-            zeilen = ["Was hast du gesehen?", f"Ohne Lernen: {anteil[0] * 100:.0f} % der Strecke.",
-                      f"Nach {EPOCHEN * mal} Lernrunden: "
+            if weiter:
+                beste = max(gestartet, key=lambda p: guete(p[1]))
+                ganz = []
+            zeilen = ["Was hast du gesehen?",
+                      f"{'Vor dem Üben' if weiter else 'Ohne Lernen'}: {anteil[0] * 100:.0f} % der Strecke.",
+                      f"Nach {EPOCHEN * mal} {'weiteren ' if weiter else ''}Lernrunden: "
                       + ("fährt noch …" if gestartet[-1][1].lebt else f"{anteil[EPOCHEN] * 100:.0f} %."),
-                      f"Erste ganze Runde: mit {ganz[0] * mal} Lernrunden." if ganz
+                      f"Behalten: der Stand mit {beste[0] * mal} ({beste[1].anteil() * 100:.0f} %)." if weiter and not unterwegs
+                      else f"Erste ganze Runde: mit {ganz[0] * mal} Lernrunden." if ganz
                       else ("Noch sind Autos unterwegs …" if unterwegs else "Keine ganze Runde."),
                       ]
             if gestartet[-1][1].runde_fertig:
@@ -742,6 +766,7 @@ def lerne(X, Y, spur, geuebt=0, altes=None):
     if weiter:   # den Zwischenstand behalten, der am weitesten kam (Stand 0 = das alte Netz)
         stufe, a = max(gestartet, key=lambda p: guete(p[1]))
         netz = netze[stufe]
+        netz.unveraendert = stufe == 0
     else:
         a = gestartet[-1][1]
     netz.anteil = a.anteil()   # so weit kommt das fertige Netz (jede Fahrt mit demselben Netz verlaeuft gleich)
@@ -816,7 +841,11 @@ def ki_faehrt(netz, anzahl, verlauf=None, altes=None):
         schreibe(("Vorher: " + ",  ".join(f"{v * 100:.0f} %" for v in vorher)) if vorher
                  else "Erste Fahrt der KI", (x0 + 16, 162), train.font_klein, GRAU)
         zeichne_netz(netz, 204, augen, aus, h=232)
-        if not fertig:
+        if fertig and not auto.runde_fertig and getattr(netz, "unveraendert", False):
+            zeichne_knopf("Nochmal üben", "diesmal länger")
+            zeilen_unten(["Kein neuer Stand kam weiter", "Die KI behält ihr altes Netz. Übe noch",
+                          "einmal, auch aus schiefer Lage."])
+        elif not fertig:
             zeilen_unten(["Was fährt da?", "Nur das Netz. Es hat deine Beispiele",
                           "gelernt und muss jetzt allein klarkommen."])
         elif auto.runde_fertig:
