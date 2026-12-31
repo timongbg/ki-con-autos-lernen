@@ -51,7 +51,7 @@ class Weiter(Exception):
 
 
 im_training = False   # True, solange in Station 1 die Evolution laeuft
-MAX_VERSUCHE = 30     # so viele Versuche (Standardwerte, track2: erste ganze Runde im Median in Versuch 13, in 30 von 30 Laeufen)
+MAX_VERSUCHE = 30     # so viele Versuche (Standardwerte, track2: erste ganze Runde im Median in Versuch 13 bis 14, in 29 von 30 Laeufen)
 
 
 def taste_im_training(taste):

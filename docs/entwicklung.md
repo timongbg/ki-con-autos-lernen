@@ -15,7 +15,8 @@ Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehe
 
 - Vor dem Start von Station 1 können Besucher 7 Werte verstellen (`einstellungen.py`), mit Vorschau. Im Menü gilt wieder
   der Standard. Stationen 2 bis 4 nutzen die Einstellungen nicht.
-- Standard in Station 1: Startgewichte 0,1, Mutation 0,15 (vorher 0,2 / 0,2), damit die erste Runde später kommt. Messung
+- Standard in Station 1: Startgewichte 0,15, Mutation 0,25 (vorher 0,2 / 0,2), damit die erste Runde später kommt.
+  Abstände werden durch 300 geteilt, damit die Sichtweite nur die Sicht ändert. Messung
   und Grenzen in [`entscheidungen.md`](entscheidungen.md). `messungen.md` beschreibt den bisherigen Standard.
 
 ## 31.12.2026: Grundentscheidungen begründet und Alternativen gemessen

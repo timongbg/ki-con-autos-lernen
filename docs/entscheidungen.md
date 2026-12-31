@@ -75,14 +75,17 @@ Besucher dürfen vor dem Start 7 Werte verstellen: Startgewichte, Mutation, Auto
 - **Warum:** selbst ausprobieren statt nur zuschauen. Die Vorschau zeigt Zufallsgehirne mit den gewählten Werten.
 - **Nur Station 1.** Stationen 2 bis 4 nutzen gespeicherte oder verglichene Netze und bleiben fest.
 - **Alle 7 sichtbar:** Wunsch des Ausstellers. Nicht mit Besuchern getestet.
-- **Neuer Standard:** Startgewichte 0,1 statt 0,2, Mutation 0,15 statt 0,2. Ziel: nicht so schnell eine ganze Runde, erste Runde
-  etwa in Versuch 8 bis 15. Auf `track2` (30 Läufe): Median 13 statt 9, 21 Läufe in Versuch 8 bis 15, 2 früher, 7 in 16 bis
-  30, keiner ohne Runde. Auf 7 anderen Strecken (je 20 Läufe): Median je Strecke 2 bis 13,5 (vorher 1 bis 11), 4 von 140 ohne
-  Runde (vorher 2). Auf leichten Strecken klappt es also weiter nach wenigen Versuchen.
-- **Ehrlich:** Die Werte wurden unter 10 Paaren nach diesem Ziel ausgesucht (`messdaten/varianten_standard*.csv`). Das Ziel
-  wurde während der Messung von "Median 13 bis 18" auf "Versuch 8 bis 15" geändert.
-- Alle Zahlen oben, das Duell und `docs/messungen.md` beziehen sich auf den bisherigen Standard 0,2 / 0,2
-  (`config-neat.txt`, unverändert).
+- **Sichtweite:** In Station 1 bekommt das Netz jeden Abstand geteilt durch 300 (die größte Sichtweite), also 0 bis 1.
+  Grund: Vorher wurde durch die eingestellte Sichtweite geteilt. Dann änderte der Regler nebenbei die Größe der Zahlen und
+  damit die Lenkstärke (siehe oben). Jetzt ändert er nur, wie weit das Auto sieht.
+- **Neuer Standard:** Startgewichte 0,15, Mutation 0,25 (vorher 0,2 / 0,2), damit die erste Runde später kommt. Auf `track2`
+  (30 Läufe): Median 13,5 Versuche statt 9, 20 Läufe in Versuch 8 bis 15, keiner früher, 9 in 16 bis 30, 1 ohne Runde. Auf
+  7 anderen Strecken (je 20 Läufe): Median je Strecke 2 bis 15,5 (vorher 1 bis 11), 2 von 140 ohne Runde (vorher 2). Auf
+  leichten Strecken klappt es also weiter nach wenigen Versuchen.
+- **Ehrlich:** Die Werte wurden unter 6 Paaren nach diesem Ziel ausgesucht (`messdaten/varianten_teiler300.csv`,
+  `varianten_standard_strecken.csv`). Die Sichtweiten 100 und 300 sind mit dem neuen Standard nicht gemessen.
+- Alle Zahlen oben, die Stationen 2 bis 4 und `docs/messungen.md` beziehen sich auf den bisherigen Stand: Startgewichte und
+  Mutation 0,2 (`config-neat.txt`, unverändert), Abstand geteilt durch 200.
 
 ## Grenzen
 Je Vergleich wird eine Einstellung geändert, teils mit Nebenwirkungen (die Reichweite ändert auch die Zahlengröße,
