@@ -2,10 +2,10 @@
 \kopf{So lernt das Auto}
 \frei{Fünf Sensoren, ein kleines Netz}
 {\grund
-\p{5 Abstände statt Ort: gelten auch auf neuen Strecken}
+\p{5 Abstände statt Ort: helfen auch auf neuen Strecken}
 \p{Nur 5 Eingänge, damit man das Netz zeichnen kann}}
 \vspace{2.5mm}
-\input{fig/netz.tex}
+\noindent\makebox[\spalte][c]{\scalebox{0.82}{\begin{minipage}{\spalte}\input{fig/netz.tex}\end{minipage}}}\par
 \vfill
 \trenn
 \frei{Gleiches Auto, zwei Lernwege}
@@ -25,17 +25,18 @@
 \schritt{1}{Zufall:}{50 Netze mit Zufallswerten, keins schafft die Runde}
 \schritt{2}{Punkte:}{je Checkpoint, volle Runde: Tempo-Bonus}
 \schritt{3}{Auswahl:}{die besten 10 werden Eltern, die besten 2 bleiben}
-\schritt{4}{Kinder:}{Eltern mischen, leicht ändern, zurück zu 2}
-\vspace{2mm}{\bfseries Kein Netz erfährt seinen Fehler. Wer weit kommt, vererbt.\par}}
+\schritt{4}{Kinder:}{Eltern mischen, leicht ändern, neu fahren}
+\vspace{1.5mm}\input{fig/eltern.tex}
+\vspace{1mm}{\winzig\color{grau}\RaggedRight Echter Lauf, bestes von 48 Kindern. Rot: anders als A.\\{\bfseries\color{tinte}Es gibt nur Punkte, keine Korrektur.}\par}}
 \vfill
 % Mitmachen: das einzige rote Feld
 \noindent\begin{tikzpicture}
-  \fill[rot] (0,0) rectangle (\spalte,52mm);
-  \node[anchor=base west,text=white,font=\cond\fontsize{58}{58}\selectfont,inner sep=0] at (8mm,29mm) {Fahr selbst vor!};
-  \node[anchor=base west,text=white,font=\klein,inner sep=0] at (8mm,13mm) {Das Spiel läuft hier am Stand};
-  \fill[white] (201mm,2mm) rectangle ++(48mm,48mm);
-  \node[inner sep=0] at (225mm,26mm) {\color{black}\qrcode[height=42mm, level=M]{https://github.com/timongbg/ki-con-autos-lernen/tree/feature/ueberarbeitung}};
-  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (195mm,28mm) {Code und};
-  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (195mm,16mm) {Messdaten};
+  \fill[rot] (0,0) rectangle (\spalte,42mm);
+  \node[anchor=base west,text=white,font=\cond\fontsize{52}{52}\selectfont,inner sep=0] at (8mm,22mm) {Fahr selbst vor!};
+  \node[anchor=base west,text=white,font=\klein,inner sep=0] at (8mm,9mm) {Das Spiel läuft hier am Stand};
+  \fill[white] (209mm,1.5mm) rectangle ++(39mm,39mm);
+  \node[inner sep=0] at (228.5mm,21mm) {\color{black}\qrcode[height=34mm, level=M]{https://github.com/timongbg/ki-con-autos-lernen/tree/feature/ueberarbeitung}};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (203mm,23mm) {Code und};
+  \node[anchor=base east,text=white,font=\bfseries\fontsize{26}{30}\selectfont,inner sep=0] at (203mm,11mm) {Messdaten};
 \end{tikzpicture}
 \end{minipage}
