@@ -56,7 +56,7 @@ EINFUEHRUNG = {
         "Auge zu: Ein Sensor fällt aus.",
         "Einseitig geübt: In den Beispielen fehlt etwas.",
         "Auswendig gelernt: Die Strecke ändert sich.",
-        "Auge zu und Einseitig gehen auch auf deiner Strecke."],
+        "Punkte, Auge zu und Einseitig gehen auch auf deiner Strecke."],
     4: ["Gleiches Auto, gleiche Strecke, zwei Lernwege.",
         "NEAT (Station 1) probiert aus, ohne Beispiele.",
         "Dein Netz (Station 2) macht nach: Es lernt nur aus deiner Fahrt.",
@@ -501,12 +501,20 @@ def aufloesung(art):
         _kopfzeile(e["titel"], 3)
         y = 134
         import experimente
-        eigene = experimente.EIGENE and art in ("augen", "einseitig")
+        eigene = experimente.EIGENE and art in ("augen", "einseitig", "kreisen")
         if art in TIPP:
             schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "war es nicht."), (34, y),
                      train.font, train.GRUEN if richtig else GOLD)
         y += 42
         warum = e["warum"]
+        if eigene and art == "kreisen":
+            runde = experimente.AUSGANG.get("runde", 210)
+            warum = ["Auf deiner Strecke blieb das Kreisen aus, gezeigt wurde unsere Aufzeichnung."
+                     if experimente.AUSGANG.get("ohne_kreise") else
+                     f"Eine Runde auf deiner Strecke bringt etwa {runde:.0f} Punkte, dann ist Schluss.",
+                     "Kreisen läuft weiter, bis die 15 Sekunden um sind.",
+                     "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
+                     "Dafür hat deine Strecke eine runde Fläche bekommen."]
         if eigene and art == "augen":
             warum = [z for z in warum if not z.startswith("Ist vorne zu")]
         if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus") is None:
@@ -517,7 +525,7 @@ def aufloesung(art):
         for z in warum:
             y = _absatz(z, 34, y, train.font, TEXT, abstand=27) + 9
         y = _kasten(e["echt"], y - 6, TEXT, rand=GOLD)
-        fach = e["fach"] + (". Zahlen: von unseren Teststrecken" if eigene else "")
+        fach = e["fach"] + (". Zahlen: von unseren Teststrecken" if eigene and art != "kreisen" else "")
         _absatz(fach, 34, y + 12, train.font_klein, FACH)
         train.leiste([("F", "Vollbild"), ("Esc", "Ende")], legende=False)
 

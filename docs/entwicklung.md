@@ -3,6 +3,11 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 31.12.2026: „Punkte fürs Fahren“ auf eigener Strecke
+
+Die gemalte Strecke bekommt kurz nach dem Start dieselbe runde Fläche wie unsere, dann wird live trainiert. In einem Test mit 16 zufälligen
+glatten Strecken kreisten die Autos am Ende bei 15; sonst sagt das Spiel das und zeigt die Aufzeichnung.
+
 ## 31.12.2026: Standbetrieb
 
 - Nach 3 Minuten ohne Maus und Tasten auf einem Auswahl- oder Textbild geht es ins Menü, Netz und Strecke des vorigen Besuchers werden vergessen.

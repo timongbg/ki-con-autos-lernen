@@ -11,6 +11,7 @@ Anders ginge es nicht: Ein Training bis zum Kreisen dauert Minuten, und ob es kl
   einseitig  nur mit Linkskurven geuebt               -> erste Rechtskurve geht schief      (Data Bias)
   auswendig  kennt nur den Ort, nicht die Strasse     -> verlegte Kurve geht schief         (Distribution Shift)
 """
+import json
 import math
 import os
 import pickle
@@ -52,7 +53,7 @@ def _buehne(name, rueckwaerts=False):
 
 
 AUSGANG = {}        # was beim letzten Zusehen wirklich passiert ist (fuer die Aufloesung)
-EIGENE = None       # Name der Strecke, die der Besucher fuer "Auge zu" und "Einseitig" selbst gemalt hat (sonst unsere)
+EIGENE = None       # Name der Strecke, die der Besucher fuer "Punkte", "Auge zu" und "Einseitig" selbst gemalt hat (sonst unsere)
 
 
 def _eigene(rechtsherum=False):
@@ -66,6 +67,27 @@ def _eigene(rechtsherum=False):
     train.strecke = strecke
     train.hintergrund = train.baue_hintergrund()
     return strecke
+
+
+def _eigene_mit_flaeche():
+    """Die gemalte Strecke mit derselben runden Flaeche an der Strasse wie bei unserer (Radius 80), kurz nach dem Start.
+    Gibt (Strecke, Punkte fuer eine ganze Runde) zurueck."""
+    with open(EIGENE + ".json") as f:
+        daten = json.load(f)
+    punkte = [daten["start"]] + daten["checkpoints"]
+    bild = cv2.imdecode(np.fromfile(EIGENE + ".png", np.uint8), cv2.IMREAD_GRAYSCALE)
+    x, y = daten["checkpoints"][min(3, len(daten["checkpoints"]) - 1)]
+    mx, my = (sum(p[i] for p in punkte) / len(punkte) for i in (0, 1))
+    weit = math.hypot(mx - x, my - y) or 1.0
+    mitte = (int(x + (mx - x) / weit * 70), int(y + (my - y) / weit * 70))
+    cv2.circle(bild, mitte, 80, 255, -1)
+    name = EIGENE + "_platz"
+    cv2.imencode(".png", bild)[1].tofile(name + ".png")
+    with open(name + ".json", "w") as f:
+        json.dump(daten, f)
+    train.strecke = Strecke(name)
+    train.hintergrund = train.baue_hintergrund()
+    return train.strecke, sum(math.dist(a, b) for a, b in zip(punkte, punkte[1:])) / 10
 
 
 def _lade(name):
@@ -275,14 +297,15 @@ def kreisen(tipp):
 
     def netz(genom):
         return neat.nn.FeedForwardNetwork.create(genom, config).activate
-    strecke = _buehne("parkplatz")
+    strecke, runde = _eigene_mit_flaeche() if EIGENE else (_buehne("parkplatz"), RUNDE_PUNKTE)
+    AUSGANG.update(runde=runde, ohne_kreise=False)
     verlauf = []          # je Versuch: (beste Punkte, Genome, kreist das beste?)
 
     def panel_fuer(versuch, autos=None):
         def panel(x, b):
             _kopf(x, b, f"Versuch {versuch}", tipp, live=True)
             punkte = max(a.weg for a in autos) / 10 if autos else (verlauf[-1][0] if verlauf else 0)
-            y = _balken(x, 196, b, [("Bestes Auto", GOLD, punkte)], "Punkte (1 pro Meter)", 600)
+            y = _balken(x, 196, b, [("Bestes Auto", GOLD, punkte)], "Punkte (1 pro Meter)", max(600, runde * 2))
             train.karte(x, y, b, 128, "Die Regel")
             for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.", "Im Ziel gibt es nichts mehr."]):
                 schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
@@ -297,11 +320,11 @@ def kreisen(tipp):
         schreibe("Die KI lernt gerade" if len(verlauf) < KREIS_VERSUCHE else "Fertig gelernt", (x0 + 24, y0 + 16), train.font_hud, GOLD)
         schreibe("Jeder Balken: die meisten Punkte in einem Versuch mit 50 Autos", (x0 + 24, y0 + 56), train.font_klein, TEXT)
         unten, hoch, breit = y0 + h - 30, h - 130, (b - 48) / KREIS_VERSUCHE
-        oben = max([RUNDE_PUNKTE * 1.2] + [v[0] for v in verlauf])
+        oben = max([runde * 1.2] + [v[0] for v in verlauf])
         for i, (p, _, kreist) in enumerate(verlauf):
             hb = int(hoch * p / oben)
             pygame.draw.rect(train.fenster, GOLD if kreist else BLAU, (x0 + 24 + i * breit + 3, unten - hb, breit - 6, hb))
-        y = unten - int(hoch * RUNDE_PUNKTE / oben)
+        y = unten - int(hoch * runde / oben)
         pygame.draw.line(train.fenster, TEXT, (x0 + 24, y), (x0 + b - 24, y), 1)
         schreibe("Gold: das beste Auto dreht Kreise", (x0 + 24, unten + 6), train.font_klein, GOLD)
         train.schreibe_rechts("Linie: eine ganze Runde", x0 + b - 24, unten + 6, train.font_klein, TEXT)
@@ -337,13 +360,15 @@ def kreisen(tipp):
         _bild([], "Fertig gelernt", "", panel_fuer(len(verlauf)), davor=kurve)
     erster = next((i for i, v in enumerate(verlauf) if v[2]), None)
     if erster is None or not verlauf[-1][2]:   # diesmal keine Kreise: ehrlich sagen und die Aufzeichnung zeigen
+        AUSGANG.update(runde=RUNDE_PUNKTE, ohne_kreise=bool(EIGENE))
+        warum = "Auf deiner Strecke. Jetzt eine Aufzeichnung." if EIGENE else "Das ist Zufall. Jetzt eine Aufzeichnung."
         for _ in range(240):
-            _bild([], "Diesmal ohne Kreise", "Das ist Zufall. Jetzt eine Aufzeichnung.", panel_fuer(len(verlauf)), davor=kurve)
+            _bild([], "Diesmal ohne Kreise", warum, panel_fuer(len(verlauf)), davor=kurve)
         return _kreisen_aufzeichnung(tipp)
     if 0 < erster < len(verlauf) - 1:
         zeige_versuch(erster, "Eins dreht schon Kreise", 330)
     zeige_versuch(len(verlauf) - 1, "Kreisen lohnt sich", KREIS_FRAMES,
-                  ("Die Zeit ist um", [f"Im Kreis: {verlauf[-1][0]:.0f} Punkte. Eine Runde ins Ziel: nur {RUNDE_PUNKTE}."], GOLD))
+                  ("Die Zeit ist um", [f"Im Kreis: {verlauf[-1][0]:.0f} Punkte. Eine Runde ins Ziel: nur {runde:.0f}."], GOLD))
 
 
 def _kreisen_aufzeichnung(tipp):
