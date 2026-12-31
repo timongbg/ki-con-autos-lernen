@@ -89,9 +89,10 @@ def _worte(kind, elter, wie):
     return text
 
 
-def zeige(kind, anteil, vater, mutter, versuch, dauer=7):
+def zeige(kind, anteil, vater, mutter, versuch, dauer=None):
     """Das Standbild ueber der Strecke. Leertaste kuerzt ab, Z springt weiter."""
     hinten = train.fenster.copy()
+    dauer = dauer or (11 if versuch <= 3 else 7)   # die ersten Male laenger: Da liest man es zum ersten Mal
     breite, hoehe = train.strecke.breite, train.strecke.hoehe
     wie = aenderungen(kind, vater[0])
     schleier = pygame.Surface((breite, hoehe), pygame.SRCALPHA)
