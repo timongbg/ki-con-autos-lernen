@@ -275,21 +275,10 @@ KREIS_VERSUCHE = 20
 RUNDE_PUNKTE = 190          # so viel bringt eine ganze Runde auf der verbreiterten Strecke (1 Punkt je 10 Pixel)
 
 
-def _dreht(netz, strecke):
-    """Ohne Fenster: eine Fahrt von 15 s. Gibt (Punkte, kreist?) zurueck. Kreisen = mindestens drei volle Drehungen in
-    dieselbe Richtung, kein Crash, nicht im Ziel (wie beim Erzeugen der Aufzeichnung)."""
-    g, drehung = Fahrer(netz, strecke, GOLD, kreisen_erlaubt=True), 0.0
-    for _ in range(KREIS_FRAMES):
-        if not g.auto.lebt:
-            break
-        g.schritt()
-        drehung += max(-1.0, min(1.0, g.a_aus())) * KREIS_LENKUNG
-    return g.weg / 10, g.auto.lebt and not g.auto.runde_fertig and abs(drehung) >= 1080
-
-
 def kreisen(tipp):
-    """Punkte je Meter: Das Training laeuft gerade jetzt, mit neuen Zufallszahlen. Gezeigt werden Versuch 1, der erste
-    Versuch mit Kreisen und der letzte, dazwischen die Punktekurve. Kreist am Ende keines, kommt die Aufzeichnung."""
+    """Punkte je Meter: Das Training laeuft gerade jetzt, mit neuen Zufallszahlen. Man sieht jeden Versuch fahren (erst
+    langsam, dann im Zeitraffer), rechts die besten Punkte je Versuch. Am Ende faehrt der letzte Versuch mit Kreisen noch
+    einmal in normalem Tempo. Kreist in keinem Versuch eines, kommt die Aufzeichnung."""
     config = _neat_config()
 
     def netz(genom):
@@ -298,75 +287,85 @@ def kreisen(tipp):
     AUSGANG.update(runde=runde, ohne_kreise=False)
     verlauf = []          # je Versuch: (beste Punkte, Genome, kreist das beste?)
 
+    def kurve(x, y, b):
+        """Beste Punkte je Versuch als kleine Balken, Gold = dieses Auto drehte Kreise."""
+        train.karte(x, y, b, 150, "Bestes Auto je Versuch")
+        unten, breit = y + 132, (b - 32) / KREIS_VERSUCHE
+        oben = max([runde * 1.2] + [v[0] for v in verlauf])
+        for i, (p, _, kreist) in enumerate(verlauf):
+            hb = int(88 * p / oben)
+            pygame.draw.rect(train.fenster, GOLD if kreist else BLAU, (x + 16 + i * breit + 1, unten - hb, breit - 2, hb))
+        linie = unten - int(88 * runde / oben)
+        pygame.draw.line(train.fenster, TEXT, (x + 16, linie), (x + b - 16, linie), 1)
+
     def panel_fuer(versuch, autos=None):
         def panel(x, b):
             _kopf(x, b, f"Versuch {versuch}", tipp, live=True)
             punkte = max(a.weg for a in autos) / 10 if autos else (verlauf[-1][0] if verlauf else 0)
             y = _balken(x, 196, b, [("Bestes Auto", GOLD, punkte)], "Punkte (1 pro Meter)", max(600, runde * 2))
-            train.karte(x, y, b, 154, "Die Regel")
+            kurve(x, y, b)
+            train.karte(x, y + 162, b, 154, "Die Regel")
             for i, z in enumerate(["1 Punkt für jeden Meter.", "Nach 15 Sekunden ist Schluss.", "Im Ziel gibt es nichts mehr.",
                                    "Straße breiter, lenkt doppelt so stark."]):
-                schreibe(z, (x + 16, y + 40 + i * 26), train.font_klein, TEXT)
+                schreibe(z, (x + 16, y + 202 + i * 26), train.font_klein, TEXT)
         return panel
 
-    def kurve():
-        """Waehrend gerechnet wird: beste Punkte je Versuch als Balken mitten auf der Strecke."""
-        x0, y0, b, h = 170, 180, 660, 330
-        kasten = pygame.Surface((b, h), pygame.SRCALPHA)
-        kasten.fill((12, 13, 19, 238))
-        train.fenster.blit(kasten, (x0, y0))
-        schreibe("Die KI lernt gerade" if len(verlauf) < KREIS_VERSUCHE else "Fertig gelernt", (x0 + 24, y0 + 16), train.font_hud, GOLD)
-        schreibe("Jeder Balken: die meisten Punkte in einem Versuch mit 50 Autos", (x0 + 24, y0 + 56), train.font_klein, TEXT)
-        unten, hoch, breit = y0 + h - 30, h - 130, (b - 48) / KREIS_VERSUCHE
-        oben = max([runde * 1.2] + [v[0] for v in verlauf])
-        for i, (p, _, kreist) in enumerate(verlauf):
-            hb = int(hoch * p / oben)
-            pygame.draw.rect(train.fenster, GOLD if kreist else BLAU, (x0 + 24 + i * breit + 3, unten - hb, breit - 6, hb))
-        y = unten - int(hoch * runde / oben)
-        pygame.draw.line(train.fenster, TEXT, (x0 + 24, y), (x0 + b - 24, y), 1)
-        schreibe("Gold: das beste Auto dreht Kreise", (x0 + 24, unten + 6), train.font_klein, GOLD)
-        train.schreibe_rechts("Linie: eine ganze Runde", x0 + b - 24, unten + 6, train.font_klein, TEXT)
+    def fahre_versuch(genome, schritte, text, ende=None):
+        """Alle 50 Autos fahren sichtbar 15 s. schritte = Rechenschritte je gezeigtem Bild. Gibt (Punkte, kreist?) je Auto."""
+        autos = [Fahrer(netz(g), strecke, GOLD, kreisen_erlaubt=True) for g in genome]
+        drehung = [0.0] * len(autos)
+        nr = len(verlauf) + 1
+        bester = autos[0]
+        for bild in range(KREIS_FRAMES):
+            lebend = [i for i, a in enumerate(autos) if a.auto.lebt]
+            if not lebend:
+                break
+            for i in lebend:
+                autos[i].schritt()
+                drehung[i] += max(-1.0, min(1.0, autos[i].a_aus())) * KREIS_LENKUNG
+            if bild % schritte == 0:
+                bester = max(autos, key=lambda a: a.weg)
+                _bild(autos, f"Versuch {nr} von {KREIS_VERSUCHE}: {text}", f"{sum(a.auto.lebt for a in autos)} von 50 fahren noch",
+                      panel_fuer(nr, autos), spuren=[bester], punkte=bester)
+        for _ in range(240 if ende else 20):
+            _bild(autos, f"Versuch {nr} von {KREIS_VERSUCHE}: {text}", "", panel_fuer(nr, autos), spuren=[bester], schrift=ende,
+                  punkte=bester)
+        return [(a.weg / 10, a.auto.lebt and not a.auto.runde_fertig and abs(d) >= 1080) for a, d in zip(autos, drehung)]
 
     def bewerte(genome, cfg):
-        werte = [_dreht(netz(g), strecke) for _, g in genome]
-        for (_, g), (p, _) in zip(genome, werte):
+        genome = [g for _, g in genome]
+        erst = not verlauf
+        werte = fahre_versuch(genome, 1 if erst else 8, "Alles Zufall" if erst else "Zeitraffer")
+        for g, (p, _) in zip(genome, werte):
             g.fitness = p
         best = max(range(len(werte)), key=lambda i: werte[i][0])
-        verlauf.append((werte[best][0], [g for _, g in genome], werte[best][1]))
-        _bild([], f"Versuch {len(verlauf)} von {KREIS_VERSUCHE}", "Wird gerade gerechnet.", panel_fuer(len(verlauf)), davor=kurve,
-              fps=1000)
-
-    def zeige_versuch(nr, text, frames, ende=None):
-        autos = [Fahrer(netz(g), strecke, GOLD, kreisen_erlaubt=True) for g in verlauf[nr][1]]
-        bester = autos[0]
-        for _ in range(frames):
-            if not any(a.auto.lebt for a in autos):
-                break
-            for a in autos:
-                a.schritt()
-            bester = max(autos, key=lambda a: a.weg)
-            _bild(autos, f"Versuch {nr + 1}: {text}", f"{sum(a.auto.lebt for a in autos)} von 50 fahren noch",
-                  panel_fuer(nr + 1, autos), spuren=[bester], fps=30 if nr == 0 else 60, punkte=bester)
-        for _ in range(240 if ende else 60):
-            _bild(autos, f"Versuch {nr + 1}: {text}", "", panel_fuer(nr + 1, autos), spuren=[bester], schrift=ende, punkte=bester)
+        verlauf.append((werte[best][0], genome, werte[best][1]))
 
     population = neat.Population(config, seed=random.SystemRandom().randrange(10 ** 6))
-    population.run(bewerte, 1)
-    zeige_versuch(0, "Alles Zufall", 110)
-    population.run(bewerte, KREIS_VERSUCHE - 1)
-    for _ in range(90):
-        _bild([], "Fertig gelernt", "", panel_fuer(len(verlauf)), davor=kurve)
-    erster = next((i for i, v in enumerate(verlauf) if v[2]), None)
-    if erster is None or not verlauf[-1][2]:   # diesmal keine Kreise: ehrlich sagen und die Aufzeichnung zeigen
+    population.run(bewerte, KREIS_VERSUCHE)
+    kreisend = [i for i, v in enumerate(verlauf) if v[2]]
+    if not kreisend:   # diesmal keine Kreise: ehrlich sagen und die Aufzeichnung zeigen
         AUSGANG.update(runde=RUNDE_PUNKTE, ohne_kreise=bool(EIGENE))
         warum = "Auf deiner Strecke. Jetzt eine Aufzeichnung." if EIGENE else "Das ist Zufall. Jetzt eine Aufzeichnung."
         for _ in range(240):
-            _bild([], "Diesmal ohne Kreise", warum, panel_fuer(len(verlauf)), davor=kurve)
+            _bild([], "Diesmal ohne Kreise", warum, panel_fuer(len(verlauf)))
         return _kreisen_aufzeichnung(tipp)
-    if 0 < erster < len(verlauf) - 1:
-        zeige_versuch(erster, "Eins dreht schon Kreise", 330)
-    zeige_versuch(len(verlauf) - 1, "Kreisen lohnt sich", KREIS_FRAMES,
-                  ("Die Zeit ist um", [f"Im Kreis: {verlauf[-1][0]:.0f} Punkte. Eine Runde ins Ziel: nur {runde:.0f}."], GOLD))
+    punkte, genome, _ = verlauf[kreisend[-1]]
+    nummer = kreisend[-1] + 1
+    autos = [Fahrer(netz(g), strecke, GOLD, kreisen_erlaubt=True) for g in genome]
+    bester = autos[0]
+    for bild in range(KREIS_FRAMES):
+        if not any(a.auto.lebt for a in autos):
+            break
+        for a in autos:
+            a.schritt()
+        bester = max(autos, key=lambda a: a.weg)
+        _bild(autos, f"Versuch {nummer}: Kreisen lohnt sich", "Jetzt in normalem Tempo.", panel_fuer(nummer, autos),
+              spuren=[bester], punkte=bester)
+    ende = ("Die Zeit ist um", [f"Im Kreis: {punkte:.0f} Punkte. Eine Runde ins Ziel: nur {runde:.0f}."], GOLD)
+    for _ in range(240):
+        _bild(autos, f"Versuch {nummer}: Kreisen lohnt sich", "", panel_fuer(nummer, autos), spuren=[bester], schrift=ende,
+              punkte=bester)
 
 
 def _kreisen_aufzeichnung(tipp):
@@ -421,6 +420,14 @@ def augen_netz():
     return _lade("augen"), _neat_config()
 
 
+def _was_geschah(auto, strecke):
+    """Ein Satz zum Ende des roten Autos, aus der Fahrt abgelesen."""
+    if auto.auto.runde_fertig:
+        return "Rot ist trotzdem angekommen."
+    import station3_erzeugen
+    return f"Rot ist {station3_erzeugen.crash_seite(auto.auto, strecke)} von der Straße gefahren."
+
+
 def augen(tipp):
     genom, config = augen_netz()
     strecke = _eigene() if EIGENE else _buehne("track2")
@@ -428,7 +435,18 @@ def augen(tipp):
     faelle = [(1, "Schräg links zu"), (3, "Schräg rechts zu")]
     if not EIGENE:   # auf gemalten Strecken kommt dieses Netz auch ohne Vorne-Auge an (gemessen): dort nichts zu sehen
         faelle.append((2, "Vorne zu"))
+    import stationen
+    fragen = {3: ("Jetzt ist das Auge schräg rechts zu.", stationen.EXPERIMENTE["augen"]["antworten"], 2),
+              2: ("Jetzt ist das Auge vorne zu.", ["Es fährt weiter wie vorher", "Es bremst vor der Kurve nicht und fliegt raus",
+                                                  "Es bleibt vor dem Rand stehen"], 1)}
     for nr, wer in faelle:
+        richtig, getippt = 1, stationen.TIPP.get("augen")   # erster Fall: Tipp vom Start
+        if nr in fragen:
+            satz, antworten, richtig = fragen[nr]
+            getippt = stationen.zwischentipp(satz, "Was macht Rot?", antworten)
+            if getippt is None:
+                raise Ueberspringen
+            tipp = antworten[getippt]
         sehend_netz, blind_netz = (neat.nn.FeedForwardNetwork.create(genom, config) for _ in range(2))
         sehend = Fahrer(sehend_netz.activate, strecke, HELLGRUEN, "sieht alles")
         blind = Fahrer(blind_netz.activate, strecke, HELLROT, "ein Auge zu")
@@ -451,7 +469,10 @@ def augen(tipp):
             zeile = (("Diesmal kommt es an." if blind.auto.runde_fertig else "Das Auto ist gecrasht.") if nach else "Zeitlupe") if zu else "Beide fahren gleich."
             # Vom Zuhalten bis zum Crash vergehen oft nur 0,2 s: ohne Zeitlupe saehe man nichts
             _bild([sehend, blind], wer if zu else "Noch sind alle Augen offen", zeile, panel, spuren=[blind] if zu else [],
-                  augen_von=blind, fps=60 if not zu or nach else (28 if nr == 2 else 12))
+                  augen_von=blind, fps=60 if not zu or nach else (28 if nr == 2 else 12),
+                  schrift=None if not nach or getippt is None else
+                  ("Dein Tipp stimmt!" if getippt == richtig else "Anders als getippt", [_was_geschah(blind, strecke)],
+                   GRUEN if getippt == richtig else GOLD))
 
 
 def _paar(strecke, netze, namen, sicht=("augen", "augen")):

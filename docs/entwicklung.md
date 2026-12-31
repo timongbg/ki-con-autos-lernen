@@ -3,6 +3,13 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 1.1.2027: Kreisen sichtbar, Auge zu mit drei Tipps
+
+- „Punkte fürs Fahren“: Vorher sah man während des Lernens nur Balken. Jetzt fährt jeder der 20 Versuche sichtbar (Versuch 1
+  in Echtzeit, danach 8-fach), die Balken stehen rechts. Am Ende der letzte Versuch mit Kreisen in normalem Tempo. Zusammen
+  etwa eine Minute, Enter überspringt. Die Aufzeichnung kommt nur noch, wenn in keinem Versuch ein Auto kreiste.
+- „Auge zu“: Vor jedem der drei Fälle tippt der Besucher, vorher nur vor dem ersten.
+
 ## 31.12.2026: Kreisen auf der echten Straße
 
 - „Punkte fürs Fahren“ braucht keine runde Fläche mehr. Die Fläche wirkte gestellt.

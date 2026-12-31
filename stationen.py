@@ -496,6 +496,22 @@ def tipp(art):
     return "weiter"
 
 
+def zwischentipp(satz, frage, antworten):
+    """Auge zu: vor jedem weiteren Fall wieder tippen. Gibt die Nummer der Antwort zurueck, None = ueberspringen."""
+    knoepfe = [Knopf(t, pygame.K_1 + i, i, (32, 424 + i * 62, TAFEL - 64, 52), gross=True) for i, t in enumerate(antworten)]
+    knoepfe.append(Knopf("Gleich zur Auflösung", pygame.K_RETURN, "weg", (32, 642, 340, 44)))
+
+    def zeichne(maus):
+        _tafel()
+        _kopfzeile("Was glaubst du jetzt?", 3)
+        y = _absatz(satz, 34, 170, train.font_hud, TEXT, abstand=34) + 40
+        _absatz(frage, 34, y, train.font_hud, GOLD)
+        train.leiste([("1 2 3", "tippen"), ("F", "Vollbild"), ("Esc", "Menü")], legende=False)
+
+    wahl = _warte(zeichne, knoepfe)
+    return None if wahl == "weg" else wahl
+
+
 def aufloesung(art):
     """Nach dem Zusehen: Was war los, und warum? Gibt das naechste Experiment, "nochmal", "selbst", "intro" (Auswahl)
     oder "lektion" (alle gesehen) zurueck."""
