@@ -3,6 +3,14 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 1.1.2027: Scan bei unscharfem Bild
+
+Mit 520 künstlichen Kamerabildern geprüft (Vorlage und freies Blatt; schräg, Schatten, dunkel, Rauschen, Finger, Spiegelbild).
+Bei unscharfem Bild wurde die Vorlage 9 von 10 Mal als „Linie nicht geschlossen“ abgelehnt: Der grüne Start-Pfeil färbte
+die kreuzende Linie, und der Grün-Filter schnitt sie dort durch. Fast Schwarzes zählt jetzt immer als Stift. Danach 10 von 10
+(weit entfernt, kleine Kamera: 6 auf 10 von 10). Offene Linien und leere Blätter werden weiter abgelehnt. Echte Kamerabilder
+sind damit nicht ersetzt.
+
 ## 1.1.2027: Dritte Prüfrunde
 
 - Wer das Kreisen auf der eigenen Strecke überspringt, bekommt kein „Tipp stimmt“ mehr.

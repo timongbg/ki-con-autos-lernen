@@ -262,6 +262,21 @@ def test_scan_leeres_blatt():
     raise AssertionError("leeres Blatt haette einen ScanFehler geben muessen")
 
 
+def test_scan_unscharfes_foto():
+    """Im unscharfen Foto faerbt der gruene Start-Pfeil die Linie, die ihn kreuzt. Das darf keine Luecke geben."""
+    import make_vorlage as V
+    bild = cv2.imread(os.path.join(wurzel, "vorlage_a4.png"))
+    mitte = (V.FX + V.FELD_B // 2, V.FY + V.FELD_H // 2)
+    cv2.ellipse(bild, mitte, (1000, V.START[1] - mitte[1]), 0, 0, 360, (40, 30, 30), 28, cv2.LINE_AA)   # durch den Pfeil
+    foto = np.full((720, 1280, 3), 100, np.uint8)
+    klein = cv2.resize(bild, (900, 636), interpolation=cv2.INTER_AREA)
+    foto[40:676, 190:1090] = klein
+    name = os.path.join(tempfile.mkdtemp(), "besucher")
+    scan.scanne(cv2.GaussianBlur(foto, (0, 0), 2.5), name)
+    s = Strecke(name)
+    assert s.ist_strasse(*s.start)
+
+
 def freies_blatt(art, wand):
     """Kuenstliches Kamerabild: ein weisses Blatt ohne Marker, schraeg vor eine Wand gehalten."""
     bild = np.full((720, 1280, 3), wand, np.uint8)

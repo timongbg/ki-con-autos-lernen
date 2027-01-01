@@ -94,6 +94,9 @@ def finde_linie(feld):
     hintergrund = cv2.dilate(grau, np.ones((31, 31), np.uint8))
     hintergrund = cv2.GaussianBlur(hintergrund, (0, 0), 15)
     relativ = grau / np.maximum(hintergrund, 1)
+    # Fast Schwarzes ist Stift, auch wenn es gruenlich aussieht: Im unscharfen Bild faerbt der Pfeil die Linie, die ihn
+    # kreuzt, und ohne diese Zeile hatte sie dort eine Luecke
+    gruen &= relativ > 0.3
     maske = ((relativ < 0.55) & ~gruen).astype(np.uint8) * 255
     # Ecken (Marker) abdecken
     r = int((V.MARKER / 2 + 40) * SKALA)
