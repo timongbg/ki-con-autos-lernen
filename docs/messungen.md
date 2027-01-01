@@ -343,3 +343,27 @@ Bis zum 30.12. gab es in Station 3 Punkte fürs Nicht-Crashen, dazu einen Regler
 
 Freies Blatt ohne Marker: ein echtes Kamerabild bei Gegenlicht erkannt, dazu 451 von 460 nachgestellten Bildern
 (Tabelle in [`entwicklung.md`](entwicklung.md)).
+
+## Station 2 und Duell auf den 8 Vorlagen-Strecken (1.1.2027)
+
+`messung_studie_beispiele.py`, Daten `messdaten/studie5_vorfahren.csv`, `studie5_fair.csv`, `studie5_duell.csv`.
+Strecken: studie5, je Stufe Nr. 01 und 14. Vorgefahren ist der Testfahrer aus `messung_mensch.py`, kein Mensch. Auf den
+schweren Strecken schafft er selbst keine Runde.
+
+Ganze Runden von 400 (4 Strecken x 5 Fahrweisen x 20 Läufe), Vorfahrzeit auf der Uhr:
+
+| Vorfahren | 1 min | 2 min | 3 min |
+|---|---|---|---|
+| leicht und mittel | 377 | 378 | 379 |
+| schwer und sehr schwer | 201 | 198 | 199 |
+
+Die älteren Zahlen (272 bis 289 von 300) stammen von drei leichteren Strecken und gelten nicht für schwere.
+
+Duell (3 Läufe je Strecke und Fahrweise, ohne Beispiele / mit Beispielen):
+
+| | ohne | mit |
+|---|---|---|
+| Runde bei gleicher Fahrzeit (18 s Spielzeit) | 1 von 120 | 80 von 120 |
+| Runde nach vollem Üben (101 min gegen 30 s Spielzeit) | 119 von 120 | 86 von 120 |
+| Zeit, wo beide ankamen (86 Fälle) | 5,6 s | 13,6 s |
+| Neue Strecken geschafft | 355 von 720 | 657 von 720 |
