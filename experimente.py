@@ -318,6 +318,7 @@ def kreisen(tipp):
             pygame.draw.rect(train.fenster, GOLD if kreist else BLAU, (x + 16 + i * breit + 1, unten - hb, breit - 2, hb))
         linie = unten - int(88 * runde / oben)
         pygame.draw.line(train.fenster, TEXT, (x + 16, linie), (x + b - 16, linie), 1)
+        train.schreibe_rechts("Linie = eine Runde", x + b - 16, y + 8, train.font_klein, GRAU)
 
     def panel_fuer(versuch, autos=None):
         def panel(x, b):
@@ -351,7 +352,7 @@ def kreisen(tipp):
         for _ in range(240 if ende else 20):
             _bild(autos, f"Versuch {nr} von {KREIS_VERSUCHE}: {text}", "", panel_fuer(nr, autos), spuren=[bester], schrift=ende,
                   punkte=bester)
-        return [(a.weg / 10, a.auto.lebt and not a.auto.runde_fertig and abs(d) >= 1080) for a, d in zip(autos, drehung)]
+        return [(a.weg / 10, not a.auto.runde_fertig and abs(d) >= 1080) for a, d in zip(autos, drehung)]
 
     def bewerte(genome, cfg):
         genome = [g for _, g in genome]
@@ -364,12 +365,12 @@ def kreisen(tipp):
 
     population = neat.Population(config, seed=random.SystemRandom().randrange(10 ** 6))
     population.run(bewerte, KREIS_VERSUCHE)
-    kreisend = [i for i, v in enumerate(verlauf) if v[2]]
-    if not kreisend:   # diesmal keine Kreise: ehrlich sagen und die Aufzeichnung zeigen
+    kreisend = [i for i, v in enumerate(verlauf) if v[2] and v[0] > runde]   # Kreise, die mehr bringen als das Ziel
+    if not kreisend:   # diesmal nicht: ehrlich sagen und die Aufzeichnung zeigen
         AUSGANG.update(runde=RUNDE_PUNKTE, ohne_kreise=bool(EIGENE))
         warum = "Auf deiner Strecke. Jetzt eine Aufzeichnung." if EIGENE else "Das ist Zufall. Jetzt eine Aufzeichnung."
         for _ in range(240):
-            _bild([], "Diesmal ohne Kreise", warum, panel_fuer(len(verlauf)))
+            _bild([], "Kreisen brachte diesmal nicht mehr", warum, panel_fuer(len(verlauf)))
         return _kreisen_aufzeichnung(tipp)
     punkte, genome, _ = verlauf[kreisend[-1]]
     nummer = kreisend[-1] + 1

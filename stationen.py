@@ -33,7 +33,7 @@ STATIONEN = {
         "kurz": ["Vier kurze Experimente.", "Du tippst, was passiert,", "dann siehst du es", "und erfährst, warum."],
         "fach": "Reward Hacking, Ablation, Data Bias, Distribution Shift"},
     4: {"titel": "Duell",
-        "kurz": ["NEAT aus Station 1 gegen", "dein Netz aus Station 2.", "Gleiche Strecke, gleiches Auto."],
+        "kurz": ["NEAT (Weg aus Station 1) gegen", "dein Netz aus Station 2.", "Gleiche Strecke, gleiches Auto."],
         "fach": "Neuroevolution gegen Imitationslernen"},
 }
 
@@ -59,7 +59,7 @@ EINFUEHRUNG = {
         "Auswendig gelernt: Die Strecke ändert sich.",
         "Punkte, Auge zu und Einseitig gehen auch auf deiner Strecke."],
     4: ["Gleiches Auto, gleiche Strecke, zwei Lernwege.",
-        "NEAT (Station 1) probiert aus, ohne Beispiele.",
+        "NEAT (wie Station 1, neu trainiert) probiert ohne Beispiele.",
         "Dein Netz (Station 2) macht nach: Es lernt nur aus deiner Fahrt.",
         "Erst üben beide gleich lang, dann darf NEAT viel länger üben.",
         "",
@@ -531,19 +531,21 @@ def aufloesung(art):
     richtig = TIPP.get(art) == e["richtig"]
 
     def zeichne(maus):
-        _tafel()
-        _kopfzeile(e["titel"], 3)
-        y = 134
         import experimente
         eigene = experimente.EIGENE and art in ("augen", "einseitig", "kreisen")
+        ersatz = art == "kreisen" and eigene and experimente.AUSGANG.get("ohne_kreise")   # gezeigt: unsere Strecke
+        _tafel()
+        _kopfzeile("Bei uns: im Kreis" if ersatz else e["titel"], 3)
+        y = 134
         if art in TIPP:
-            schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ("stimmt!" if richtig else "war es nicht."), (34, y),
-                     train.font, train.GRUEN if richtig else GOLD)
+            ende = "passt zur Aufzeichnung." if ersatz and richtig else "stimmt!" if richtig else "war es nicht."
+            schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ende, (34, y), train.font,
+                     train.GRUEN if richtig else GOLD)
         y += 42
         warum = e["warum"]
         if eigene and art == "kreisen":
             runde = experimente.AUSGANG.get("runde", 190)
-            warum = ["Auf deiner Strecke blieb das Kreisen aus, gezeigt wurde unsere Aufzeichnung."
+            warum = ["Auf deiner Strecke brachte Kreisen diesmal nicht mehr: Du sahst unsere Aufzeichnung."
                      if experimente.AUSGANG.get("ohne_kreise") else
                      f"Eine Runde auf deiner Strecke bringt etwa {runde:.0f} Punkte, dann ist Schluss.",
                      "Kreisen läuft weiter, bis die 15 Sekunden um sind.",
@@ -605,7 +607,7 @@ def duell_ergebnis(erg):
     import duell
     spalten, zeilen, saetze = duell.tabelle(erg)
     gedreht = all(n in erg for n in ("gleich_viel", "rennen")) and (
-        duell.sieger(*erg["gleich_viel"]), duell.sieger(*erg["rennen"])) == ("Netz", "NEAT")
+        duell.sieger(*erg["gleich_viel"]), duell.sieger(*erg["rennen"])) == ("Netz", "NEAT") and erg["gleich_viel"][1].runde_fertig
     knoepfe = [Knopf("Zum Menü", pygame.K_RETURN, "menue", (32, 630, 280, 52), gross=True),
                Knopf("Neu vorfahren", pygame.K_v, "vorfahren", (326, 630, 362, 52), gross=True)]
 

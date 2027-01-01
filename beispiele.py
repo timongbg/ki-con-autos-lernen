@@ -90,6 +90,7 @@ def _pruefe_leerlauf():
         _eingabe["zuletzt"] = jetzt
     _eingabe["gesehen"], _eingabe["maus"] = jetzt, maus
     if jetzt - _eingabe["zuletzt"] > stationen.LEERLAUF:
+        _eingabe["gesehen"] = 0.0   # der naechste Besucher faengt neu an zu zaehlen
         raise stationen.Leerlauf
 
 

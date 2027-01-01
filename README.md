@@ -55,7 +55,7 @@ Die einzelnen Teile:
    Strecke an, übt ab dort noch einmal, und sie lernt mit alten und neuen Beispielen weiter.
 5. **Vier Experimente (Station 3, `experimente.py`):** Erst tippt man mit 1–3, was passiert. Dann sieht man je nach Experiment etwa eine Drittelminute bis eine Minute zu, danach
    steht da, warum es so kam (Methode: Predict-Observe-Explain). „Punkte fürs Fahren“ lernt live mit neuen Zufallszahlen; die anderen Netze sind vorher trainiert. „Punkte fürs Fahren“, „Auge zu“ und „Einseitig geübt“ gehen auch auf einer selbst gemalten Strecke (bei „Punkte“ wird die Straße dafür breiter).
-   - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Auf einer Strecke mit runder Fläche drehen die Autos Kreise, statt ins Ziel zu fahren.
+   - **Punkte fürs Fahren:** 1 Punkt pro gefahrenem Meter. Auf breiterer Straße mit stärkerer Lenkung drehen die Autos Kreise, statt ins Ziel zu fahren.
    - **Auge zu:** Das zugehaltene Auge meldet „alles frei“, das Auto fährt zur blinden Seite. Danach kann man selbst beliebig Augen zuhalten.
    - **Einseitig geübt:** Das Netz hat nur Linkskurven gesehen und scheitert an der ersten Rechtskurve.
    - **Auswendig gelernt:** Das Netz kennt nur seinen Ort. Eine Kurve wird verlegt, und es fährt die alte Straße.

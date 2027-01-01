@@ -275,18 +275,17 @@ Drei Experimente spielen vorher trainierte Netze ab (`station3/`, erzeugt mit `s
 
 ### Falsch belohnt
 
-Stand vor der Änderung am 31.12. abends (runde Fläche). Aktuelle Zahlen: [`entwicklung.md`](entwicklung.md), „Kreisen auf der echten Straße“.
-
-Belohnung = gefahrene Strecke, 15 Sekunden Fahrzeit, `track2` mit einer runden Fläche an der Straße. Auf der normalen, 40 Pixel breiten
-Straße ginge ein Kreis nur sehr knapp, darum die Fläche.
+Belohnung = gefahrene Strecke, 15 Sekunden Fahrzeit, `track2` mit 70 statt 40 Pixel breiter Straße, Lenkung 12° statt 6° je
+Bild (`messdaten/station3_kreisen_strasse.csv`).
 
 | Belohnung | Trainings | im Kreis | ganze Runde |
 |---|---|---|---|
-| gefahrene Strecke, 20 Versuche | 30 | 30 | 0 |
-| Checkpoints wie in Station 1, 40 Versuche | 30 | 0 | 27 |
+| gefahrene Strecke, 20 Versuche | 30 | 29 | 0 |
+| Checkpoints wie in Station 1, 40 Versuche | 30 | 0 | 30 |
 
-Das erste kreisende Auto gibt es nach 1 bis 13 Versuchen, Median 4. Kreisen bringt im Median 546 Punkte (1 Punkt = 10 Pixel), eine
-Runde etwa 210.
+Das erste kreisende Auto gibt es im Median in Versuch 2 (1 bis 17). Kreisen bringt im Median 549 Punkte (1 Punkt = 10 Pixel), eine
+Runde etwa 190. Auf selbst gemalten Strecken kann Kreisen auch weniger bringen als die Runde; dann sagt das Spiel das und zeigt die
+Aufzeichnung.
 
 ### Auge zu
 

@@ -278,6 +278,14 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
             elif a.runde_fertig and b.runde_fertig:
                 B.zeilen_unten(["Warum so verschieden schnell?", "NEAT bekam mehr Punkte für schnelle", "Runden. Dein Netz bekam keine Punkte,",
                                 "es übernimmt, wie viel Gas du gibst."])
+            elif ueben:   # die Strecke, auf der beide gelernt haben
+                if not a.runde_fertig and not b.runde_fertig:
+                    B.zeilen_unten(["Beide sind rausgeflogen", "NEAT hat noch kein sicheres Netz, und", "dein Netz macht dich nicht perfekt nach."])
+                elif not a.runde_fertig:
+                    B.zeilen_unten(["NEAT ist rausgeflogen", f"Nach {VERSUCHE} Versuchen ist sein Netz", "noch nicht sicher."])
+                else:
+                    B.zeilen_unten(["Dein Netz ist rausgeflogen", "Es ahmt dich nach, aber nicht perfekt.",
+                                    "Kleine Fehler führen in Lagen,", "die du nie gezeigt hast."])
             else:
                 B.zeilen_unten([("Beide sind" if not a.runde_fertig and not b.runde_fertig else
                                  "NEAT ist" if not a.runde_fertig else "Dein Netz ist") + " rausgeflogen",

@@ -3,6 +3,16 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 1.1.2027: Zweite Prüfrunde
+
+- Kreisen zeigt „lohnt sich“ nur noch, wenn das kreisende Auto mehr Punkte hat als eine Runde (auf langen gemalten Strecken
+  war das nicht immer so, z. B. 279 gegen 340).
+- Ein Auto zählt auch dann als kreisend, wenn es nach vielen Kreisen noch den Rand berührt.
+- Auflösung und Duell-Ergebnis behaupten nichts mehr, was nicht passiert ist (Ersatz-Aufzeichnung, Netz nicht im Ziel,
+  Crash auf der geübten Strecke).
+- Duell: NEAT ist als neu trainiert beschrieben, nicht als die Autos aus Station 1.
+- Leerlauf in Station 2 zählt nach einem Zeitablauf neu; Balken mit „Linie = eine Runde“; Tabelle in messungen.md aktuell.
+
 ## 1.1.2027: Korrekturen aus dem Gesamttest
 
 - Kreisen auf gemalter Strecke: nur so weit verbreitert, dass enge Stellen nicht zusammenwachsen.
