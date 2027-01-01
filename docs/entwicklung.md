@@ -3,6 +3,12 @@
 Jede Änderung mit Grund und Messung. Neueste zuerst. Die aktuellen Zahlen stehen als CSV in `messdaten/`, die Werte
 „vorher“ in denselben Dateien im Commit 25fdaff. Verfahren und Tabellen: [`messungen.md`](messungen.md).
 
+## 1.1.2027: Dritte Prüfrunde
+
+- Wer das Kreisen auf der eigenen Strecke überspringt, bekommt kein „Tipp stimmt“ mehr.
+- „Sonst passt kein Kreis“ war falsch (auch auf der normalen Straße geht ein enger Kreis): jetzt „So lohnt sich Kreisen“.
+- ALVINN-Satz an die Quelle angepasst, Lernrunden-Zahl nach dem Üben, überdeckte Texte (Station 3, Duell, Gehirnanzeige).
+
 ## 1.1.2027: Zweite Prüfrunde
 
 - Kreisen zeigt „lohnt sich“ nur noch, wenn das kreisende Auto mehr Punkte hat als eine Runde (auf langen gemalten Strecken

@@ -801,7 +801,7 @@ def lerne(X, Y, spur, geuebt=0, altes=None):
                 zeilen = ["Jedes Beispiel zählt auch gespiegelt", "Aus deiner Linkskurve wird im Spiegel eine",
                           "Rechtskurve. So lernt das Netz beide", "Richtungen, auch wenn eine selten war."]
             else:
-                zeilen = ["Jedes Auto ist ein Zwischenstand", f"Alle {STUFE} Lernrunden startet ein Auto mit",
+                zeilen = ["Jedes Auto ist ein Zwischenstand", f"Alle {STUFE * mal} Lernrunden startet ein Auto mit",
                           "dem Netz von genau diesem Moment.", "So siehst du, was es schon kann."]
         else:
             zeichne_knopf("Weiter", "das fertige Netz fährt allein")

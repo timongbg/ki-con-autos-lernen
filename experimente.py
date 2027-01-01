@@ -33,7 +33,7 @@ HELLGRUEN = (70, 215, 110)
 ZU_AB = 120        # ab diesem Bild ist das Auge zu: 2 s normale Fahrt vorher, damit man den Unterschied sieht
 RUTSCHEN = 24      # so viele Bilder rollt ein gecrashtes Auto noch aus
 KREIS_FRAMES = 900  # feste Fahrzeit beim Kreisen (15 s), wie im Training
-# Beim Kreisen gelten andere Regeln als in Station 1, sonst passt kein Kreis auf die Strasse (gemessen, docs/entscheidungen.md):
+# Beim Kreisen gelten andere Regeln als in Station 1, damit sich Kreisen lohnt (gemessen, docs/entscheidungen.md):
 KREIS_BREITER = 15      # Strasse auf jeder Seite so viele Pixel breiter (unsere: 70 statt 40)
 KREIS_LENKUNG = 12.0    # Grad je Bild (Station 1: 6)
 
@@ -305,7 +305,7 @@ def kreisen(tipp):
     def netz(genom):
         return neat.nn.FeedForwardNetwork.create(genom, config).activate
     strecke, runde = _eigene_breit() if EIGENE else (_buehne("kreisen"), RUNDE_PUNKTE)
-    AUSGANG.update(runde=runde, ohne_kreise=False)
+    AUSGANG.update(runde=runde, ohne_kreise=None)   # None: noch nichts gesehen (uebersprungen)
     verlauf = []          # je Versuch: (beste Punkte, Genome, kreist das beste?)
 
     def kurve(x, y, b):
@@ -372,6 +372,7 @@ def kreisen(tipp):
         for _ in range(240):
             _bild([], "Kreisen brachte diesmal nicht mehr", warum, panel_fuer(len(verlauf)))
         return _kreisen_aufzeichnung(tipp)
+    AUSGANG.update(ohne_kreise=False)
     punkte, genome, _ = verlauf[kreisend[-1]]
     nummer = kreisend[-1] + 1
     autos = [Fahrer(netz(g), strecke, GOLD, kreisen_erlaubt=True) for g in genome]

@@ -430,7 +430,6 @@ def zeichne_gehirn(genom, config, auto, blind=(), x0=None, y0=None, b=None, h=No
             pygame.draw.circle(fenster, (12, 12, 16), p, 10, 2)
             schreibe(augen_namen(len(eingaenge))[nr], (x0 + 16, py - 10), font_klein, TEXT if nr not in blind else ROT)
             if nr in blind:
-                schreibe("frei!", (px + 16, py - 10), font_klein, ROT)   # das meldet ein zugehaltenes Auge ans Netz
                 pygame.draw.line(fenster, ROT, (px - 9, py - 9), (px + 9, py + 9), 4)
                 pygame.draw.line(fenster, ROT, (px - 9, py + 9), (px + 9, py - 9), 4)
         elif k in ausgaenge:

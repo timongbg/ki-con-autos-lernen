@@ -5,7 +5,7 @@ Regeln der Hauptmessung. Gegenprobe und Kontrollen kamen nach den ersten Ergebni
 
 ## Autos
 - **Grund:** Erfolg und Scheitern sieht jeder sofort, auch ohne Vorwissen. Lenken lernen ist eine alte, gut untersuchte
-  Aufgabe: ALVINN lenkte 1989 ein echtes Fahrzeug nach menschlichen Beispielen
+  Aufgabe: ALVINN lenkte 1989 ein echtes Fahrzeug, gelernt aus Beispielen (simulierte Straßenbilder)
   ([Pomerleau](https://www.ri.cmu.edu/publications/alvinn-an-autonomous-land-vehicle-in-a-neural-network/)), evolvierte Netze
   in Rennsimulationen gibt es seit Langem ([Togelius und Lucas 2005](https://arxiv.org/abs/cs/0611006)).
 - **Nicht gemessen:** andere Aufgaben (z. B. laufende Figuren, Spiele). Das ist eine Wahl.

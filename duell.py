@@ -263,6 +263,7 @@ def _rennen(neat_netz, netz, titel, zeile, knopf, gleich=False, ueben=False):
             experimente._einblendung({"NEAT": "NEAT gewinnt", "Netz": "Dein Netz gewinnt", "": "Unentschieden"}[wer],
                                      [f"NEAT: {_wertung(a)}.  Dein Netz: {_wertung(b)}."], {"NEAT": BLAU}.get(wer, GOLD))
             kurven.male(nummern)   # die Zahlen liegen sonst unter der Einblendung
+            experimente.male_fahrer(paar)   # Namen der Autos ueber den Zahlen
             B.zeichne_knopf("Weiter", knopf)
             if nummern:
                 schreibe(f"Zahl 1 bis {len(nummern)}: deinem Netz diese Kurve zeigen", (train.strecke.breite + 22, B.FERTIG_KNOPF.bottom + 8),

@@ -108,7 +108,7 @@ EXPERIMENTE = {
         "warum": ["Eine Runde bringt etwa 190 Punkte, dann ist Schluss.",
                   "Kreisen bringt in 15 Sekunden meist fast dreimal so viel.",
                   "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
-                  "Hier: Straße breiter, Lenkung doppelt so stark, sonst passt kein Kreis.",
+                  "Hier: Straße breiter, Lenkung doppelt so stark, so lohnt sich Kreisen.",
                   "So kreisten sie in 29 von 30 Trainings."],
         "echt": "Beispiel aus der Forschung: Im Spiel CoastRunners (OpenAI, 2016) gab es Punkte für getroffene Ziele, nicht für "
                 "das Rennergebnis. Die KI fuhr im Kreis, sammelte dieselben Ziele wieder und beendete das Rennen nie.",
@@ -537,10 +537,12 @@ def aufloesung(art):
         _tafel()
         _kopfzeile("Bei uns: im Kreis" if ersatz else e["titel"], 3)
         y = 134
+        offen = art == "kreisen" and eigene and experimente.AUSGANG.get("ohne_kreise") is None   # vor dem Ende uebersprungen
         if art in TIPP:
-            ende = "passt zur Aufzeichnung." if ersatz and richtig else "stimmt!" if richtig else "war es nicht."
+            ende = ("noch offen." if offen else "passt zur Aufzeichnung." if ersatz and richtig
+                    else "stimmt!" if richtig else "war es nicht.")
             schreibe(f"Dein Tipp „{e['antworten'][TIPP[art]]}“ " + ende, (34, y), train.font,
-                     train.GRUEN if richtig else GOLD)
+                     train.GRUEN if richtig and not offen else GOLD)
         y += 42
         warum = e["warum"]
         if eigene and art == "kreisen":
@@ -551,10 +553,12 @@ def aufloesung(art):
                      "Kreisen läuft weiter, bis die 15 Sekunden um sind.",
                      "Niemand hat ihnen gesagt, dass sie ins Ziel sollen.",
                      "Deine Straße ist hier breiter, die Lenkung doppelt so stark."]
+            if offen:
+                warum[0] = "Übersprungen: Auf deiner Strecke kann es anders ausgehen."
         if eigene and art == "augen":
             warum = [z for z in warum if not z.startswith("Ist vorne zu")]
         if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus") is None:
-            warum = warum + ["Übersprungen: Auf deiner Strecke kann es anders ausgehen."]
+            warum = warum[:2] + warum[3:] + ["Übersprungen: Auf deiner Strecke kann es anders ausgehen."]
         if eigene and art == "einseitig" and experimente.AUSGANG.get("gruen_raus"):
             warum = ["Auf deiner Strecke scheitern beide Netze.", "Darum zeigt dieser Versuch hier nichts über",
                      "einseitiges Üben. Auf unserer Strecke schon."]
